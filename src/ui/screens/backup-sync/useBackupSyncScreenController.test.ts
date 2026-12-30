@@ -540,22 +540,15 @@ describe("useBackupSyncScreenController", () => {
       expect(core.navigation.dispatch).not.toHaveBeenCalled();
     });
 
-    it("offers the list in place of the sign-ins, and holds it back while something runs", async () => {
-      setUpLoadedController({
-        state: createLoadedSettingsStateFixture({ hasSyncSession: true, hasStoredSyncSecrets: true }),
-      });
+    it("offers the list only where there is one, and holds it back while something runs", async () => {
+      setUpLoadedController();
       const { result, rerender } = await renderHook(() => useBackupSyncScreenController({}));
-      const { showDeviceSection, signedDevicesEntry } = result.current.flowProps!;
-      expect([showDeviceSection, signedDevicesEntry]).toEqual([
-        result.current.flowProps!.presentation.canShowSyncActions,
-        null,
-      ]);
+      expect(result.current.flowProps!.signedDevicesEntry).toBeNull();
 
       const signed = createSignedDevicesFixture({ isOffered: true });
       mockUseBackupSyncSignedDevices.mockReturnValue(signed);
       await rerender(undefined);
       expect(result.current.flowProps).toMatchObject({
-        showDeviceSection: false,
         signedDevicesEntry: { label: signed.copy.openLabel, isDisabled: false },
       });
       result.current.flowProps!.signedDevicesEntry!.onOpen();

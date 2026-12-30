@@ -65,6 +65,7 @@ describe("shownDeviceName", () => {
   it.each([
     ["Anna's phone 📱", "Anna's phone 📱"],
     ["  Телефон  ", "Телефон"],
+    [`Pad${" ".repeat(39)}Added\u2003\u3000by`, "Pad Added by"],
     ["one\ntwo\u0000\u007f\u0085\u2028", "onetwo"],
     ["\u202eabc\u2066\u200f\u061c", "abc"],
     ["a\u200bb\u2060c\u{e0041}", "abc"],

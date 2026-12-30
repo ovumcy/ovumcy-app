@@ -39,7 +39,7 @@ export function BackupSyncScreen({
     loadingTitle,
     ownDeviceCode,
     signedDevices,
-  } =useBackupSyncScreenController({
+  } = useBackupSyncScreenController({
     exportDeliveryClient,
     now,
     storage,

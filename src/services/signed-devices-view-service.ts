@@ -2,7 +2,7 @@ import type { JoinAccountCopy } from "../i18n/join-account-copy";
 import type { SignedDevicesCopy } from "../i18n/signed-devices-copy";
 import type { DeviceEntry, RemovalAnswer, RemovalQuestion } from "../sync/sync-state-removal-question";
 import type { CopyQuestion } from "../sync/sync-state-remove-run";
-import { describeListedDevice, listDeviceLines, listDeviceNames } from "./join-account-view-service";
+import { describeListedDevice, listDeviceLines } from "./join-account-view-service";
 
 /**
  * What the screens show of the signed list of devices and of the questions before a
@@ -80,6 +80,8 @@ export type RemovalChoice = {
 export const NO_REMOVAL_CHOICE: RemovalChoice = { stays: {}, phrase: null, typedPhrase: "" };
 
 export type RemovalChoiceView = {
+  /** Why the run asks again. */
+  problem: RemovalQuestion["problem"];
   device: SignedDeviceView;
   letIn: (SignedDeviceView & { stays: boolean | null })[];
   phrase: {
@@ -116,6 +118,7 @@ export function buildRemovalChoiceView(
     (!isPhraseAsked || phraseAnswer !== null);
 
   return {
+    problem: question.problem,
     device: buildSignedDeviceView(device, devices, texts),
     letIn: letIn.map((entry) => ({
       ...buildSignedDeviceView(entry, devices, texts),
@@ -156,7 +159,7 @@ export function buildRemovalConfirmation(
 
 /** In the order in which it has to be read: an empty diary first, then what is lost. */
 export function buildCopyQuestionTexts(
-  { isLost, finishesEarlierRemoval, dropsKept, wrongKeyFrom }: CopyQuestion,
+  { isLost, finishesEarlierRemoval, dropsKept, wrongKeyFrom, devices }: CopyQuestion,
   hasEntries: boolean,
   { copy: { copy }, names }: SignedDevicesTexts,
 ): { important: string[]; details: string[]; confirmation: string } {
@@ -171,7 +174,7 @@ export function buildCopyQuestionTexts(
       isLost ? copy.isLost : copy.unusable,
       ...(wrongKeyFrom === null
         ? []
-        : [[copy.wrongKeyFrom, ...listDeviceNames([wrongKeyFrom], names)].join("\n")]),
+        : [[copy.wrongKeyFrom, ...listDeviceLines([wrongKeyFrom], devices, names)].join("\n")]),
       ...(isLost ? [] : [copy.kept]),
       finishesEarlierRemoval ? copy.cancelWaits : copy.cancelKeeps,
     ],

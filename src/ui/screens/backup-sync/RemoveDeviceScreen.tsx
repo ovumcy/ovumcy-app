@@ -1,6 +1,9 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import type { PhraseChoice } from "../../../services/signed-devices-view-service";
+import type {
+  PhraseChoice,
+  RemovalChoiceView,
+} from "../../../services/signed-devices-view-service";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
@@ -22,15 +25,15 @@ export type RemoveDeviceScreenProps = {
 
 /** The two questions of a removal, and the wait before, between and after them. */
 export function RemoveDeviceScreen(props: RemoveDeviceScreenProps) {
-  const { stage } = props.concern;
-  switch (stage?.kind) {
-    case "removal":
-      return <RemovalQuestionScreen {...props} />;
-    case "copy":
-      return <CopyQuestionScreen {...props} />;
-    default:
-      return <WaitScreen {...props} />;
+  const { choiceView, copyTexts } = props.concern;
+  if (choiceView) {
+    return <RemovalQuestionScreen {...props} view={choiceView} />;
   }
+  return copyTexts ? (
+    <CopyQuestionScreen {...props} texts={copyTexts} />
+  ) : (
+    <WaitScreen {...props} />
+  );
 }
 
 function WaitScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
@@ -61,15 +64,14 @@ function WaitScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
 }
 
 /** Nothing is chosen beforehand, and Continue opens only once everything is answered. */
-function RemovalQuestionScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
+function RemovalQuestionScreen({
+  cancelLabel,
+  concern,
+  view: { answer, device, letIn, phrase, problem },
+}: RemoveDeviceScreenProps & { view: RemovalChoiceView }) {
   const styles = useThemedStyles(createStyles);
-  const { choice, choiceView, handleChangeChoice, isConfirming, stage } = concern;
+  const { choice, handleChangeChoice, isConfirming } = concern;
   const { question: copy } = concern.copy;
-  if (stage?.kind !== "removal" || !choiceView) {
-    return null;
-  }
-  const { problem } = stage.question;
-  const { answer, device, letIn, phrase } = choiceView;
 
   return (
     <ScreenScaffold
@@ -186,13 +188,15 @@ function RemovalQuestionScreen({ cancelLabel, concern }: RemoveDeviceScreenProps
   );
 }
 
-function CopyQuestionScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
+function CopyQuestionScreen({
+  cancelLabel,
+  concern,
+  texts,
+}: RemoveDeviceScreenProps & {
+  texts: NonNullable<BackupSyncSignedDevicesConcern["copyTexts"]>;
+}) {
   const styles = useThemedStyles(createStyles);
-  const { copyTexts } = concern;
   const { copy } = concern.copy;
-  if (!copyTexts) {
-    return null;
-  }
 
   return (
     <ScreenScaffold
@@ -207,12 +211,12 @@ function CopyQuestionScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
       }
     >
       <FeatureCard testID="removal-copy">
-        {copyTexts.important.map((text) => (
+        {texts.important.map((text) => (
           <Text key={text} style={styles.important}>
             {text}
           </Text>
         ))}
-        {copyTexts.details.map((text) => (
+        {texts.details.map((text) => (
           <Text key={text} style={styles.body}>
             {text}
           </Text>

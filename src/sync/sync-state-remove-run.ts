@@ -63,6 +63,8 @@ export type CopyQuestion = {
   dropsKept: boolean;
   /** The device that sealed no usable key for this one. */
   wrongKeyFrom: ListedDevice | null;
+  /** The whole list, for its number: another device can have taken the same name. */
+  devices: readonly ListedDevice[];
 };
 
 /**
@@ -81,8 +83,11 @@ export type StateRemovalInput = StateRunInput & {
 export type StateRemovalResult =
   | {
       ok: true;
-      /** `already_gone`: another device had removed it, and nothing was sent for it. */
-      status: "removed" | "already_gone";
+      /**
+       * `already_gone`: another device had removed it, and nothing was sent for it.
+       * `kept`: the person said no, after an earlier removal had arrived in this run.
+       */
+      status: "removed" | "already_gone" | "kept";
       /** Everything this device took out, also with an earlier attempt that arrived now. */
       removed: readonly ListedDevice[];
       sessions: EndedSessions;
@@ -128,26 +133,35 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
         names.set(listed, name);
       }
 
-      if (waiting === null && !isInList(state, deviceID)) {
-        const removed = findRemovedBy(registry, context.deviceID, firstOwn);
+      const removed = findRemovedBy(registry, context.deviceID, firstOwn);
+      const hasAgreed = agreed !== null;
+      const finish = async (
+        status: "removed" | "already_gone" | "kept",
+      ): Promise<StateRemovalResult> => {
         const ended = await endRemovedSessions(run, registry);
         await showToCloud(run);
         const { backup } = state;
         return {
           ok: true,
-          status: removed.includes(deviceID) ? "removed" : "already_gone",
+          status,
           removed: removed.map((id) => ({ deviceID: id, name: names.get(id) ?? null })),
           ...ended,
           hasOpenPhrase: findOpenPhrase(state) !== null,
-          usedOwnDiary: agreed !== null && backup.status === "newest" && backup.isDiary,
+          usedOwnDiary: hasAgreed && backup.status === "newest" && backup.isDiary,
           hasOtherBackup: backup.status === "newest" && !backup.isDiary,
         };
+      };
+      const decline = async (): Promise<StateRemovalResult> =>
+        removed.length > 0 ? finish("kept") : { ok: false, errorCode: "removal_declined" };
+
+      if (waiting === null && !isInList(state, deviceID)) {
+        return finish(removed.includes(deviceID) ? "removed" : "already_gone");
       }
 
       if (waiting === null && answered?.entryHash !== entryHash) {
         const answer = await askRemoval(input, state, answered === null ? null : "list_changed");
         if (answer === null) {
-          return { ok: false, errorCode: "removal_declined" };
+          return decline();
         }
         answered = { entryHash, answer };
         // The answer can have taken long: read again before anything is sent.
@@ -160,7 +174,7 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
       if (copy.status === "unusable" && !isSameShown(agreed, copy.shown)) {
         const question = describeCopy(opened, copy);
         if ((await input.askAboutCopy?.(question)) !== true) {
-          return { ok: false, errorCode: "removal_declined" };
+          return decline();
         }
         agreed = copy.shown;
         continue;
@@ -248,6 +262,7 @@ function describeCopy(
     finishesEarlierRemoval: waiting !== null,
     dropsKept: diary.dropsKept,
     wrongKeyFrom: findWrongKeySender(state),
+    devices: describeDevices(state),
   };
 }
 

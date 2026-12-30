@@ -54,11 +54,15 @@ export function findTellingName(
   return isShared ? null : name;
 }
 
-/** Without what is invisible, breaks the line, turns the text around or ends a quote. */
+/**
+ * Without what is invisible, breaks the line, turns the text around or ends a quote. A
+ * run of spaces becomes one: a long one wraps, and what follows looks like a new line.
+ */
 export function shownDeviceName(name: string | null): string | null {
   const shown = [...(name ?? "")]
     .filter((character) => !isHidden(character.codePointAt(0)!) && !QUOTES.includes(character))
     .join("")
+    .replace(/\s+/gu, " ")
     .trim();
   return shown === "" ? null : shown;
 }

@@ -5,6 +5,7 @@ import { getJoinAccountCopy } from "../../i18n/join-account-copy";
 import { getSignedDevicesCopy } from "../../i18n/signed-devices-copy";
 import { createSyncSecretsRecord } from "../../security/sync-crypto";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
+import { PHRASE_KEY_CHALLENGE } from "./device-auth-gate";
 import * as screenService from "../../services/backup-sync-screen-service";
 import { DATA_SHARING_CONSENT_REVISION } from "../../services/data-sharing-consent-service";
 import { buildSettingsViewData } from "../../services/settings-view-service";
@@ -145,7 +146,15 @@ const COPY_QUESTION: CopyQuestion = {
   finishesEarlierRemoval: false,
   dropsKept: false,
   wrongKeyFrom: null,
+  devices: DEVICES,
 };
+
+type Challenge = Awaited<ReturnType<typeof requestSensitiveActionChallenge>>;
+const refusedChecks: [Challenge, string | null][] = [
+  [{ ok: false, reason: "cancelled" }, null],
+  [{ ok: false, reason: "failed" }, account.errors.deviceAuthFailed],
+  [{ ok: false, reason: "unavailable" }, account.errors.deviceAuthUnavailable],
+];
 
 function createDevice({ hasConsent = true, hasDiary = true } = {}) {
   const consent = { revision: DATA_SHARING_CONSENT_REVISION, givenAt: NOW.toISOString() };
@@ -260,12 +269,12 @@ describe("the list", () => {
     expect(screen.queryByTestId("settings-sync-restore-button")).toBeNull();
   });
 
-  it("takes the place of the list of sign-ins, whose button changes no key", async () => {
+  it("stands beside the list of sign-ins, which can hold a device that never joined", async () => {
     await openList();
     await press("signed-devices-close");
     expect(byID("backup-sync-signed-devices-button")).toBeOnTheScreen();
     await press("backup-sync-advanced-toggle");
-    expect(screen.queryByTestId("settings-sync-devices-section")).toBeNull();
+    expect(byID("settings-sync-devices-section")).toBeOnTheScreen();
   });
 
   it("says that it is the one last seen, and is read again on demand", async () => {
@@ -386,6 +395,19 @@ describe("the question before a removal", () => {
     expect(mockRead).toHaveBeenCalledTimes(2);
   });
 
+  it("asks nothing where the device let nobody in and set no phrase", async () => {
+    const answers = removalAsks(outcomeWith(), [{ ...QUESTION, letIn: [], phrase: null }]);
+    await openList();
+    await press("signed-device-remove-id-tablet");
+    expect(await screen.findByTestId("removal-continue")).toBeEnabled();
+    expect(screen.queryByTestId("removal-let-in")).toBeNull();
+    expect(screen.queryByTestId("removal-phrase")).toBeNull();
+    await press("removal-continue");
+    await waitFor(() => expect(answers).toEqual([{ stays: {}, phrase: null }]));
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(mockChallenge).toHaveBeenCalledTimes(1);
+  });
+
   it("asks for the phrase only from the person who says it is theirs", async () => {
     const answers = removalAsks();
     await openList();
@@ -454,12 +476,6 @@ describe("the question before a removal", () => {
     expect(byID("removal-phrase-not_own")).toBeChecked();
   });
 
-  type Challenge = Awaited<ReturnType<typeof requestSensitiveActionChallenge>>;
-  const refusedChecks: [Challenge, string | null][] = [
-    [{ ok: false, reason: "cancelled" }, null],
-    [{ ok: false, reason: "failed" }, account.errors.deviceAuthFailed],
-    [{ ok: false, reason: "unavailable" }, account.errors.deviceAuthUnavailable],
-  ];
   it.each(refusedChecks)("sends nothing after the device check %j", async (challenge, message) => {
     const answers = removalAsks();
     mockChallenge.mockResolvedValue(challenge);
@@ -693,6 +709,18 @@ describe("the end of a removal", () => {
     expect(byID("removal-result-open-phrase")).toHaveTextContent(copy.result.openPhrase);
   });
 
+  it("says that the chosen one stays, and asks again only about the one that left", async () => {
+    mockRemove.mockResolvedValue(outcomeWith({ status: "kept", sessions: "unknown" }));
+    await openList();
+    await press("signed-device-remove-id-laptop");
+    expect(await screen.findByTestId("removal-result-kept")).toHaveTextContent(copy.result.kept);
+    expect(byID("removal-result-removed")).toHaveTextContent(/Old tablet/);
+    expect(mockRemove).toHaveBeenLastCalledWith(expect.objectContaining({ deviceID: "id-laptop" }));
+    await press("removal-result-ask-again");
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledTimes(2));
+    expect(mockRemove).toHaveBeenLastCalledWith(expect.objectContaining({ deviceID: "id-tablet" }));
+  });
+
   it("offers a restore where the backup is not the diary here", async () => {
     mockRestore.mockResolvedValue({ ok: false, errorCode: "network_failed" });
     await openResult({ hasOtherBackup: true });
@@ -855,6 +883,52 @@ describe("a phrase that a removed device had set", () => {
     expect(byID("signed-devices-open-phrase-input")).toHaveProp("value", PHRASE);
     await type("signed-devices-open-phrase-input", `${PHRASE} `);
     expect(screen.queryByTestId("signed-devices-open-phrase-error")).toBeNull();
+  });
+
+  it.each(refusedChecks)("sends no phrase after the device check %j", async (challenge, message) => {
+    mockChallenge.mockResolvedValue(challenge);
+    await openList();
+    await press("signed-devices-open-phrase-yes");
+    await type("signed-devices-open-phrase-input", PHRASE);
+    await press("signed-devices-open-phrase-submit");
+    await waitFor(() =>
+      expect(mockChallenge).toHaveBeenCalledWith(
+        copy.openPhrase.deviceAuthPrompt,
+        PHRASE_KEY_CHALLENGE,
+      ),
+    );
+    if (message) {
+      expect(await screen.findByTestId("signed-devices-open-phrase-error")).toHaveTextContent(
+        escaped(message),
+      );
+    } else {
+      expect(screen.queryByTestId("signed-devices-open-phrase-error")).toBeNull();
+    }
+    expect(mockAnswerPhrase).not.toHaveBeenCalled();
+  });
+
+  it.each(["throws", "is left"])("sends no phrase when the device check %s", async (how) => {
+    mockChallenge.mockImplementation(async () => {
+      if (how === "throws") {
+        throw new Error("no answer");
+      }
+      mockLeave.forEach((leave) => leave());
+      return { ok: true };
+    });
+    await openList();
+    await press("signed-devices-open-phrase-yes");
+    await type("signed-devices-open-phrase-input", PHRASE);
+    await press("signed-devices-open-phrase-submit");
+    if (how === "throws") {
+      expect(await screen.findByTestId("signed-devices-open-phrase-error")).toHaveTextContent(
+        escaped(copy.openPhrase.failed),
+      );
+    } else {
+      await waitFor(() =>
+        expect(screen.queryByTestId("signed-devices-open-phrase-input")).toBeNull(),
+      );
+    }
+    expect(mockAnswerPhrase).not.toHaveBeenCalled();
   });
 
   it("forgets the typed phrase when the screen is left", async () => {

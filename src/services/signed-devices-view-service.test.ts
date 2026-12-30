@@ -176,6 +176,7 @@ describe("the question about the backup", () => {
     finishesEarlierRemoval: false,
     dropsKept: false,
     wrongKeyFrom: null,
+    devices,
   };
   const { copy: own } = copy;
 
@@ -195,7 +196,7 @@ describe("the question about the backup", () => {
 
   it("says that the one kept before goes, whose removal it is and who sent the wrong key", () => {
     const { important, details } = buildCopyQuestionTexts(
-      { isLost: false, finishesEarlierRemoval: true, dropsKept: true, wrongKeyFrom: nameOf(LOST) },
+      { ...asked, finishesEarlierRemoval: true, dropsKept: true, wrongKeyFrom: nameOf(LOST) },
       true,
       texts,
     );
@@ -203,7 +204,7 @@ describe("the question about the backup", () => {
     expect(details).toEqual([
       own.earlierRemoval,
       own.unusable,
-      `${own.wrongKeyFrom}\nName: \u2068$& %d\u2069`,
+      `${own.wrongKeyFrom}\nDevice 2. Name: \u2068$& %d\u2069`,
       own.kept,
       own.cancelWaits,
     ]);
