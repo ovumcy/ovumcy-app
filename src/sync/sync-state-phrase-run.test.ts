@@ -554,6 +554,20 @@ describe("a phrase change that was interrupted", () => {
     expect(writes(setup)).toHaveLength(before + 1);
   });
 
+  it("before a removal does not end the run while that removal waits", async () => {
+    const setup = await setUpPhrase();
+    expect(await setup.change()).toMatchObject({ newPhrase: "in_force" });
+    await leaveWaiting(setup, setup.remove);
+    expect(isListed(setup, setup.tablet)).toBe(true);
+    // The person has not been told of the first change, which would end this run.
+    expect(await setup.change()).toMatchObject({
+      status: "phrase_changed",
+      removed: [nameOf(setup.tablet.context.deviceID)],
+      newPhrase: null,
+    });
+    expect(isListed(setup, setup.tablet)).toBe(false);
+  });
+
   it("while the request is lost sends it again without another question", async () => {
     const setup = await setUpPhrase("managed");
     setup.server.intercept("writeState", lostRequest);
