@@ -427,6 +427,9 @@ async function tryReadState(
         return AGAIN;
       }
       trust = requireSaved(kept);
+      // Another device began this epoch and sealed the recovery package too. Nothing
+      // here checks that one: only the phrase opens it. A package of this device's own
+      // would be sent from here, and the state write takes none without an entry.
     } else if (looks.atKey) {
       const { ok: _, ...refusal } = received;
       keyRefusal = refusal;
