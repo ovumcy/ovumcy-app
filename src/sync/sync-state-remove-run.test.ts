@@ -693,6 +693,41 @@ describe("a backup that does not open", () => {
     expect(setup.askAboutCopy).not.toHaveBeenCalled();
   });
 
+  it("ends the run when every read before the write shows another one", async () => {
+    const setup = await setUp();
+    damage(setup);
+    const { api } = setup.server;
+    const getBlob = api.getBlob;
+    let reads = 0;
+    setup.askAboutCopy.mockImplementationOnce(async () => {
+      // From here on: the read of the state, twice for its retry, then the one before the write.
+      setup.client.getBlob = async (token) => {
+        const answer = await getBlob(token);
+        reads += 1;
+        return reads % 3 === 0 && answer.ok
+          ? { ...answer, blob: { ...answer.blob, checksumSHA256: "0".repeat(64) } }
+          : answer;
+      };
+      return true;
+    });
+    const before = writes(setup).length;
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "sync_state_changed" });
+    expect(reads).toBe(9);
+    expect(writes(setup)).toHaveLength(before);
+    expect(setup.askAboutCopy).toHaveBeenCalledTimes(1);
+  });
+
+  it("is never replaced when nothing signs a number far above the known one", async () => {
+    const setup = await setUp();
+    setup.askAboutCopy.mockResolvedValue(true);
+    damage(setup);
+    const { blob } = setup.server.state;
+    const generation = Number.MAX_SAFE_INTEGER - 1;
+    setup.server.state = { ...setup.server.state, blob: { ...blob!, generation } };
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "backup_refused" });
+    expect(setup.askAboutCopy).not.toHaveBeenCalled();
+  });
+
   it("is never replaced when an earlier version of the app made it", async () => {
     const setup = await setUp();
     const { blob } = setup.server.state;
