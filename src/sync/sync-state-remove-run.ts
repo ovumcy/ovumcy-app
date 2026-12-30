@@ -208,12 +208,9 @@ export function runStatePhraseChange(
   let phraseAtStart: string | null = null;
   return changeList(input, phraseQuestions, {
     declined: "phrase_change_declined",
-    findEnd: async ({ state, waiting }) => {
+    findEnd: async ({ state }) => {
       const { entryHash } = readPhraseOrigin(state.registry);
       phraseAtStart ??= entryHash;
-      if (waiting !== null) {
-        return null;
-      }
       if ((await readNews(state))?.status === "new_in_force") {
         return "phrase_changed";
       }
