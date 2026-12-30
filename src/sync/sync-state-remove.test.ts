@@ -127,6 +127,16 @@ it.each([
   expect((await open()).copy).toEqual({ status: "not_replaceable" });
 });
 
+it("replaces no backup of a later version of the app", async () => {
+  const { server, open } = await setUp();
+  const blob = server.state.blob!;
+  const bytes = toByteArray(blob.ciphertextBase64);
+  // The format of the envelope.
+  bytes[0]! += 1;
+  server.state = { ...server.state, blob: { ...blob, ciphertextBase64: fromByteArray(bytes) } };
+  expect((await open()).copy).toEqual({ status: "not_replaceable" });
+});
+
 it("counts on from a damaged backup whose number is above the known one", async () => {
   const { server, open } = await setUp();
   const damaged = { ...server.state.blob!, ciphertextBase64: "AAAA", generation: 9 };
