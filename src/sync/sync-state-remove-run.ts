@@ -291,7 +291,7 @@ export type StateDevicesResult =
        */
       waitingRemoval: readonly ListedDevice[];
       /** An earlier recovery package is there again: say so, and offer `runStatePackage`. */
-      hasReturnedPackage: boolean;
+      hasReturnedPackage: ReadyState["hasReturnedPackage"];
       /** This device holds the key that `runStatePackage` seals. */
       canSendPackage: boolean;
       /** False without an answer of the server: this is the list as last read. */
@@ -358,7 +358,7 @@ async function readKnownDevices({
     hasOpenPhrase: findOpenPhrase({ registry, trust }) !== null,
     wrongKeyFrom: null,
     waitingRemoval: [],
-    hasReturnedPackage: false,
+    hasReturnedPackage: null,
     canSendPackage: false,
     isCurrentList: false,
   };

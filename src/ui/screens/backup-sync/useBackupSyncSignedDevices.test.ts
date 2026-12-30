@@ -468,10 +468,11 @@ it("tells the next account nothing about the key of this one", async () => {
   expect(result.current).toMatchObject({ hasReturnedKey: false, keySent: false });
 });
 
-it("does not take back the news for a list that is only the one last seen", async () => {
+it("does not take back the news after a run that could not look", async () => {
   const { result } = await openList();
-  devices.read.mockResolvedValue({ ...LIST, hasReturnedPackage: false, isCurrentList: false });
+  devices.read.mockResolvedValue({ ...LIST, hasReturnedPackage: null });
   await act(() => result.current.open());
+  await act(async () => result.current.noteReturnedKey(undefined));
   expect(result.current.hasReturnedKey).toBe(true);
   devices.read.mockResolvedValue({ ...LIST, hasReturnedPackage: false });
   await act(() => result.current.open());

@@ -987,7 +987,7 @@ export async function uploadBackupSyncSnapshot(
   | {
       ok: true;
       state: LoadedSettingsState;
-      hasReturnedPackage?: boolean | undefined;
+      hasReturnedPackage?: boolean | null | undefined;
     }
   | {
       ok: false;
@@ -1057,7 +1057,7 @@ export async function restoreBackupSyncSnapshot(
       ok: true;
       state: LoadedSettingsState;
       entriesLeftOut: number;
-      hasReturnedPackage?: boolean | undefined;
+      hasReturnedPackage?: boolean | null | undefined;
     }
   | {
       ok: false;

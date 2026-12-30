@@ -3170,7 +3170,7 @@ export async function runSyncUpload(
       ok: true;
       preferences: SyncPreferencesRecord;
       /** Only under protocol v2: see `StateDevicesResult`. */
-      hasReturnedPackage?: boolean;
+      hasReturnedPackage?: boolean | null;
     }
   | {
       ok: false;
@@ -3591,7 +3591,7 @@ export async function runSyncRestore(
       preferences: SyncPreferencesRecord;
       entriesLeftOut: number;
       /** Only under protocol v2: see `StateDevicesResult`. */
-      hasReturnedPackage?: boolean;
+      hasReturnedPackage?: boolean | null;
     }
   | {
       ok: false;

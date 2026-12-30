@@ -187,13 +187,20 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     ).syncMessage;
   }
 
+  /** A run that could not read the key, or did not look, leaves what is said about it. */
+  function noteReturnedKey(hasReturned: boolean | null | undefined) {
+    if (typeof hasReturned === "boolean") {
+      setHasReturnedKey(hasReturned);
+    }
+  }
+
   async function read(devices: BackupSyncSignedDevices, opening: object) {
     const result = await devices.read().catch(() => THROWN);
     if (openingRef.current !== opening) {
       return;
     }
-    if (result.ok && result.isCurrentList) {
-      setHasReturnedKey(result.hasReturnedPackage);
+    if (result.ok) {
+      noteReturnedKey(result.hasReturnedPackage);
     }
     setView(
       result.ok
@@ -579,7 +586,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     phraseForm,
     phraseSettled,
     hasReturnedKey,
-    noteReturnedKey: setHasReturnedKey,
+    noteReturnedKey,
     keySent,
     sendPhraseKey,
     stepUpPrompt,
