@@ -38,7 +38,7 @@ All entries use `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 - Sync secrets (`ovumcy.sync-secrets`): device identity and label, sync master key, wrapped-key metadata, self-hosted and managed session tokens, managed refresh token and expiries.
 - Partner-share keys (`ovumcy.partner-share-secrets-v2`): per-grant keys, pending invite keys, anti-replay and generation counters. The retired `ovumcy.partner-share-secrets` entry is deleted on first access.
 - Signed entitlement token store (`ovumcy.entitlement-token`).
-- This device's signing and sealing keys for the next sync protocol (`ovumcy.device-keys-v2`), with the encryption keys of the current and a pending key period, the key of a replaced backup while that one is kept, and the hash of the newest device-list entry the device trusts: the flows that create them are in the code and switched off, so none of these exists today; the wipe paths delete the entry regardless.
+- This device's signing and sealing keys for the next sync protocol (`ovumcy.device-keys-v2`), with the encryption keys of the current and a pending key period, the key of a replaced backup while that one is kept, the hash of the newest device-list entry the device trusts, and, for the current key period, the hash of the sealed key package for the recovery phrase that this device replaced on the server: the flows that create them are in the code and switched off, so none of these exists today; the wipe paths delete the entry regardless.
 - Sync certificate pins (`ovumcy.sync-cert-pins`): a store with a SecureStore backend, but no flow writes a pin today; the wipe paths delete the entry regardless.
 
 None of these is health data; they are the keys and credentials that protect it.
