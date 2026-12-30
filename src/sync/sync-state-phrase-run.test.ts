@@ -6,8 +6,10 @@ import {
 } from "../security/protocol-v2-backup-envelope";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import * as registry from "../security/protocol-v2-registry";
+import { renameDevice } from "../security/protocol-v2-registry-builder";
 import { createRecoveryPhrase } from "../security/sync-crypto";
 import { read } from "../test/epoch-change-fixture";
+import { built } from "../test/registry-fixture";
 import {
   damage,
   epochOf,
@@ -33,6 +35,7 @@ import {
   lostAnswer,
   lostRequest,
   registryOf,
+  writeEntry,
 } from "../test/sync-state-server";
 import { loadDeviceRegistry } from "./device-registry-state";
 import type { ToldPhrase } from "./sync-contract";
@@ -117,6 +120,8 @@ describe.each(["self_hosted", "managed"] as const)("a new phrase on a %s account
       reason: "not_opened",
     });
     expect(await textOf(tablet)).toBe("newer than the diary here");
+    // Nobody was let in, and there was nothing to tell.
+    expect(setup.askBeforePhraseChange).not.toHaveBeenCalled();
     await saveAs(tablet, "later");
     expect(await openWith(setup, shown[0]!)).toBe("later");
     expect(await openWith(setup, own.recoveryPhrase)).toBe("phrase_refused");
@@ -386,6 +391,24 @@ describe("the devices that a gone one let in", () => {
     expect(writes(setup)).toHaveLength(before + 1);
     expect(isListed(setup, laptop)).toBe(false);
     expect(await openWith(setup, other.recoveryPhrase)).toBe("phrase_refused");
+  });
+
+  it("are asked about again when the list changed while the question was open", async () => {
+    const { setup, laptop } = await leaveLaptop();
+    const { server, askBeforePhraseChange } = setup;
+    askBeforePhraseChange.mockImplementationOnce(async ({ letIn }) => {
+      const { device: signer, registry: list, epochKey } = await read(laptop);
+      const { deviceID } = signer;
+      const renaming = { signer, deviceID, label: "Another name", epochKey: epochKey! };
+      const entry = built(renameDevice({ registry: list, ...renaming }));
+      await writeEntry(server, entry, signer);
+      return { stays: Object.fromEntries(letIn.map((one) => [one.deviceID, false])) };
+    });
+    expect(await setup.change()).toMatchObject({ newPhrase: "in_force" });
+    expect(askBeforePhraseChange.mock.calls.map(([{ problem }]) => problem)).toEqual([
+      null,
+      "list_changed",
+    ]);
   });
 
   it("stay where the person says so, and a no changes nothing", async () => {
@@ -759,10 +782,11 @@ describe("a phrase change that was interrupted", () => {
       reminderScheduler: undefined,
       restoreOlderBackupGuard: undefined,
     };
-    expect(await runStateRestore(restore as never)).toMatchObject({
-      ok: true,
-      phraseNews: { status: "undecided" },
-    });
+    const undecided = { ok: true, phraseNews: { status: "undecided" } };
+    expect(await runStateRestore(restore as never)).toMatchObject(undecided);
+    // The waiting entry says it too, when the note is lost.
+    jest.spyOn(setup.phone.context.stores.storage, "readPhraseNote").mockResolvedValue(null);
+    expect(await runStateRestore(restore as never)).toMatchObject(undecided);
   });
 });
 
