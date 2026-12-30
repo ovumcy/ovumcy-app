@@ -219,6 +219,17 @@ function removalAsks(end: StateRemovalResult = outcomeWith(), questions = [QUEST
   return answers;
 }
 
+/** A removal that is on its way until the returned function lets it end. */
+function holdRemoval(end: StateRemovalResult) {
+  let finish: (value: StateRemovalResult) => void = () => {};
+  mockRemove.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  return () => act(async () => finish(end));
+}
+
 function removalAsksAboutCopy(change: Partial<CopyQuestion> = {}) {
   const answers: boolean[] = [];
   mockRemove.mockImplementation(async ({ askAboutCopy }) => {
@@ -262,7 +273,15 @@ describe("the list", () => {
     expect(byID("signed-device-remove-id-laptop")).toHaveTextContent("Remove device 3");
     expect(screen.getByText(names.nameHint)).toBeOnTheScreen();
     expect(byID("signed-devices-own-earlier")).toHaveTextContent(copy.list.ownEarlierEntry);
-    for (const testID of ["earlier-list", "waiting", "open-phrase", "message", "error"]) {
+    for (const testID of [
+      "earlier-list",
+      "waiting",
+      "open-phrase",
+      "phrase-settled",
+      "message",
+      "error",
+      "reading",
+    ]) {
       expect(screen.queryByTestId(`signed-devices-${testID}`)).toBeNull();
     }
     // The flow is there, and nobody sees or reaches it.
@@ -360,6 +379,7 @@ describe("the question before a removal", () => {
     }
     expect(byID("removal-continue")).toBeDisabled();
     await press("removal-choice-id-laptop-goes");
+    expect(byID("removal-choice-id-laptop-goes")).toBeChecked();
     expect(byID("removal-continue")).toBeDisabled();
     await press("removal-phrase-not_own");
     expect(byID("removal-phrase-consequence")).toHaveTextContent(copy.question.phraseLater);
@@ -611,6 +631,9 @@ describe("the question about the backup", () => {
     if (hasDiary) {
       expect(texts).not.toHaveTextContent(escaped(copy.copy.noEntries));
     }
+    for (const detail of [copy.copy.unusable, copy.copy.kept, copy.copy.cancelKeeps]) {
+      expect(texts).toHaveTextContent(escaped(detail));
+    }
     await press("removal-continue");
     await waitFor(() => expect(answers).toEqual([true]));
     expect(mockConfirm.mock.calls[0]!.slice(0, 2)).toEqual([confirmation, copy.copy.acceptLabel]);
@@ -663,10 +686,13 @@ describe("the question about the backup", () => {
 describe("a removal that has not arrived", () => {
   it("is named with the number of the device, and finished without a new question", async () => {
     mockRead.mockResolvedValueOnce(listWith({ waitingRemoval: [nameOf(LAPTOP)] }));
-    mockRemove.mockResolvedValue(outcomeWith({ removed: [nameOf(LAPTOP)] }));
+    const arrive = holdRemoval(outcomeWith({ removed: [nameOf(LAPTOP)] }));
     await openList();
     expect(await screen.findByTestId("signed-devices-waiting")).toHaveTextContent(/Device 3/);
     await press("signed-devices-finish");
+    // It was agreed to: there is nothing left to cancel.
+    expect(await screen.findByTestId("removal-working")).toBeOnTheScreen();
+    await arrive();
     expect(await screen.findByTestId("removal-result")).toBeOnTheScreen();
     expect(mockRemove.mock.calls[0]![0].deviceID).toBe("id-laptop");
     expect(mockConfirm).not.toHaveBeenCalled();
@@ -694,7 +720,14 @@ describe("the end of a removal", () => {
     ]) {
       expect(byID("removal-result")).toHaveTextContent(escaped(text));
     }
-    for (const part of ["already-gone", "own-diary", "open-phrase", "other-backup", "ask-again"]) {
+    for (const part of [
+      "already-gone",
+      "kept",
+      "own-diary",
+      "open-phrase",
+      "other-backup",
+      "ask-again",
+    ]) {
       expect(screen.queryByTestId(`removal-result-${part}`)).toBeNull();
     }
     await press("removal-result-done");
@@ -735,8 +768,10 @@ describe("the end of a removal", () => {
   it("asks again about the sign-ins, and still names who had left", async () => {
     await openResult({ sessions: "unknown", usedOwnDiary: true });
     expect(byID("removal-result-sessions")).toHaveTextContent(copy.result.sessionsUnknown);
-    mockRemove.mockResolvedValue(outcomeWith({ status: "already_gone", removed: [] }));
+    const arrive = holdRemoval(outcomeWith({ status: "already_gone", removed: [] }));
     await press("removal-result-ask-again");
+    expect(await screen.findByTestId("removal-working")).toBeOnTheScreen();
+    await arrive();
     await waitFor(() =>
       expect(byID("removal-result-sessions")).toHaveTextContent(copy.result.sessionsEnded),
     );
@@ -759,7 +794,7 @@ describe("the end of a removal", () => {
       .mockResolvedValueOnce({ ok: false, errorCode: "totp_replayed" })
       .mockResolvedValueOnce({ ok: true, removedCurrentDevice: false, preferences: null });
     await type("signed-devices-stepup-password", "made-up-password");
-    await type("signed-devices-stepup-code", "123456");
+    await type("signed-devices-stepup-code", " 123456 ");
     await press("signed-devices-stepup-confirm");
     expect(await screen.findByTestId("signed-devices-stepup-error")).toBeOnTheScreen();
     expect(byID("removal-result-sessions")).toHaveTextContent(sessionsNeedCredentials);
@@ -836,6 +871,10 @@ describe("a phrase that a removed device had set", () => {
     expect(screen.queryByTestId("signed-devices-open-phrase-submit")).toBeNull();
 
     await press("signed-devices-open-phrase-yes");
+    expect(byID("signed-devices-open-phrase-yes")).toBeChecked();
+    expect(screen.queryByTestId("signed-devices-open-phrase-not-own")).toBeNull();
+    expect(byID("signed-devices-open-phrase-submit")).toBeDisabled();
+    await type("signed-devices-open-phrase-input", "  ");
     expect(byID("signed-devices-open-phrase-submit")).toBeDisabled();
     await type("signed-devices-open-phrase-input", PHRASE);
     mockAnswerPhrase.mockResolvedValue({ ok: true });
