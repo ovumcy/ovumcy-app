@@ -63,9 +63,11 @@ export type DeviceRegistryStores = {
     | "readDeviceRegistryEntries"
     | "readGivenUpBackup"
     | "readPendingRegistryEntry"
+    | "readPhraseNote"
     | "writeDeviceRegistryEntries"
     | "writeGivenUpBackup"
     | "writePendingRegistryEntry"
+    | "writePhraseNote"
   >;
 };
 
@@ -637,7 +639,7 @@ function writePending(
 }
 
 /** Read back after the write: a request is sent, or a key given up, on its word. */
-async function writeUnlessStored(
+export async function writeUnlessStored(
   isStored: () => Promise<boolean>,
   write: (isCurrent: () => boolean) => Promise<boolean>,
   wipeEpoch: number,

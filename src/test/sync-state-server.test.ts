@@ -1,8 +1,12 @@
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { toByteArray } from "base64-js";
 
-import { sealRecoveryPackage } from "../security/protocol-v2-key-delivery";
-import { renameDevice } from "../security/protocol-v2-registry-builder";
+import {
+  sealEpochDeliveries,
+  sealRecoveryPackage,
+} from "../security/protocol-v2-key-delivery";
+import { buildRecoveryKeyId } from "../security/protocol-v2-keys";
+import { changePhrase, renameDevice } from "../security/protocol-v2-registry-builder";
 import { signPackageReplacement } from "../security/protocol-v2-signature";
 import type { SignedObject } from "../security/protocol-v2-signed-object";
 import type {
@@ -15,6 +19,7 @@ import { createFirstState } from "../sync/sync-state-write";
 import {
   built,
   deviceNamed,
+  otherPhrase,
   phrase,
   PHRASE_FINGERPRINT,
   twoDevices,
@@ -110,6 +115,71 @@ describe("the server of the sync state tests", () => {
     );
     expect(server.state.entries).toEqual([]);
     expect(await send({})).toMatchObject({ ok: true, generation: 1 });
+  });
+
+  it("wants the password before it looks at a new phrase, and the code after everything", async () => {
+    const { server, registry, device, epochKey, seal } = await setUp();
+    const entry = built(
+      changePhrase({ registry, signer: device, epochKey, newPhrase: otherPhrase }),
+    );
+    const source = { registry: entry.registry, sender: device, epochKey: entry.epochKey };
+    const change: SyncStateWrite = {
+      operation: "append",
+      entries: [entry.entry],
+      deliveries: sealEpochDeliveries(source),
+      recoveryPackage: sealRecoveryPackage(source),
+      blob: seal({ registry: entry.registry, epochKey: entry.epochKey }),
+      expectedEntry: registry.newest.hash,
+      replaced: server.state.blob,
+    };
+    const send = (
+      authorization: SyncStateWrite["authorization"],
+      changes: Partial<SyncStateWrite> = {},
+    ) =>
+      server.api.writeState("session", {
+        ...change,
+        ...(authorization && { authorization }),
+        ...changes,
+      });
+    const refused = (errorCode: string) => ({ ok: false, errorCode });
+    const before = server.state;
+
+    server.requireStepUp({ password: "right", code: "123456" });
+    const conflict = { expectedEntry: "ab" };
+    expect(await send(undefined)).toEqual(refused("invalid_current_password"));
+    expect(await send({ currentPassword: "wrong" }, conflict)).toEqual(
+      refused("invalid_current_password"),
+    );
+    expect(await send({ currentPassword: "right" }, conflict)).toEqual(
+      refused("registry_conflict"),
+    );
+    expect(await send({ currentPassword: "right" })).toEqual(refused("totp_invalid_code"));
+    expect(await send({ permission: "right" })).toEqual(refused("invalid_current_password"));
+
+    const recoveryKeyID = buildRecoveryKeyId(otherPhrase.kemPublicKey);
+    const permissions = [
+      { permission: "for another phrase", recoveryKeyID: "ab" },
+      { permission: "for this one", recoveryKeyID },
+    ];
+    server.requireStepUp({ permissions });
+    for (const given of [undefined, "unknown", "for another phrase"]) {
+      expect(await send(given === undefined ? given : { permission: given })).toEqual(
+        refused("state_permission_required"),
+      );
+    }
+    expect(server.state).toBe(before);
+    expect(await send({ permission: "for this one" })).toMatchObject({ ok: true });
+    expect(permissions).toHaveLength(1);
+
+    server.state = before;
+    const account = { password: "right", code: "123456" };
+    server.requireStepUp(account);
+    const authorization = { currentPassword: "right", code: "123456" };
+    expect(await send(authorization)).toMatchObject({ ok: true });
+    server.state = before;
+    expect(await send(authorization)).toEqual(refused("totp_invalid_code"));
+    server.requireStepUp({ password: "right" });
+    expect(await send({ currentPassword: "right" })).toMatchObject({ ok: true });
   });
 
   it("replaces the recovery package alone in the order of the real one", async () => {

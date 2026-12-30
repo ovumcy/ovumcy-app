@@ -18,7 +18,9 @@ import {
   savePendingEntry,
   saveUpload,
 } from "./device-registry-state";
-import type { SyncStoredBackup } from "./sync-api-client";
+import { updatePhraseNote } from "./phrase-note";
+import type { SyncStateAuthorization, SyncStoredBackup } from "./sync-api-client";
+import { changesPhrase } from "./sync-state-phrase-news";
 import {
   type PresentState,
   readLocally,
@@ -29,6 +31,7 @@ import {
   settlePendingEntry,
   stopAtFailure,
   type SyncStateContext,
+  SyncStateStopError,
 } from "./sync-state-read";
 import {
   mayBeStored,
@@ -74,6 +77,8 @@ export type StateChange = {
   backup: OpenedBackup | OwnDiary | null;
   /** While they are at hand: the package for the phrase is then opened as a check. */
   recovery: ProtocolV2Keys | null;
+  /** For an entry that sets another phrase; the server takes none without it. */
+  authorization?: SyncStateAuthorization;
   /** The local diary, for a server without a backup and for `OwnDiary` alone. */
   readSnapshot: () => Promise<Uint8Array>;
   maxBlobBytes: number;
@@ -165,6 +170,13 @@ export async function sendStateChange(
     expectedChecksum: upload === null ? undefined : (replaced?.checksumSHA256 ?? null),
   };
   const order = { waitingAtRead: change.waitingAtRead };
+  if (changesPhrase(built)) {
+    // First: after a restart nothing else says that a phrase shown here may be in force.
+    const attempt = registry.newest.hash;
+    if (!(await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, attempt })))) {
+      throw new SyncStateStopError({ status: "not_stored", reason: "chain_not_stored" });
+    }
+  }
   requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected, order)));
   // Under the new key it is still the backup of whoever made it. The diary here
   // counts as based on it only when it was based on the one before.
@@ -181,6 +193,7 @@ export async function sendStateChange(
       blob: upload?.blob ?? null,
       expectedEntry: expected.expectedEntry,
       replaced,
+      ...(change.authorization && { authorization: change.authorization }),
     }),
   );
   if (!answer.ok && !mayBeStored(answer.errorCode)) {

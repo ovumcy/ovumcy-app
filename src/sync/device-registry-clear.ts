@@ -18,8 +18,8 @@ export function serializedRegistryState<T>(operation: () => Promise<T>): Promise
 }
 
 /**
- * Removes this device's keys, what it trusts, its chain, its pending entry and a
- * backup that its diary has replaced.
+ * Removes this device's keys, what it trusts, its chain, its pending entry, a
+ * backup that its diary has replaced and the note about the phrase.
  * Outside a full wipe nothing removes the keys alone. Rejects when the keys may
  * still be there. A chain that could not be removed is left behind without a
  * word: it leads to nothing the device trusts.
@@ -36,7 +36,10 @@ export function clearDeviceRegistry<Refusal = never>(
   keyStore: Pick<DeviceKeyStore, "clearDeviceKeys">,
   storage: Pick<
     LocalAppStorage,
-    "writeDeviceRegistryEntries" | "writeGivenUpBackup" | "writePendingRegistryEntry"
+    | "writeDeviceRegistryEntries"
+    | "writeGivenUpBackup"
+    | "writePendingRegistryEntry"
+    | "writePhraseNote"
   >,
   why: "identity_gone" | (() => Promise<Refusal | null>),
 ): Promise<Refusal | null> {
@@ -54,6 +57,8 @@ export function clearDeviceRegistry<Refusal = never>(
     }
     // Its key went with the others.
     await storage.writeGivenUpBackup(null, () => true).catch(() => undefined);
+    // Names entries of the list that this device has left.
+    await storage.writePhraseNote(null, () => true).catch(() => undefined);
     return null;
   });
 }

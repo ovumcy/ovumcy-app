@@ -788,7 +788,18 @@ describe("the next backup", () => {
       },
     );
     expect(await save(phone, "second")).toMatchObject({ status: "change_waiting" });
+    // The person gives up the one that they were shown, and no other.
+    const input = {
+      readSnapshot: async () => new Uint8Array(1),
+      maxBlobBytes: 1 << 20,
+      givesUp: registry.newest.hash,
+    };
+    expect(await saveNextBackup(phone.context, input)).toMatchObject({ status: "change_waiting" });
     expect(uploads(server)).toHaveLength(0);
+    const { hash } = renamed.registry.newest;
+    expect(await saveNextBackup(phone.context, { ...input, givesUp: hash })).toMatchObject({
+      status: "saved",
+    });
   });
 
   it("saves above the lost one when the server has no backup any more", async () => {

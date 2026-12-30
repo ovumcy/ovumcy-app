@@ -50,20 +50,42 @@ export type RemovalQuestion = {
   /** Each of them stays or goes: no answer is chosen beforehand. */
   letIn: readonly DeviceEntry[];
   phrase: PhraseQuestion | null;
+  /** Whether `change_now` is an answer, also where the phrase is not asked about. */
+  canChangeNow: boolean;
   /** Why it is asked again. Nothing was sent for the last answer. */
   problem: RemovalProblem | null;
 };
 
+/** One for every device of `letIn`: whether it stays. */
+export type StaysAnswer = Readonly<Record<string, boolean>>;
+
 export type RemovalAnswer = {
-  /** One for every device of `letIn`. */
-  stays: Readonly<Record<string, boolean>>;
+  stays: StaysAnswer;
   /**
    * The phrase stays only when it is typed correctly and the person set it on that
    * device themselves. `change_later` removes the device now and leaves the point
-   * open. Null where the phrase is not asked about.
+   * open. `change_now` sets a new phrase in the same entry. Null where the phrase is
+   * not asked about.
    */
-  phrase: { recoveryPhrase: string; setItMyself: boolean } | "change_later" | null;
+  phrase:
+    | { recoveryPhrase: string; setItMyself: boolean }
+    | "change_later"
+    | "change_now"
+    | null;
 };
+
+/** What is asked before the phrase alone is changed. */
+export type PhraseChangeQuestion = {
+  /** The whole list, for the numbers on the screen. */
+  devices: readonly DeviceEntry[];
+  /** Let in by a device that is gone: each stays or goes with the same entry. */
+  letIn: readonly DeviceEntry[];
+  /** The list is nearly full, and takes this change only with a device that leaves. */
+  needsRemoval: boolean;
+  problem: PhraseChangeProblem | null;
+};
+
+export type PhraseChangeProblem = "list_changed" | "devices_unanswered" | "nobody_leaves";
 
 export type RemovalProblem =
   /** Another device changed the list meanwhile. This is the new one. */
@@ -98,7 +120,8 @@ function describe(state: StateOfList, deviceIDs: readonly string[]): DeviceEntry
   });
 }
 
-function nameActor(state: StateOfList, actor: RegistryActor): ListedDevice | null {
+/** Null for nobody, and for one that is gone: no key opens its name any more. */
+export function nameActor(state: StateOfList, actor: RegistryActor): ListedDevice | null {
   return actor === null || isGone(state.registry, actor)
     ? null
     : listDevices(namesOf(state), [actor])[0]!;
@@ -127,9 +150,10 @@ export function buildRemovalQuestion(
   state: StateOfList,
   deviceID: string,
   problem: RemovalProblem | null,
+  canChangeNow = false,
 ): RemovalQuestion {
-  const { registry, trust, device: own } = state;
-  const letIn = findLetIn(registry, [deviceID]).filter((id) => id !== own.deviceID);
+  const { registry, trust } = state;
+  const letIn = findLetInByOthers(state, [deviceID]);
   const { setBy, entryHash } = readPhraseOrigin(registry);
   const isConcerned =
     setBy !== null &&
@@ -147,8 +171,52 @@ export function buildRemovalQuestion(
           canChangeLater: registry.entries.length < FIRST_OF_LAST_PLACES - 1,
         }
       : null,
+    canChangeNow,
     problem,
   };
+}
+
+/** The family of `removed`, without this device: it cannot leave by its own entry. */
+function findLetInByOthers(
+  { registry, device }: StateOfList,
+  removed: readonly string[],
+): string[] {
+  return findLetIn(registry, removed).filter((id) => id !== device.deviceID);
+}
+
+export function buildPhraseChangeQuestion(
+  state: StateOfList,
+  problem: PhraseChangeProblem | null,
+): PhraseChangeQuestion {
+  return {
+    devices: describeDevices(state),
+    letIn: describe(state, findLetInByOthers(state, [])),
+    needsRemoval: state.registry.entries.length >= FIRST_OF_LAST_PLACES,
+    problem,
+  };
+}
+
+/** The devices that leave with a change of the phrase alone. */
+export function judgePhraseChangeAnswer(
+  state: StateOfList,
+  stays: StaysAnswer,
+): { ok: true; deviceIDs: string[] } | { ok: false; problem: PhraseChangeProblem } {
+  const { letIn, needsRemoval } = buildPhraseChangeQuestion(state, null);
+  const deviceIDs = readLeaving(letIn, stays);
+  if (deviceIDs === null) {
+    return { ok: false, problem: "devices_unanswered" };
+  }
+  return needsRemoval && deviceIDs.length === 0
+    ? { ok: false, problem: "nobody_leaves" }
+    : { ok: true, deviceIDs };
+}
+
+/** Null while one of them has no answer. */
+function readLeaving(letIn: readonly DeviceEntry[], stays: StaysAnswer): string[] | null {
+  const answers = letIn.map(({ deviceID }): unknown => stays[deviceID]);
+  return answers.every((answer) => typeof answer === "boolean")
+    ? letIn.filter((_, index) => answers[index] === false).map(({ deviceID }) => deviceID)
+    : null;
 }
 
 export type JudgedAnswer =
@@ -159,6 +227,8 @@ export type JudgedAnswer =
       recovery: ProtocolV2Keys | null;
       /** The entry of a phrase that the person set themselves. */
       ownPhraseEntry: string | null;
+      /** The same entry sets a new phrase. */
+      changesPhrase: boolean;
     }
   | { ok: false; problem: RemovalProblem };
 
@@ -166,36 +236,37 @@ export function judgeRemovalAnswer(
   state: StateOfList,
   deviceID: string,
   { stays, phrase }: RemovalAnswer,
+  canChangeNow = false,
 ): JudgedAnswer {
   const question = buildRemovalQuestion(state, deviceID, null);
-  const leaving: string[] = [];
-  for (const { deviceID: asked } of question.letIn) {
-    const answer: unknown = stays[asked];
-    if (typeof answer !== "boolean") {
-      return { ok: false, problem: "devices_unanswered" };
-    }
-    if (!answer) {
-      leaving.push(asked);
-    }
+  const leaving = readLeaving(question.letIn, stays);
+  if (leaving === null) {
+    return { ok: false, problem: "devices_unanswered" };
   }
   const deviceIDs = [deviceID, ...leaving];
+  const plain = { ok: true as const, deviceIDs, recovery: null, ownPhraseEntry: null };
+  if (phrase === "change_now") {
+    return canChangeNow
+      ? { ...plain, changesPhrase: true }
+      : { ok: false, problem: "phrase_unanswered" };
+  }
   const { onlyWithoutDeviceID = null, canChangeLater = false } = question.phrase ?? {};
   const isAsked =
     question.phrase !== null &&
     (onlyWithoutDeviceID === null || leaving.includes(onlyWithoutDeviceID));
   if (!isAsked) {
-    return { ok: true, deviceIDs, recovery: null, ownPhraseEntry: null };
+    return { ...plain, changesPhrase: false };
   }
   if (phrase === null) {
     return { ok: false, problem: "phrase_unanswered" };
   }
   if (phrase === "change_later") {
     return canChangeLater
-      ? { ok: true, deviceIDs, recovery: null, ownPhraseEntry: null }
+      ? { ...plain, changesPhrase: false }
       : { ok: false, problem: "no_place_to_change_later" };
   }
   const judged = judgePhrase(state, phrase);
-  return judged.ok ? { ...judged, deviceIDs } : judged;
+  return judged.ok ? { ...judged, deviceIDs, changesPhrase: false } : judged;
 }
 
 /** The two questions about a phrase that a stranger can have set. */

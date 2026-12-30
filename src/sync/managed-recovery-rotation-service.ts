@@ -17,6 +17,7 @@ import {
   readManagedEstablishCount,
   readManagedSessionEpoch,
 } from "./managed-session-refresh-service";
+import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import type { SyncRecoveryKeyStepUp } from "./sync-api-client";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
@@ -109,11 +110,15 @@ export function acknowledgeManagedRecoveryPhrase(): void {
  * before the request: inactive until Ovumcy Cloud confirms it. The same
  * candidate comes back until a confirmed rotation, a definitive package
  * refusal, a session end, a wipe or a different master key drops it. Null when
- * this device holds no master key.
+ * this device holds no master key, and under protocol v2, where the phrase is
+ * set in the signed list of devices (`changeSignedRecoveryPhrase`).
  */
 export async function prepareManagedRecoveryRotationCandidate(
   secretStore: SyncSecretStore,
 ): Promise<string | null> {
+  if (PROTOCOL_V2_ENABLED) {
+    return null;
+  }
   const secrets = await secretStore.readSyncSecrets();
   if (!secrets?.masterKeyHex) {
     return null;
@@ -137,6 +142,9 @@ export async function rotateManagedRecoveryPhrase(
   | { ok: true; recoveryPhrase: string }
   | { ok: false; errorCode: ManagedRecoveryRotationErrorCode }
 > {
+  if (PROTOCOL_V2_ENABLED) {
+    return { ok: false, errorCode: "generic" };
+  }
   const wipeEpoch = readSyncWipeEpoch();
   const sessionEpoch = readManagedSessionEpoch();
   const establishCount = readManagedEstablishCount();

@@ -11,6 +11,7 @@ import {
   findJoinRefusal,
   joinRegistry,
 } from "../security/protocol-v2-registry-builder";
+import { readPhraseOrigin } from "../security/protocol-v2-registry-origins";
 import {
   acceptRegistry,
   acceptRegistryWithPhrase,
@@ -30,6 +31,7 @@ import {
   saveDeviceRegistry,
   saveVerifiedBackup,
 } from "./device-registry-state";
+import { updatePhraseNote } from "./phrase-note";
 import { type OpenedBackup, sendStateChange, type StateChangeResult } from "./sync-state-change";
 import {
   judgeBackup,
@@ -381,6 +383,9 @@ export function trustAccount(
     if (keys.deviceID !== deviceID) {
       return { status: "other_device_keys" as const };
     }
+    // The person has just typed it. Not kept, it is told as a change by another device.
+    const { entryHash } = readPhraseOrigin(account.registry);
+    await updatePhraseNote(stores, wipeEpoch, () => ({ known: entryHash, attempt: null }));
     const saved = await readLocally(
       saveDeviceRegistry(stores, { device: keys, wipeEpoch }, account.registry, {
         waitingAtRead: account.waitingAtRead,

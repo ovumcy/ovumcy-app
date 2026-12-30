@@ -1052,7 +1052,10 @@ describe("a local wipe during setup", () => {
         managedDraft,
         now,
         true,
-        { clearDeviceKeys: jest.fn().mockRejectedValue(new Error("keychain locked")) },
+        {
+          readDeviceKeySeeds: jest.fn(),
+          clearDeviceKeys: jest.fn().mockRejectedValue(new Error("keychain locked")),
+        },
       );
 
       if (!result.ok) {

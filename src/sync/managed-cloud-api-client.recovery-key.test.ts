@@ -17,6 +17,58 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+describe("managed-cloud-api-client issueStatePermission", () => {
+  const input = {
+    currentPassword: "very secure password 12345",
+    operation: "phrase_change" as const,
+    recoveryKeyID: "ab".repeat(16),
+  };
+  const ask = (fetch: jest.Mock, code?: string) =>
+    createClient(fetch).issueStatePermission("managed-session-1", {
+      ...input,
+      ...(code === undefined ? {} : { code }),
+    });
+
+  it.each([
+    [undefined, {}],
+    [" ", {}],
+    [" 123456 ", { code: "123456" }],
+  ])("names the operation and the new key, with the code %j", async (code, sent) => {
+    const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(200, { permission: "one use" }));
+    await expect(ask(fetch, code)).resolves.toEqual({ ok: true, permission: "one use" });
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://managed.example/account/state-permission");
+    expect(init).toMatchObject({ method: "POST", redirect: "error" });
+    expect((init.headers as Headers).get("Authorization")).toBe("Bearer managed-session-1");
+    expect(JSON.parse(String(init.body))).toStrictEqual({
+      current_password: input.currentPassword,
+      operation: "phrase_change",
+      recovery_key_id: input.recoveryKeyID,
+      ...sent,
+    });
+  });
+
+  it.each([[{}], [{ permission: "" }], [{ permission: 1 }], [null]])(
+    "takes no answer without a permission: %j",
+    async (answer) => {
+      const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(200, answer));
+      await expect(ask(fetch)).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
+    },
+  );
+
+  it.each([
+    [400, "invalid_json", "server_update_required"],
+    [401, "invalid_current_password", "invalid_current_password"],
+    [401, "totp_invalid_code", "totp_invalid_code"],
+    [401, "totp_replayed", "totp_replayed"],
+    [409, "sync_account_lapsed", "sync_account_lapsed"],
+    [502, "sync_bridge_unavailable", "sync_bridge_unavailable"],
+  ])("maps %i %s to %s", async (status, error, errorCode) => {
+    const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(status, { error }));
+    await expect(ask(fetch)).resolves.toEqual({ ok: false, errorCode });
+  });
+});
+
 function createClient(fetch: jest.Mock) {
   return createManagedCloudAPIClient(
     "https://managed.example/",

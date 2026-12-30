@@ -49,6 +49,7 @@ import {
   withProbeBeforeUpload,
   withSyncPendingBlobWrites,
   withoutSyncPendingBlobWrite,
+  type PhraseNote,
   type SyncBlobRecord,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
@@ -113,6 +114,8 @@ const DATABASE_NAME = "ovumcy-local.db";
 const PENDING_REGISTRY_ROW_ID = -1;
 // And the sealed backup that the diary here has replaced at the server.
 const GIVEN_UP_BACKUP_ROW_ID = -2;
+// And which change of the recovery phrase the person knows of.
+const PHRASE_NOTE_ROW_ID = -3;
 const SECURE_DELETE_PRAGMA = "PRAGMA secure_delete = ON;";
 
 type BootstrapStateRow = {
@@ -1295,7 +1298,7 @@ export function createSQLiteAppStorage(
     database: LocalAppDatabase,
     localDataKey: string,
     id: number,
-    value: SignedObject | SyncBlobRecord,
+    value: SignedObject | SyncBlobRecord | PhraseNote,
   ): Promise<void> {
     await database.runAsync(
       "INSERT INTO device_registry_entries (id, encrypted_payload) VALUES (?, ?);",
@@ -1324,7 +1327,7 @@ export function createSQLiteAppStorage(
   async function writeRegistryRowInternal(
     label: string,
     id: number,
-    value: SignedObject | SyncBlobRecord | null,
+    value: SignedObject | SyncBlobRecord | PhraseNote | null,
     isCurrent: () => boolean,
   ): Promise<boolean> {
     const database = await getHydratedDatabase();
@@ -1617,6 +1620,16 @@ export function createSQLiteAppStorage(
     writeGivenUpBackup(blob, isCurrent) {
       return enqueueStorageOperation(() =>
         writeRegistryRowInternal("writeGivenUpBackup", GIVEN_UP_BACKUP_ROW_ID, blob, isCurrent),
+      );
+    },
+    readPhraseNote() {
+      return enqueueStorageOperation(() =>
+        readRegistryRowInternal<PhraseNote>("readPhraseNote", PHRASE_NOTE_ROW_ID),
+      );
+    },
+    writePhraseNote(note, isCurrent) {
+      return enqueueStorageOperation(() =>
+        writeRegistryRowInternal("writePhraseNote", PHRASE_NOTE_ROW_ID, note, isCurrent),
       );
     },
   };

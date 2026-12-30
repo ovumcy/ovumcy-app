@@ -15,7 +15,7 @@ import {
   sealEpochDeliveries,
   sealRecoveryPackage,
 } from "../security/protocol-v2-key-delivery";
-import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
+import { buildRecoveryKeyId, type ProtocolV2Keys } from "../security/protocol-v2-keys";
 import {
   findListedDevice,
   type VerifiedRegistry,
@@ -64,6 +64,13 @@ type ServerState = {
   recoveryPackage: SignedObject | null;
   blob: SyncBlobRecord | null;
 };
+/**
+ * What a new phrase needs beside the entry, for the two kinds of accounts: the password
+ * and a code that is used once, or a permission that is used once.
+ */
+export type StepUp =
+  | { password: string; code?: string }
+  | { permissions: { permission: string; recoveryKeyID: string }[] };
 /** Stands between the phone and the server for one request; `send` is the server. */
 type Interceptor = (send: () => Promise<unknown>) => Promise<unknown>;
 
@@ -83,6 +90,8 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     recoveryPackage: null,
     blob: null,
   };
+  /** Null takes every phrase. */
+  let stepUp: StepUp | null = null;
   const waiting: { method: Method; intercept: Interceptor }[] = [];
   const requests: { method: Method; input: unknown }[] = [];
 
@@ -196,9 +205,51 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     };
   }
 
+  /** Checked before the objects, so a wrong password says nothing about them. */
+  function isPasswordRight({ authorization }: SyncStateWrite): boolean {
+    const password =
+      authorization && "currentPassword" in authorization && authorization.currentPassword;
+    return stepUp === null || "permissions" in stepUp || password === stepUp.password;
+  }
+
+  /** Checked after everything else, so a refused request uses neither up. */
+  function spendStepUp(
+    { authorization }: SyncStateWrite,
+    { newest }: VerifiedRegistry,
+  ): SyncStateErrorCode | null {
+    if (stepUp === null) {
+      return null;
+    }
+    if ("permissions" in stepUp) {
+      const recoveryKeyID = buildRecoveryKeyId(toByteArray(newest.body.recovery_kem_pk));
+      const given = authorization && "permission" in authorization && authorization.permission;
+      const index = stepUp.permissions.findIndex(
+        (one) => one.permission === given && one.recoveryKeyID === recoveryKeyID,
+      );
+      if (index < 0) {
+        return "state_permission_required";
+      }
+      stepUp.permissions.splice(index, 1);
+      return null;
+    }
+    const { code } = stepUp;
+    if (code === undefined) {
+      return null;
+    }
+    if (!authorization || !("code" in authorization) || authorization.code !== code) {
+      return "totp_invalid_code";
+    }
+    stepUp.code = String(Number(code) + 1);
+    return null;
+  }
+
   function write(input: SyncStateWrite) {
     if (input.entries.length === 0 || (input.blob && !isNamed(input.replaced))) {
       return refuse("invalid_state_write");
+    }
+    const setsPhrase = input.entries.some(({ cosig }) => cosig !== undefined);
+    if (setsPhrase && !isPasswordRight(input)) {
+      return refuse("invalid_current_password");
     }
     const before = registryOf(state.entries);
     if ((before?.newest.hash ?? null) !== input.expectedEntry) {
@@ -233,6 +284,10 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if (input.blob && !isStoredChecksum(input.replaced)) {
       return refuse("stale_generation");
     }
+    const stepUpRefusal = setsPhrase && spendStepUp(input, checked.registry);
+    if (stepUpRefusal) {
+      return refuse(stepUpRefusal);
+    }
     const replacedRecipients = input.deliveries.map(recipientOf);
     const kept = startsEpoch
       ? []
@@ -260,6 +315,12 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     /** The next request of this kind goes through `intercept`; several wait in turn. */
     intercept(method: Method, intercept: Interceptor) {
       waiting.push({ method, intercept });
+    },
+    /** From now on a phrase change needs this. Returns what it needed before. */
+    requireStepUp(next: StepUp | null): StepUp | null {
+      const before = stepUp;
+      stepUp = next;
+      return before;
     },
     get state() {
       return state;
@@ -493,6 +554,8 @@ export async function writeEntry(
     });
   };
   const startsEpoch = registry.newest.body.epoch !== before.epoch;
+  // Another device of the account: what it is asked for is right.
+  const stepUp = server.requireStepUp(null);
   const result = await server.api.writeState("session", {
     operation: "append",
     entries: [entry],
@@ -502,5 +565,6 @@ export async function writeEntry(
     expectedEntry: registry.newest.body.prev,
     replaced: server.state.blob,
   });
+  server.requireStepUp(stepUp);
   expect(result).toMatchObject({ ok: true });
 }

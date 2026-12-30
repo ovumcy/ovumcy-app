@@ -81,8 +81,10 @@ import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
+import type { ListedDevice } from "../security/protocol-v2-device-names";
 import type { DeviceCodeResult } from "./sync-state-code-run";
 import type { AskToJoin, JoinedAccount } from "./sync-state-join-run";
+import type { PhraseNews } from "./sync-state-phrase-news";
 import {
   loadStateCodeRun,
   loadStateJoinRun,
@@ -93,6 +95,8 @@ import type {
   StateDevicesResult,
   StatePackageResult,
   StatePhraseAnswerResult,
+  StatePhraseChangeInput,
+  StatePhraseChangeResult,
   StateRemovalInput,
   StateRemovalResult,
 } from "./sync-state-remove-run";
@@ -110,6 +114,7 @@ import {
 } from "./sync-input-limits";
 import type {
   EncryptedSyncEnvelope,
+  PhraseNote,
   SyncBlobRecord,
   SyncCapabilityDocument,
   SyncDeviceRecord,
@@ -262,6 +267,12 @@ export type SyncStateRunErrorCode =
   | "sync_state_changed"
   // A removal agreed to earlier waits, and only the person can say how it goes on.
   | "removal_waiting"
+  // The same for a new recovery phrase: until it is decided both phrases are kept.
+  | "phrase_change_waiting"
+  // Another device set a new phrase first. The one shown here opens nothing.
+  | "phrase_changed_elsewhere"
+  // The list keeps its last places for removals: the phrase changes only with one.
+  | "phrase_needs_removal"
   // The list, or the keys on this phone, are of a version this build cannot read.
   | "sync_data_from_newer_app"
   // The keys or the list on this phone cannot be read or stored.
@@ -638,6 +649,13 @@ export type UploadOverBackupGuard = {
     probe?: string,
     reason?: "other_phone" | "earlier_phrase",
   ) => Promise<boolean>;
+  // Protocol v2 only. A change of the recovery phrase was begun here and is not
+  // finished. Only `true` gives it up: the earlier phrase then stays in force, the one
+  // shown for the change opens nothing, and the devices of `removes` stay in the list.
+  // Without it the upload ends with "phrase_change_waiting".
+  confirmGivingUpPhraseChange?: (input: {
+    removes: readonly ListedDevice[];
+  }) => Promise<boolean>;
 };
 
 /**
@@ -3050,8 +3068,53 @@ function stateRunInput(
         isScreenOpen,
       ),
     createClient: apiClientFactory,
+    authorizePhraseChange: ({ recoveryKeyID, stepUp }) =>
+      preferences.mode === "managed"
+        ? requestPhrasePermission(secretStore, managedClientFactory, recoveryKeyID, stepUp)
+        : Promise.resolve({ ok: true, authorization: stepUp }),
     isScreenOpen,
   };
+}
+
+/** The sync server knows no password of a cloud account: its own service checks it. */
+async function requestPhrasePermission(
+  secretStore: SyncSecretStore,
+  managedClientFactory: ManagedCloudAPIClientFactory,
+  recoveryKeyID: string,
+  stepUp: SyncRecoveryKeyStepUp,
+): ReturnType<StateRunInput["authorizePhraseChange"]> {
+  const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callWithManagedSession(
+    secretStore,
+    (sessionToken) =>
+      managedClient.issueStatePermission(sessionToken, {
+        ...stepUp,
+        operation: "phrase_change",
+        recoveryKeyID,
+      }),
+    { managedClientFactory },
+  );
+  if (result.ok) {
+    return { ok: true, authorization: { permission: result.permission } };
+  }
+  switch (result.errorCode) {
+    case "invalid_current_password":
+    case "totp_invalid_code":
+    case "totp_replayed":
+      return { ok: false, errorCode: result.errorCode };
+    case "sync_account_lapsed":
+      return { ok: false, errorCode: "sync_not_allowed" };
+    case "server_update_required":
+      return { ok: false, errorCode: "sync_not_available_yet" };
+    default:
+      return withRetryAfter(
+        {
+          ok: false,
+          errorCode: await mapManagedSessionRunFailure(secretStore, result.errorCode),
+        },
+        result,
+      );
+  }
 }
 
 const NOT_AVAILABLE = { ok: false, errorCode: "sync_not_available_yet" } as const;
@@ -3103,10 +3166,39 @@ export async function removeSignedDevice(
   if (!PROTOCOL_V2_ENABLED) {
     return NOT_AVAILABLE;
   }
-  const { deviceID, now, askAboutRemoval, askAboutCopy } = source;
+  const { deviceID, now, askAboutRemoval, askAboutCopy, phraseQuestions } = source;
   const { runStateRemoval } = await loadStateRemoveRun();
-  const questions = { askAboutRemoval, askAboutCopy };
+  const questions = { askAboutRemoval, askAboutCopy, phraseQuestions };
   return runStateRemoval({ ...deviceRunInput(source), deviceID, now, ...questions });
+}
+
+/**
+ * Sets a new recovery phrase, with a new key for every listed device. Whoever knows only
+ * the earlier phrase opens nothing that is written from then on. Only under protocol v2.
+ */
+export async function changeSignedRecoveryPhrase(
+  source: DeviceRunSource & Omit<StatePhraseChangeInput, keyof StateRunInput>,
+): Promise<StatePhraseChangeResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return NOT_AVAILABLE;
+  }
+  const { now, askBeforePhraseChange, askAboutCopy, phraseQuestions } = source;
+  const { runStatePhraseChange } = await loadStateRemoveRun();
+  const questions = { askBeforePhraseChange, askAboutCopy, phraseQuestions };
+  return runStatePhraseChange({ ...deviceRunInput(source), now, ...questions });
+}
+
+/** Stores that the person has seen `PhraseNews.told`, so that it does not come again. */
+export async function keepPhraseNewsTold(
+  { storage, stateRun }: Pick<DeviceRunSource, "storage" | "stateRun">,
+  told: PhraseNote,
+): Promise<boolean> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return false;
+  }
+  const { keepStatePhraseNews } = await loadStateRemoveRun();
+  const keyStore = stateRun?.deviceKeyStore ?? defaultDeviceKeyStore;
+  return keepStatePhraseNews({ keyStore, storage }, told);
 }
 
 /** Answers for a phrase that a removed device had set. Only under protocol v2. */
@@ -3169,8 +3261,9 @@ export async function runSyncUpload(
   | {
       ok: true;
       preferences: SyncPreferencesRecord;
-      /** Only under protocol v2: see `StateDevicesResult`. */
+      /** Only under protocol v2, as `phraseNews`: see `StateDevicesResult`. */
       hasReturnedPackage?: boolean | null;
+      phraseNews?: PhraseNews | null;
     }
   | {
       ok: false;
@@ -3590,8 +3683,9 @@ export async function runSyncRestore(
       ok: true;
       preferences: SyncPreferencesRecord;
       entriesLeftOut: number;
-      /** Only under protocol v2: see `StateDevicesResult`. */
+      /** Only under protocol v2, as `phraseNews`: see `StateDevicesResult`. */
       hasReturnedPackage?: boolean | null;
+      phraseNews?: PhraseNews | null;
     }
   | {
       ok: false;

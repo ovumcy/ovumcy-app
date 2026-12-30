@@ -51,6 +51,7 @@ const LIST: StateDevicesResult = {
   hasOpenPhrase: true,
   wrongKeyFrom: null,
   waitingRemoval: [],
+  phraseNews: null,
   hasReturnedPackage: true,
   canSendPackage: true,
   isCurrentList: true,
@@ -64,12 +65,15 @@ const REMOVED: Extract<StateRemovalResult, { ok: true }> = {
   hasOpenPhrase: true,
   usedOwnDiary: false,
   hasOtherBackup: false,
+  newPhrase: null,
+  phraseNews: null,
 };
 const QUESTION: RemovalQuestion = {
   device: TABLET,
   devices: [TABLET],
   letIn: [],
   phrase: null,
+  canChangeNow: false,
   problem: null,
 };
 const join = {
@@ -272,7 +276,7 @@ it("shows nothing of a removal that was left, with the list closed after it", as
   await act(async () => void result.current.remove("id-other"));
   await act(async () => result.current.cancelRemoval());
   await act(async () => result.current.close());
-  await removal.finish({ ...REMOVED, status: "kept" });
+  await removal.finish({ ...REMOVED, status: "kept" as const });
   expect(result.current).toMatchObject({ view: null, outcome: null, stepUpPrompt: null });
 });
 
@@ -341,7 +345,7 @@ it.each([
   expect(result.current.stage).toBeNull();
   const isKept = end === "kept";
   await removal.finish(
-    isKept ? { ...REMOVED, status: "kept" } : { ok: false, errorCode: "removal_declined" },
+    isKept ? { ...REMOVED, status: "kept" as const } : { ok: false, errorCode: "removal_declined" },
   );
   expect(result.current.outcome?.deviceID).toBe(isKept ? TABLET.deviceID : undefined);
   expect(devices.read).toHaveBeenCalledTimes(isKept ? 2 : 1);

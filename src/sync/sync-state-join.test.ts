@@ -366,6 +366,24 @@ describe("joining", () => {
     expect(await save(phone, "older")).toMatchObject({ status: "ask_first" });
   });
 
+  it("counts the phrase that was typed as known, whoever set it", async () => {
+    const { server, phone } = await setUp();
+    const { hash } = (
+      await change(server, phone, (input) => changePhrase({ ...input, newPhrase: otherPhrase }))
+    ).registry.newest;
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet, otherPhrase);
+    const { storage } = tablet.context.stores;
+    const saveList = jest.spyOn(storage, "writeDeviceRegistryEntries");
+    const saveNote = jest.spyOn(storage, "writePhraseNote");
+    await takeDiary(tablet, account);
+    expect(await storage.readPhraseNote()).toEqual({ known: hash, attempt: null });
+    // After a stop between the two the list alone would tell of a change.
+    expect(saveNote.mock.invocationCallOrder[0]).toBeLessThan(
+      saveList.mock.invocationCallOrder.at(-1)!,
+    );
+  });
+
   it("leaves devices out, advances the epoch and seals the server's backup again", async () => {
     const { server, phone } = await setUp();
     await addTablet(server, phone);

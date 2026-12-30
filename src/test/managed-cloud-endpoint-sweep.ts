@@ -19,6 +19,7 @@ export const MANAGED_CLOUD_ENDPOINTS: {
   regenerateRecoveryCode: (c) => c.regenerateRecoveryCode("s", {} as never),
   replaceRecoveryKey: (c) =>
     c.replaceRecoveryKey("s", { recoveryKeyPackage: {} } as never),
+  issueStatePermission: (c) => c.issueStatePermission("s", {} as never),
   startTOTPEnrollment: (c) => c.startTOTPEnrollment("s", {} as never),
   verifyTOTPEnrollment: (c) => c.verifyTOTPEnrollment("s", {} as never),
   disableTOTP: (c) => c.disableTOTP("s", {} as never),

@@ -1,0 +1,108 @@
+import type { ListedDevice } from "../security/protocol-v2-device-names";
+import { readPhraseOrigin } from "../security/protocol-v2-registry-origins";
+import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
+import type { DeviceRegistryStores } from "./device-registry-state";
+import { readPhraseNote, updatePhraseNote } from "./phrase-note";
+import type { PhraseNote } from "./sync-contract";
+import type { ReadyState } from "./sync-state-read";
+import { nameActor } from "./sync-state-removal-question";
+
+/**
+ * What the person has to be told about the recovery phrase
+ * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5): how a change
+ * begun here ended, and that another device has changed it. Each stays until
+ * `keepPhraseNews` stores that it was told.
+ */
+
+export type PhraseNews =
+  /**
+   * A change begun here can still arrive. The earlier phrase opens the backup until it
+   * does, and the one shown for it from then on: both are kept. Finishing the change
+   * decides it, and so does an upload that gives it up.
+   */
+  | { status: "undecided" }
+  | ({
+      /** A change begun here has arrived. */
+      status: "new_in_force";
+      /**
+       * Whether it is the last one. False: the phrase shown for it is in force, and the
+       * one shown after it opens nothing.
+       */
+      isLastShown: boolean;
+    } & Told)
+  /** The change begun here did not arrive and no longer can. The earlier phrase stays. */
+  | ({ status: "not_changed" } & Told)
+  | ({
+      status: "changed_elsewhere";
+      /** Every device that changed it since the person last knew. Null for one that is gone. */
+      changedBy: readonly (ListedDevice | null)[];
+      /** A phrase shown on this device for a change of its own opens nothing either. */
+      voidsOwnChange: boolean;
+    } & Told);
+
+/** For `keepPhraseNews`, once the person has seen it. */
+type Told = { told: PhraseNote };
+
+/** Null when there is nothing to tell. `waiting` is the entry that can still arrive. */
+export function findPhraseNews(
+  state: Pick<ReadyState, "registry" | "trust" | "device">,
+  note: PhraseNote,
+  waiting: BuiltEntry | null,
+): PhraseNews | null {
+  const { registry, trust, device } = state;
+  const { known, attempt } = note;
+  if (
+    (trust.pending !== null && trust.pending.hash === attempt) ||
+    (waiting !== null && changesPhrase(waiting))
+  ) {
+    return { status: "undecided" };
+  }
+  const { setBy, entryHash } = readPhraseOrigin(registry);
+  const told = { known: entryHash, attempt };
+  if (entryHash === known) {
+    return attempt === null ? null : { status: "not_changed", told };
+  }
+  if (setBy === device.deviceID) {
+    const isLastShown = attempt === null || attempt === entryHash;
+    return { status: "new_in_force", isLastShown, told };
+  }
+  const changedBy: (ListedDevice | null)[] = [];
+  for (const { body, hash } of [...registry.entries].reverse()) {
+    if (hash === known || (body.cosigner === "recovery" && body.signer === device.deviceID)) {
+      break;
+    }
+    if (body.cosigner === "recovery") {
+      changedBy.unshift(nameActor(state, body.signer));
+    }
+  }
+  if (changedBy.length > 0) {
+    return { status: "changed_elsewhere", changedBy, voidsOwnChange: attempt !== null, told };
+  }
+  // The phrase that the list began with.
+  return attempt === null ? null : { status: "not_changed", told };
+}
+
+export async function readPhraseNews(
+  stores: Pick<DeviceRegistryStores, "storage">,
+  state: Pick<ReadyState, "registry" | "trust" | "device">,
+  waiting: BuiltEntry | null,
+): Promise<PhraseNews | null> {
+  return findPhraseNews(state, await readPhraseNote(stores), waiting);
+}
+
+/** A change that was begun after the person was told is not part of what they know. */
+export function keepPhraseNews(
+  stores: Pick<DeviceRegistryStores, "storage">,
+  wipeEpoch: number,
+  told: PhraseNote,
+): Promise<boolean> {
+  return updatePhraseNote(stores, wipeEpoch, ({ attempt }) => ({
+    known: told.known,
+    attempt: attempt === told.attempt ? null : attempt,
+  }));
+}
+
+/** The entry sets another phrase. Only such an entry carries a co-signature. */
+export function changesPhrase({ registry }: BuiltEntry): boolean {
+  return registry.newest.body.cosigner === "recovery";
+}

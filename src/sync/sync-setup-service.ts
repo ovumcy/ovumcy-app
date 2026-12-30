@@ -22,6 +22,7 @@ import {
   managedRefreshRetryKeyOf,
   managedSessionTagOf,
 } from "./managed-session-refresh-service";
+import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
 import {
   bindSessionToken,
@@ -78,6 +79,10 @@ export type PrepareSyncSetupErrorCode =
   // shouldShowPrepareAction), but this is the function that actually mints
   // and returns the phrase, so it refuses independently of the caller.
   | "guest_recovery_phrase_blocked"
+  // Protocol v2: this device follows the signed list of the account it is
+  // signed in to. A phrase made here alone would open nothing there; the
+  // signed change of the phrase is the way (`changeSignedRecoveryPhrase`).
+  | "phrase_set_by_device_list"
   | "generic";
 
 export type SaveSyncPreferencesDraftErrorCode =
@@ -156,7 +161,10 @@ export async function prepareSyncSetup(
   now: Date,
   // Whether the caller's screen shows a session; false asks for the check below.
   callerShowsSession = true,
-  deviceKeyStore: Pick<DeviceKeyStore, "clearDeviceKeys"> = defaultDeviceKeyStore,
+  deviceKeyStore: Pick<
+    DeviceKeyStore,
+    "clearDeviceKeys" | "readDeviceKeySeeds"
+  > = defaultDeviceKeyStore,
 ): Promise<
   | {
       ok: true;
@@ -242,6 +250,18 @@ export async function prepareSyncSetup(
           normalizedEndpoint.endpoint.baseURL,
         )
       : null;
+    // A new key serves the account of the session it keeps; with no session
+    // left it is bound to none yet, so the next sign-in, to any account,
+    // keeps it and the phrase revealed below stays the one that opens it. Only
+    // the current mode's session counts: a token of the other mode can outlive
+    // a disconnect.
+    const retainsSession =
+      nextPreferences.mode === "managed"
+        ? (existingSecrets?.managedAuthSessionToken ?? null) !== null
+        : keptSessionToken !== null;
+    if (retainsSession && (await followsDeviceList(deviceKeyStore))) {
+      return { ok: false, errorCode: "phrase_set_by_device_list" };
+    }
     const secrets: SyncSecretsRecord = {
       ...result.record,
       ...(keptSessionToken
@@ -265,15 +285,6 @@ export async function prepareSyncSetup(
     // keys go too. A failed delete does not fail the setup, which would hide
     // the only copy of the new phrase; keys left behind name the old id.
     await clearDeviceRegistry(deviceKeyStore, storage, "identity_gone").catch(() => undefined);
-    // A new key serves the account of the session it keeps; with no session
-    // left it is bound to none yet, so the next sign-in, to any account,
-    // keeps it and the phrase revealed below stays the one that opens it. Only
-    // the current mode's session counts: a token of the other mode can outlive
-    // a disconnect.
-    const retainsSession =
-      nextPreferences.mode === "managed"
-        ? secrets.managedAuthSessionToken !== null
-        : keptSessionToken !== null;
     const preparedPreferences: SyncPreferencesRecord = retainsSession
       ? nextPreferences
       : { ...nextPreferences, accountId: null };
@@ -308,6 +319,19 @@ export async function prepareSyncSetup(
       errorCode: "generic",
     };
   }
+}
+
+/** Also true when the keys cannot be read: then it cannot be ruled out. */
+async function followsDeviceList(
+  deviceKeyStore: Pick<DeviceKeyStore, "readDeviceKeySeeds">,
+): Promise<boolean> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return false;
+  }
+  const found = await deviceKeyStore.readDeviceKeySeeds();
+  return found.status === "present"
+    ? found.trust.trusted !== null || found.trust.pending !== null
+    : found.status !== "absent";
 }
 
 export async function saveSyncPreferencesDraft(
