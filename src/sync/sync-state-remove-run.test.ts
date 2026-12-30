@@ -521,6 +521,15 @@ describe("a removal that was interrupted", () => {
       expect(await upload(setup)).toEqual({ ok: false, errorCode: "backup_from_earlier_version" });
       expect(writes(setup)).toHaveLength(before);
     });
+
+    it("goes first where the device asked for now is gone already", async () => {
+      const { setup } = await leaveWaiting();
+      expect(await setup.remove("ab".repeat(16))).toMatchObject({
+        status: "already_gone",
+        removed: [{ deviceID: setup.tablet.context.deviceID }],
+      });
+      expect(isListed(setup, setup.tablet)).toBe(false);
+    });
   });
 
   it("is finished by the next backup too", async () => {
