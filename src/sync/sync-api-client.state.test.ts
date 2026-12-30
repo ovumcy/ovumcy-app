@@ -167,6 +167,26 @@ describe("the state write", () => {
     });
   });
 
+  it.each([
+    [
+      "the password alone",
+      { currentPassword: "words of a test", code: " " },
+      { current_password: "words of a test" },
+    ],
+    [
+      "the password with a code",
+      { currentPassword: "words of a test", code: " 123456 " },
+      { current_password: "words of a test", code: "123456" },
+    ],
+    ["the permission of the cloud", { permission: "one use" }, { permission: "one use" }],
+  ])("carries %s and nothing else beside a new phrase", async (_, authorization, fields) => {
+    const plain = clientFor(jsonResponse({ newest: head, generation: 3 }));
+    await plain.client.writeState("session", write);
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
+    await client.writeState("session", { ...write, authorization });
+    expect(request().body).toEqual({ ...plain.request().body, ...fields });
+  });
+
   it("says that it expects nothing there", async () => {
     const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
     await client.writeState("session", { ...write, expectedEntry: null, replaced: null });

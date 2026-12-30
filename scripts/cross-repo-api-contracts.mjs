@@ -68,6 +68,8 @@ const IGNORED_RESPONSE_FIELDS = {
     "AccountBillingSnapshot.updated_at": "bookkeeping",
     "AccountBillingSnapshot.sync_entitlement":
       "sync access is read from the session, never from plan status",
+    "StatePermission.expires_at":
+      "used at once; the sync server says when it was too old, and the app asks for a new one",
   },
   sync: {
     "CapabilityDocument.premium_active":

@@ -422,6 +422,18 @@ export type SyncBlobRecord = {
   updatedAt: string;
 };
 
+/**
+ * What the person knows about the phrase of an account under protocol v2, by the hashes
+ * of the entries that set it. It is not part of the record beside the keys, which is
+ * full; `phrase-note.ts` says what a lost one means.
+ */
+export type PhraseNote = {
+  /** The person knows on this device that this entry set the phrase in force. */
+  known: string | null;
+  /** A change begun here of which they have not been told how it ended. */
+  attempt: string | null;
+};
+
 export type SyncDeviceIdentity = {
   deviceID: string;
   deviceLabel: string;

@@ -66,6 +66,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "The phrase is right, but device %s in the account's list stored a wrong key for it, so the backup does not open. Nothing was changed. The diary on this device stays. On another device that is still in the account, open “Devices in this account” and remove the device with that number. This makes a new key for the phrase. Then enter the phrase here again.",
       removal_waiting:
         "A removal that you confirmed earlier is not finished, and no backup is uploaded before it is. Open “Devices in this account” on this screen and finish the removal there.",
+      phrase_change_waiting:
+        "A change of the recovery phrase that was started on this device is not finished, and no backup is uploaded before that is decided. Until then keep both phrases: the earlier one and the new one.",
+      phrase_changed_elsewhere:
+        "Another device of this account has set a new recovery phrase first. The backup opens with that one. If a new phrase was shown on this device, it opens nothing, so do not keep it.",
+      phrase_needs_removal:
+        "The list of this account's devices is almost full. From now on the recovery phrase can only be changed together with the removal of a device. Nothing was changed.",
       device_list_full:
         "The list of this account's devices is full, so no device can be added any more. Nothing was changed. The diary on this device stays.",
       join_declined:
@@ -136,6 +142,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Фраза верна, но устройство %s из списка аккаунта сохранило для неё неверный ключ, поэтому резервная копия не открывается. Ничего не изменено. Дневник на этом устройстве остаётся. На другом устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите устройство с этим номером. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз.",
       removal_waiting:
         "Удаление устройства, которое вы подтвердили раньше, не закончено, и до этого резервная копия не отправляется. Откройте на этом экране «Устройства этого аккаунта» и закончите удаление там.",
+      phrase_change_waiting:
+        "Смена фразы восстановления, начатая на этом устройстве, не закончена, и пока это не решено, резервная копия не отправляется. До тех пор храните обе фразы: прежнюю и новую.",
+      phrase_changed_elsewhere:
+        "Другое устройство этого аккаунта раньше задало новую фразу восстановления. Резервную копию открывает она. Если новая фраза была показана на этом устройстве, она ничего не открывает, не храните её.",
+      phrase_needs_removal:
+        "Список устройств этого аккаунта почти заполнен. Теперь фразу восстановления можно сменить только вместе с удалением устройства. Ничего не изменилось.",
       device_list_full:
         "Список устройств этого аккаунта заполнен, поэтому добавить ещё одно уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся.",
       join_declined:
@@ -206,6 +218,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "La frase es correcta, pero el dispositivo %s de la lista de la cuenta guardó una clave incorrecta para ella, así que la copia no se abre. No se ha cambiado nada. El diario de este dispositivo se conserva. En otro dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita el dispositivo con ese número. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí.",
       removal_waiting:
         "La retirada de un dispositivo que confirmaste antes no ha terminado, y hasta entonces no se sube ninguna copia. Abre «Dispositivos de esta cuenta» en esta pantalla y termina allí la retirada.",
+      phrase_change_waiting:
+        "Un cambio de la frase de recuperación iniciado en este dispositivo no ha terminado, y no se sube ninguna copia hasta que se decida. Hasta entonces conserva las dos frases: la anterior y la nueva.",
+      phrase_changed_elsewhere:
+        "Otro dispositivo de esta cuenta ha puesto antes una nueva frase de recuperación. La copia se abre con esa. Si en este dispositivo se mostró una frase nueva, no abre nada, así que no la conserves.",
+      phrase_needs_removal:
+        "La lista de dispositivos de esta cuenta está casi llena. A partir de ahora la frase de recuperación solo se puede cambiar junto con la retirada de un dispositivo. No se ha cambiado nada.",
       device_list_full:
         "La lista de dispositivos de esta cuenta está llena, así que ya no se puede añadir ninguno. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       join_declined:
@@ -276,6 +294,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Die Phrase ist richtig, aber Gerät %s in der Liste des Kontos hat einen falschen Schlüssel dafür gespeichert. Daher lässt sich die Sicherung nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Öffnen Sie auf einem anderen Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie das Gerät mit dieser Nummer. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein.",
       removal_waiting:
         "Die Entfernung eines Geräts, die Sie früher bestätigt haben, ist nicht abgeschlossen. Bis dahin wird keine Sicherung hochgeladen. Öffnen Sie auf diesem Bildschirm „Geräte dieses Kontos“ und schließen Sie die Entfernung dort ab.",
+      phrase_change_waiting:
+        "Eine auf diesem Gerät begonnene Änderung der Wiederherstellungsphrase ist nicht abgeschlossen. Bis das entschieden ist, wird keine Sicherung hochgeladen. Bewahren Sie bis dahin beide Phrasen auf: die frühere und die neue.",
+      phrase_changed_elsewhere:
+        "Ein anderes Gerät dieses Kontos hat zuerst eine neue Wiederherstellungsphrase festgelegt. Mit dieser öffnet sich die Sicherung. Falls auf diesem Gerät eine neue Phrase angezeigt wurde, öffnet sie nichts, bewahren Sie sie also nicht auf.",
+      phrase_needs_removal:
+        "Die Geräteliste dieses Kontos ist fast voll. Ab jetzt lässt sich die Wiederherstellungsphrase nur noch zusammen mit der Entfernung eines Geräts ändern. Es wurde nichts geändert.",
       device_list_full:
         "Die Geräteliste dieses Kontos ist voll, daher kann kein Gerät mehr hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       join_declined:
@@ -346,6 +370,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "La phrase est correcte, mais l'appareil %s de la liste du compte a enregistré une mauvaise clé pour elle, la sauvegarde ne s'ouvre donc pas. Rien n'a été modifié. Le journal de cet appareil est conservé. Sur un autre appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez l'appareil qui porte ce numéro. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici.",
       removal_waiting:
         "Le retrait d'un appareil que vous avez confirmé plus tôt n'est pas terminé, et aucune sauvegarde n'est envoyée d'ici là. Ouvrez « Appareils de ce compte » sur cet écran et terminez-y le retrait.",
+      phrase_change_waiting:
+        "Un changement de la phrase de récupération commencé sur cet appareil n'est pas terminé, et aucune sauvegarde n'est envoyée tant que ce n'est pas décidé. D'ici là, conservez les deux phrases : la précédente et la nouvelle.",
+      phrase_changed_elsewhere:
+        "Un autre appareil de ce compte a défini le premier une nouvelle phrase de récupération. C'est elle qui ouvre la sauvegarde. Si une nouvelle phrase a été affichée sur cet appareil, elle n'ouvre rien, donc ne la conservez pas.",
+      phrase_needs_removal:
+        "La liste des appareils de ce compte est presque pleine. Désormais, la phrase de récupération ne peut être changée qu'en retirant un appareil en même temps. Rien n'a été modifié.",
       device_list_full:
         "La liste des appareils de ce compte est pleine, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       join_declined:
@@ -416,6 +446,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "La frase è giusta, ma il dispositivo %s nell'elenco dell'account ha salvato una chiave sbagliata per quella frase, quindi il backup non si apre. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Su un altro dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi il dispositivo con quel numero. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui.",
       removal_waiting:
         "La rimozione di un dispositivo che hai confermato prima non è finita, e fino ad allora non viene caricato alcun backup. Apri «Dispositivi di questo account» in questa schermata e finisci lì la rimozione.",
+      phrase_change_waiting:
+        "Un cambio della frase di recupero iniziato su questo dispositivo non è finito, e finché non è deciso non viene caricato alcun backup. Fino ad allora conserva entrambe le frasi: quella precedente e quella nuova.",
+      phrase_changed_elsewhere:
+        "Un altro dispositivo di questo account ha impostato per primo una nuova frase di recupero. È quella ad aprire il backup. Se su questo dispositivo è stata mostrata una nuova frase, non apre nulla, quindi non conservarla.",
+      phrase_needs_removal:
+        "L'elenco dei dispositivi di questo account è quasi pieno. D'ora in poi la frase di recupero si può cambiare solo insieme alla rimozione di un dispositivo. Non è stato modificato nulla.",
       device_list_full:
         "L'elenco dei dispositivi di questo account è pieno, quindi non se ne possono più aggiungere. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       join_declined:
@@ -486,6 +522,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Frasen er rigtig, men enhed %s på kontoens liste har gemt en forkert nøgle til den, så backuppen kan ikke åbnes. Intet blev ændret. Dagbogen på denne enhed bevares. Åbn “Enheder på denne konto” på en anden enhed, der stadig er på kontoen, og fjern enheden med det nummer. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen.",
       removal_waiting:
         "Fjernelsen af en enhed, som du har bekræftet tidligere, er ikke færdig, og indtil da uploades ingen backup. Åbn “Enheder på denne konto” på denne skærm, og gør fjernelsen færdig der.",
+      phrase_change_waiting:
+        "En ændring af gendannelsesfrasen, som blev påbegyndt på denne enhed, er ikke færdig, og der uploades ingen backup, før det er afgjort. Gem begge fraser indtil da: den tidligere og den nye.",
+      phrase_changed_elsewhere:
+        "En anden enhed på denne konto har først angivet en ny gendannelsesfrase. Det er den, der åbner backuppen. Hvis der blev vist en ny frase på denne enhed, åbner den ingenting, så gem den ikke.",
+      phrase_needs_removal:
+        "Listen over enheder på denne konto er næsten fuld. Fra nu af kan gendannelsesfrasen kun ændres sammen med fjernelsen af en enhed. Intet blev ændret.",
       device_list_full:
         "Listen over kontoens enheder er fuld, så der kan ikke tilføjes flere. Intet blev ændret. Dagbogen på denne enhed bevares.",
       join_declined:
@@ -556,6 +598,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Frasa itu betul, tetapi peranti %s dalam senarai akaun menyimpan kunci yang salah untuknya, jadi sandaran tidak dapat dibuka. Tiada apa-apa diubah. Diari pada peranti ini kekal. Pada peranti lain yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti dengan nombor itu. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi.",
       removal_waiting:
         "Pembuangan peranti yang anda sahkan sebelum ini belum selesai, dan sandaran tidak dimuat naik sehingga ia selesai. Buka “Peranti dalam akaun ini” pada skrin ini dan selesaikan pembuangan di sana.",
+      phrase_change_waiting:
+        "Penukaran frasa pemulihan yang dimulakan pada peranti ini belum selesai, dan tiada sandaran dimuat naik sehingga perkara itu diputuskan. Sehingga itu simpan kedua-dua frasa: yang terdahulu dan yang baharu.",
+      phrase_changed_elsewhere:
+        "Peranti lain dalam akaun ini telah menetapkan frasa pemulihan baharu terlebih dahulu. Frasa itulah yang membuka sandaran. Jika frasa baharu dipaparkan pada peranti ini, ia tidak membuka apa-apa, jadi jangan simpannya.",
+      phrase_needs_removal:
+        "Senarai peranti akaun ini hampir penuh. Mulai sekarang frasa pemulihan hanya boleh ditukar bersama pembuangan sebuah peranti. Tiada apa-apa yang diubah.",
       device_list_full:
         "Senarai peranti akaun ini sudah penuh, jadi tiada peranti lagi boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       join_declined:

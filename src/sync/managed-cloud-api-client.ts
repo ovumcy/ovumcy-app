@@ -56,6 +56,8 @@ export type ManagedCloudAPIErrorCode =
   | "sync_bridge_unavailable"
   | "sync_purge_unavailable"
   | "sync_account_not_found"
+  // 409 at the state permission: the sync entitlement has ended.
+  | "sync_account_lapsed"
   | "invalid_recovery_package"
   // 409 at recovery-key rotation: the stored package no longer carries the
   // expected fingerprint (another device rotated). Nothing was replaced.
@@ -489,6 +491,20 @@ export type ManagedCloudAPIClient = {
       | { expectedPhraseFingerprintHex?: never; expectAbsent: true }
     ),
   ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
+  // Protocol 2 (POST /account/state-permission): one use, some minutes, and only for a
+  // state write that brings in the phrase with this key id. Nothing is changed by it,
+  // and a new one replaces the last. Any refusal after the credentials were found right
+  // has spent the one-time code.
+  issueStatePermission(
+    sessionToken: string,
+    input: {
+      currentPassword: string;
+      code?: string;
+      operation: "phrase_change";
+      /** `buildRecoveryKeyId` of the new phrase. */
+      recoveryKeyID: string;
+    },
+  ): Promise<{ ok: true; permission: string } | ManagedCloudAPIFailure>;
   startTOTPEnrollment(
     sessionToken: string,
     input: { currentPassword: string },
@@ -646,6 +662,10 @@ type RawManagedCloudTOTPEnrollmentStart = {
 
 type RawManagedCloudStatusPayload = {
   status: string;
+};
+
+type RawManagedCloudStatePermission = {
+  permission: string;
 };
 
 type RawManagedCloudTOTPEnabledPayload = {
@@ -1003,6 +1023,28 @@ export function createManagedCloudAPIClient(
           ? { ok: true }
           : { ok: false, errorCode: "invalid_response" };
       });
+    },
+
+    async issueStatePermission(sessionToken, input) {
+      const code = input.code?.trim();
+      const result = await requestJSON<RawManagedCloudStatePermission>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/account/state-permission",
+        {
+          method: "POST",
+          sessionToken,
+          invalidJSONCode: "server_update_required",
+          body: {
+            current_password: input.currentPassword,
+            ...(code ? { code } : {}),
+            operation: input.operation,
+            recovery_key_id: input.recoveryKeyID,
+          },
+        },
+        isRawManagedCloudStatePermission,
+      );
+      return result.ok ? { ok: true, permission: result.payload.permission } : failureOf(result);
     },
 
     async startTOTPEnrollment(sessionToken, input) {
@@ -1738,6 +1780,7 @@ async function readErrorCode(
       case "sync_bridge_unavailable":
       case "sync_purge_unavailable":
       case "sync_account_not_found":
+      case "sync_account_lapsed":
       case "invalid_recovery_package":
       case "recovery_key_conflict":
       case "origin_not_allowed":
@@ -1890,6 +1933,12 @@ function isRawManagedCloudStatusPayload(
   value: unknown,
 ): value is RawManagedCloudStatusPayload {
   return isObject(value) && typeof value.status === "string";
+}
+
+function isRawManagedCloudStatePermission(
+  value: unknown,
+): value is RawManagedCloudStatePermission {
+  return isObject(value) && typeof value.permission === "string" && value.permission !== "";
 }
 
 function isRawManagedCloudTOTPEnabledPayload(

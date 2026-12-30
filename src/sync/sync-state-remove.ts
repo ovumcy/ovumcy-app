@@ -3,8 +3,10 @@ import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
 import {
   type BuildRefusal,
   type BuiltEntry,
+  changePhrase,
   removeDevices,
 } from "../security/protocol-v2-registry-builder";
+import { hasRecoveryKeys } from "../security/protocol-v2-registry-trust";
 import type { RegistryTrust } from "../security/registry-trust-record";
 import {
   isSameHead,
@@ -12,13 +14,14 @@ import {
   resumePendingEntry,
   saveOwnPhrase,
 } from "./device-registry-state";
-import type { SyncStoredBackup } from "./sync-api-client";
+import type { SyncStateAuthorization, SyncStoredBackup } from "./sync-api-client";
 import {
   type OpenedBackup,
   type OwnDiary,
   sendStateChange,
   type StateChangeResult,
 } from "./sync-state-change";
+import { changesPhrase } from "./sync-state-phrase-news";
 import {
   openServerBackup,
   type PresentState,
@@ -34,14 +37,17 @@ import {
 import {
   isInList,
   judgePhrase,
+  judgePhraseChangeAnswer,
   judgeRemovalAnswer,
+  type PhraseChangeProblem,
   type RemovalAnswer,
   type RemovalProblem,
+  type StaysAnswer,
 } from "./sync-state-removal-question";
 import { placeAfter, type ShownBackup } from "./sync-state-write";
 
 /**
- * Removing a device from the list
+ * Removing a device from the list and changing the recovery phrase
  * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5, "Removing a
  * device" and "When the stored backup cannot be used").
  *
@@ -114,7 +120,7 @@ async function readWaiting({ stores }: SyncStateContext) {
 }
 
 /** Null too when the database lost the entry: another one can then take its place. */
-async function findWaiting(
+export async function findWaiting(
   context: SyncStateContext,
   { registry, trust: { pending } }: ReadyState,
 ): Promise<BuiltEntry | null> {
@@ -125,15 +131,11 @@ async function findWaiting(
   return entry && resumePendingEntry(registry, pending, entry);
 }
 
-/** The devices that a removal agreed to earlier still takes out. Empty without one. */
-export async function findWaitingRemoval(
-  context: SyncStateContext,
-  state: ReadyState,
-): Promise<string[]> {
-  const waiting = await findWaiting(context, state);
+/** The listed devices that the entry of an earlier attempt still takes out. */
+export function findLeaving({ registry }: ReadyState, waiting: BuiltEntry | null): string[] {
   return waiting === null
     ? []
-    : state.registry.newest.body.devices
+    : registry.newest.body.devices
         .map(({ device_id: deviceID }) => deviceID)
         .filter((deviceID) => !isInList(waiting, deviceID));
 }
@@ -221,6 +223,13 @@ type SendInput = {
   maxBlobBytes: number;
 };
 
+/** What an entry that sets another phrase needs beside itself, only held in memory. */
+export type PhraseStep = {
+  /** The keys of the phrase that the person has been shown and has confirmed. */
+  recovery: ProtocolV2Keys;
+  authorization: SyncStateAuthorization;
+};
+
 export type SendRemovalResult =
   | StateChangeResult
   /** The person has not agreed yet that the diary here takes the place of `shown`. */
@@ -240,11 +249,16 @@ export type SendRemovalResult =
 export function sendRemoval(
   context: SyncStateContext,
   { state, copy, waiting, waitingAtRead }: OpenedRemoval,
-  input: SendInput & { deviceID: string; answer: RemovalAnswer },
+  input: SendInput & {
+    deviceID: string;
+    answer: RemovalAnswer;
+    /** For the answer `change_now`, and used with no other. */
+    phraseStep?: PhraseStep | null;
+  },
 ): Promise<SendRemovalResult | SyncStateStop> {
   return runSyncState(async (): Promise<SendRemovalResult> => {
-    const { deviceID, answer } = input;
-    const { registry, device, epochKey, trust } = state;
+    const { deviceID, answer, phraseStep = null } = input;
+    const { registry, device } = state;
     if (waiting !== null) {
       return { status: "change_waiting" };
     }
@@ -254,55 +268,110 @@ export function sendRemoval(
     if (!isInList(state, deviceID)) {
       return { status: "device_gone" };
     }
-    const judged = judgeRemovalAnswer(state, deviceID, answer);
+    const judged = judgeRemovalAnswer(state, deviceID, answer, phraseStep !== null);
     if (!judged.ok) {
       return { status: "answer_refused", problem: judged.problem };
     }
-    if (copy.status === "not_replaceable") {
-      return copy;
+    if (!isSendable(copy, input)) {
+      return refusalOfCopy(copy);
     }
-    if (!isAgreed(copy, input.agreed)) {
-      return { status: "ask_about_copy" };
-    }
-    const built = removeDevices({
-      registry,
-      signer: device,
-      deviceIDs: judged.deviceIDs,
-      // Without the key the copy is `unusable`, and the person has agreed.
-      epochKey: epochKey ?? { withoutCurrentKey: true, earlierKey: trust.epochKey },
-    });
+    const { deviceIDs, changesPhrase: changes, ownPhraseEntry, recovery } = judged;
+    const step = changes ? phraseStep : null;
+    const change = { registry, signer: device, epochKey: keyOrNone(state) };
+    const built = step
+      ? changePhrase({ ...change, newPhrase: step.recovery, removeDeviceIDs: deviceIDs })
+      : removeDevices({ ...change, deviceIDs });
     if (!built.ok) {
       return { status: "not_built", reason: built.reason };
     }
-    if (judged.ownPhraseEntry !== null) {
-      await keepOwnPhrase(context, state, judged.ownPhraseEntry);
+    if (ownPhraseEntry !== null) {
+      await keepOwnPhrase(context, state, ownPhraseEntry);
     }
-    return send(context, { state, copy, waitingAtRead }, built, judged.recovery, input);
+    return send(context, { state, copy, waitingAtRead }, built, step ?? { recovery }, input);
   });
 }
 
-/** Sends the waiting entry once more, with new deliveries and a new backup. */
+/** Changes the phrase alone, or with devices that nobody is left to answer for. */
+export function sendPhraseChange(
+  context: SyncStateContext,
+  { state, copy, waiting, waitingAtRead }: OpenedRemoval,
+  input: SendInput & { stays: StaysAnswer; phraseStep: PhraseStep },
+): Promise<
+  | StateChangeResult
+  | CopyRefusal
+  | { status: "answer_refused"; problem: PhraseChangeProblem }
+  | { status: "change_waiting" }
+  | { status: "not_built"; reason: BuildRefusal["reason"] }
+  | SyncStateStop
+> {
+  return runSyncState(async () => {
+    const { stays, phraseStep } = input;
+    if (waiting !== null) {
+      return { status: "change_waiting" as const };
+    }
+    const judged = judgePhraseChangeAnswer(state, stays);
+    if (!judged.ok) {
+      return { status: "answer_refused" as const, problem: judged.problem };
+    }
+    if (!isSendable(copy, input)) {
+      return refusalOfCopy(copy);
+    }
+    const built = changePhrase({
+      registry: state.registry,
+      signer: state.device,
+      newPhrase: phraseStep.recovery,
+      removeDeviceIDs: judged.deviceIDs,
+      epochKey: keyOrNone(state),
+    });
+    return built.ok
+      ? send(context, { state, copy, waitingAtRead }, built, phraseStep, input)
+      : { status: "not_built" as const, reason: built.reason };
+  });
+}
+
+/**
+ * Sends the waiting entry once more, with new deliveries and a new backup. One that
+ * sets another phrase goes only with the keys of that phrase: finished without them,
+ * it could leave the person with a phrase that they do not have.
+ */
 export function finishWaitingChange(
   context: SyncStateContext,
   { state, copy, waiting, waitingAtRead }: OpenedRemoval & { waiting: BuiltEntry },
-  input: SendInput,
-): Promise<
-  StateChangeResult | { status: "ask_about_copy" | "not_replaceable" } | SyncStateStop
-> {
+  input: SendInput & { phraseStep?: PhraseStep | null },
+): Promise<StateChangeResult | CopyRefusal | { status: "phrase_step_needed" } | SyncStateStop> {
   return runSyncState(async () => {
-    if (copy.status === "not_replaceable") {
-      return copy;
+    const step = changesPhrase(waiting) ? (input.phraseStep ?? null) : { recovery: null };
+    if (step === null || (step.recovery !== null && !isPhraseOf(waiting, step.recovery))) {
+      return { status: "phrase_step_needed" as const };
     }
-    return isAgreed(copy, input.agreed)
-      ? send(context, { state, copy, waitingAtRead }, waiting, null, input)
-      : { status: "ask_about_copy" as const };
+    return isSendable(copy, input)
+      ? send(context, { state, copy, waitingAtRead }, waiting, step, input)
+      : refusalOfCopy(copy);
   });
+}
+
+/** Whether the entry sets the phrase of these keys. */
+export function isPhraseOf({ registry }: BuiltEntry, recovery: ProtocolV2Keys): boolean {
+  return hasRecoveryKeys(registry.newest.body, recovery);
+}
+
+/** Without the key the copy is `unusable`, and the person has agreed. */
+function keyOrNone({ epochKey, trust }: ReadyState) {
+  return epochKey ?? { withoutCurrentKey: true as const, earlierKey: trust.epochKey };
 }
 
 type SendableCopy = Exclude<RemovalCopy, { status: "not_replaceable" }>;
 
-function isAgreed(copy: SendableCopy, agreed: ShownBackup | null): boolean {
-  return copy.status === "usable" || isSameShown(agreed, copy.shown);
+function isSendable(copy: RemovalCopy, { agreed }: SendInput): copy is SendableCopy {
+  return (
+    copy.status === "usable" || (copy.status === "unusable" && isSameShown(agreed, copy.shown))
+  );
+}
+
+type CopyRefusal = { status: "ask_about_copy" | "not_replaceable" };
+
+function refusalOfCopy({ status }: RemovalCopy): CopyRefusal {
+  return { status: status === "not_replaceable" ? status : "ask_about_copy" };
 }
 
 function send(
@@ -313,7 +382,7 @@ function send(
     waitingAtRead,
   }: Pick<OpenedRemoval, "state" | "waitingAtRead"> & { copy: SendableCopy },
   built: BuiltEntry,
-  recovery: ProtocolV2Keys | null,
+  phrase: { recovery: ProtocolV2Keys | null } | PhraseStep,
   { readSnapshot, maxBlobBytes }: SendInput,
 ): Promise<StateChangeResult> {
   const { device, registry: before, trust } = state;
@@ -325,7 +394,7 @@ function send(
     before,
     built,
     backup,
-    recovery,
+    ...phrase,
     readSnapshot,
     maxBlobBytes,
   });

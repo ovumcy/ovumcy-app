@@ -1,4 +1,5 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
+import type { ListedDevice } from "../security/protocol-v2-device-names";
 import type { VerifiedRegistry } from "../security/protocol-v2-registry";
 import { findRemovedBy } from "../security/protocol-v2-registry-origins";
 import type { SyncSecretStore } from "../security/sync-secret-store";
@@ -7,7 +8,11 @@ import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import { dropGivenUpBackup, saveVerifiedBackup } from "./device-registry-state";
-import type { SyncAPIClient } from "./sync-api-client";
+import type {
+  SyncAPIClient,
+  SyncRecoveryKeyStepUp,
+  SyncStateAuthorization,
+} from "./sync-api-client";
 import type { UploadOverBackupGuard } from "./sync-client-service";
 import type { SyncPreferencesRecord, SyncSecretsRecord } from "./sync-contract";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
@@ -25,6 +30,7 @@ import {
   snapshotNeedsNewerApp,
   SyncSnapshotFromNewerAppError,
 } from "./sync-snapshot-service";
+import { changesPhrase, type PhraseNews, readPhraseNews } from "./sync-state-phrase-news";
 import {
   openServerBackup,
   type PresentState,
@@ -42,7 +48,13 @@ import {
   StateRunError,
   type StateRunFailure,
 } from "./sync-state-refusal";
-import { finishWaitingChange, openRemoval } from "./sync-state-remove";
+import { describeDevices } from "./sync-state-removal-question";
+import {
+  findLeaving,
+  findWaiting,
+  finishWaitingChange,
+  openRemoval,
+} from "./sync-state-remove";
 import {
   createFirstState,
   saveNextBackup,
@@ -75,6 +87,15 @@ export type StateRunInput = {
    */
   connect: (accountId: string | null) => Promise<SyncConnection>;
   createClient: (baseURL: string) => SyncAPIClient;
+  /**
+   * Turns what the person typed into what the sync server takes for a new phrase: for
+   * a server with accounts of its own that is the same, in the cloud a permission.
+   */
+  authorizePhraseChange: (input: {
+    /** `buildRecoveryKeyId` of the new phrase. */
+    recoveryKeyID: string;
+    stepUp: SyncRecoveryKeyStepUp;
+  }) => Promise<{ ok: true; authorization: SyncStateAuthorization } | StateRunFailure>;
   isScreenOpen: () => boolean;
   /**
    * For a sign-in that is not stored yet: what this device held when it began.
@@ -107,15 +128,26 @@ export type Run = StateRunInput & {
   goOnAs: (identity: OwnIdentity) => Promise<void>;
 };
 
+/** What a run found that the person has to know. */
+export type StateNotes = Pick<ReadyState, "hasReturnedPackage"> & {
+  /** Null when there is nothing. See `keepStatePhraseNews`. */
+  phraseNews: PhraseNews | null;
+};
+
+async function notesOf({ context }: Run, state: ReadyState): Promise<StateNotes> {
+  const waiting = await findWaiting(context, state);
+  return {
+    hasReturnedPackage: state.hasReturnedPackage,
+    phraseNews: await readPhraseNews(context.stores, state, waiting),
+  };
+}
+
 export function runStateUpload(
   input: StateRunInput & {
     now: Date;
     uploadOverBackupGuard: UploadOverBackupGuard | undefined;
   },
-): Promise<
-  | ({ ok: true; preferences: SyncPreferencesRecord } & Pick<ReadyState, "hasReturnedPackage">)
-  | StateRunFailure
-> {
+): Promise<({ ok: true; preferences: SyncPreferencesRecord } & StateNotes) | StateRunFailure> {
   return oneAtATime(async () => {
     const { storage, now, uploadOverBackupGuard } = input;
     const restoreEpoch = readSyncRestoreEpoch();
@@ -132,7 +164,7 @@ export function runStateUpload(
     if (run.stored.probeBeforeUpload === true) {
       await requireAnswer(uploadOverBackupGuard?.confirmUploadOverExistingBackup("none"));
     }
-    const { hasReturnedPackage } = await uploadDiary(run, {
+    const state = await uploadDiary(run, {
       readSnapshot: snapshotReader(storage, now),
       confirm: ({ entryHash, checksum }) =>
         requireAnswer(
@@ -145,7 +177,13 @@ export function runStateUpload(
         requireAnswer(
           uploadOverBackupGuard?.confirmUploadOverExistingBackup(entryHash, "earlier_phrase"),
         ),
+      confirmGivingUpPhrase: async (removes) => {
+        if ((await uploadOverBackupGuard?.confirmGivingUpPhraseChange?.({ removes })) !== true) {
+          throw refuse("phrase_change_waiting");
+        }
+      },
     });
+    const notes = await notesOf(run, state);
 
     const preferences = await storage.updateSyncPreferencesRecord((latest) =>
       isRunOf(run, latest)
@@ -159,7 +197,7 @@ export function runStateUpload(
     if (!preferences) {
       throw refuse("sync_not_prepared");
     }
-    return { ok: true, preferences, hasReturnedPackage };
+    return { ok: true, preferences, ...notes };
   });
 }
 
@@ -171,10 +209,7 @@ export function snapshotReader(storage: LocalAppStorage, now: Date): () => Promi
 export function runStateRestore(
   input: StateRunInput & { reminderScheduler: LocalReminderScheduler | undefined },
 ): Promise<
-  | ({ ok: true; preferences: SyncPreferencesRecord; entriesLeftOut: number } & Pick<
-      ReadyState,
-      "hasReturnedPackage"
-    >)
+  | ({ ok: true; preferences: SyncPreferencesRecord; entriesLeftOut: number } & StateNotes)
   | StateRunFailure
 > {
   return oneAtATime(async () => {
@@ -195,7 +230,7 @@ export function runStateRestore(
     if (state.status !== "ready" || !state.isListed) {
       throw refusalOf(state);
     }
-    const { device, registry, trust, hasReturnedPackage } = state;
+    const { device, registry, trust } = state;
     const bytes = openServerBackup(state);
     if (bytes === null) {
       throw refusalOfBackup(state);
@@ -206,7 +241,7 @@ export function runStateRestore(
     await saveVerifiedBackup(stores, { device, wipeEpoch }, registry, trust.backup!, true).catch(
       () => undefined,
     );
-    return { ok: true, ...imported, hasReturnedPackage };
+    return { ok: true, ...imported, ...(await notesOf(run, state)) };
   });
 }
 
@@ -354,6 +389,8 @@ type UploadQuestions = {
   confirm: (shown: ShownBackup) => Promise<void>;
   /** Send this waiting first list, which another phrase than the current one opens. */
   confirmEarlierPhrase: (entryHash: string) => Promise<void>;
+  /** Give up a phrase change that can still arrive, and the removal that goes with it. */
+  confirmGivingUpPhrase: (removes: readonly ListedDevice[]) => Promise<void>;
 };
 
 async function uploadDiary(
@@ -362,17 +399,22 @@ async function uploadDiary(
     readSnapshot,
     confirm,
     confirmEarlierPhrase,
+    confirmGivingUpPhrase,
   }: UploadQuestions & { readSnapshot: () => Promise<Uint8Array> },
 ): Promise<ReadyState> {
   const { context, maxBlobBytes } = run;
   let agreed: ShownBackup | undefined;
+  let givesUp: string | null = null;
   let hasTriedToCreate = false;
   let hasTriedToFinish = false;
   for (;;) {
-    const input = { readSnapshot, maxBlobBytes, ...(agreed ? { agreed } : {}) };
+    const input = { readSnapshot, maxBlobBytes, givesUp, ...(agreed ? { agreed } : {}) };
     const saved = await withOwnKeys(run, () => saveNextBackup(context, input));
     if (saved.status === "saved") {
-      return saved.state;
+      // Only the next read shows that the change can no longer arrive.
+      const settled =
+        saved.state.trust.pending === null ? null : await settlePendingEntry(context);
+      return settled?.status === "ready" ? settled : saved.state;
     }
     if (saved.status === "ask_first") {
       await confirm(saved.shown);
@@ -385,7 +427,7 @@ async function uploadDiary(
       }
     } else if (saved.status === "change_waiting" && !hasTriedToFinish) {
       hasTriedToFinish = true;
-      await finishEarlierChange(run, readSnapshot);
+      givesUp = await finishEarlierChange(run, readSnapshot, confirmGivingUpPhrase);
     } else {
       throw refusalOf(saved);
     }
@@ -396,11 +438,16 @@ async function uploadDiary(
  * Sends a change of the list that was agreed to earlier and got no answer. Where it
  * needs a new question it goes on waiting, and the removal asks: no backup goes out
  * before that, so the screen has to lead there.
+ *
+ * A change of the phrase takes the password, and the phrase that was shown for it. Not
+ * everybody has both any more, so here it can be given up instead: the next backup takes
+ * the place that its request counts on. Resolves to its hash then.
  */
 async function finishEarlierChange(
   run: Run,
   readSnapshot: () => Promise<Uint8Array>,
-): Promise<void> {
+  confirmGivingUpPhrase: UploadQuestions["confirmGivingUpPhrase"],
+): Promise<string | null> {
   const { context, maxBlobBytes } = run;
   const result = await openRemoval(context);
   if (result.status !== "opened") {
@@ -409,7 +456,13 @@ async function finishEarlierChange(
   const { opened } = result;
   const { waiting } = opened;
   if (waiting === null) {
-    return;
+    return null;
+  }
+  if (changesPhrase(waiting)) {
+    const leaving = findLeaving(opened.state, waiting);
+    const devices = describeDevices(opened.state);
+    await confirmGivingUpPhrase(devices.filter(({ deviceID }) => leaving.includes(deviceID)));
+    return waiting.registry.newest.hash;
   }
   const input = { agreed: null, readSnapshot, maxBlobBytes };
   const finished = await finishWaitingChange(context, { ...opened, waiting }, input);
@@ -423,6 +476,7 @@ async function finishEarlierChange(
   } else if (finished.status === "not_replaceable") {
     throw refusalOfBackup(opened.state);
   }
+  return null;
 }
 
 export type EndedSessions =

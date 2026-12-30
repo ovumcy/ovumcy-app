@@ -113,7 +113,8 @@ export type SyncStateErrorCode =
   | "named_entry_missing"
   | "registry_last_places"
   | "registry_full"
-  // 403, managed account. Its service issues no permissions yet.
+  // 403. A managed account sends a permission of its service and no password; a
+  // permission that ran out, was used, or names another phrase is refused.
   | "managed_account_step_up"
   | "state_permission_required"
   // 400. An entry of a later format than the server reads: update the server.
@@ -159,7 +160,16 @@ export type SyncStateWrite = {
   expectedEntry: string | null;
   /** Null when it holds no backup. */
   replaced: SyncStoredBackup | null;
+  /** Only for a change of the recovery phrase and a start-over: no other write needs it. */
+  authorization?: SyncStateAuthorization;
 };
+
+/**
+ * Who the server believes that the account's owner is asking: the password of a server
+ * that has it, or the one-use permission of the managed service. `writeState` is the
+ * only place that puts either into a request.
+ */
+export type SyncStateAuthorization = SyncRecoveryKeyStepUp | { permission: string };
 
 /** The one state write without an entry: another recovery package for the same list. */
 export type SyncPackageReplacement = {
@@ -1031,6 +1041,7 @@ export function createSyncAPIClient(
 
     async writeState(sessionToken, input) {
       const { blob, replaced } = input;
+      const { stepUp, code, permission } = readAuthorization(input.authorization);
       const result = await requestJSON<RawSyncStateWritten, SyncStateErrorCode>(
         fetchImpl,
         normalizedBaseURL,
@@ -1053,6 +1064,10 @@ export function createSyncAPIClient(
             expected_generation: replaced?.generation ?? 0,
             // The server refuses the field on a write that brings no backup.
             ...(blob && { expected_checksum_sha256: replaced?.checksumSHA256 ?? null }),
+            // Only here do the credentials of the person enter a state write.
+            ...(stepUp && { current_password: stepUp.currentPassword }),
+            ...(code ? { code } : {}),
+            ...(permission ? { permission } : {}),
           },
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
@@ -1475,6 +1490,14 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     default:
       return status === 503 ? "server_busy" : "generic";
   }
+}
+
+/** A one-time code goes only with a password: the managed service has checked its own. */
+function readAuthorization(authorization: SyncStateAuthorization | undefined) {
+  if (!authorization || "permission" in authorization) {
+    return { stepUp: null, code: undefined, permission: authorization?.permission };
+  }
+  return { stepUp: authorization, code: authorization.code?.trim(), permission: undefined };
 }
 
 // Apart from the keys above, so that a protocol 1 request reads every answer as

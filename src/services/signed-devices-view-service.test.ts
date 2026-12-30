@@ -66,6 +66,7 @@ const question = (change: Partial<RemovalQuestion> = {}): RemovalQuestion => ({
   devices,
   letIn: [LET_IN, FURTHER],
   phrase: { setBy: nameOf(LOST), onlyWithoutDeviceID: null, canChangeLater: true },
+  canChangeNow: false,
   problem: null,
   ...change,
 });

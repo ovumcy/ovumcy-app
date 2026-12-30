@@ -111,6 +111,29 @@ describe.each([
     await storage.clearAllLocalData();
     await expect(storage.readGivenUpBackup()).resolves.toBeNull();
   });
+
+  it("are apart from the note about the phrase, which stays with them", async () => {
+    const storage = open();
+    const note = { known: "ab".repeat(32), attempt: null };
+    await expect(storage.readPhraseNote()).resolves.toBeNull();
+    await expect(storage.writePhraseNote(note, () => false)).resolves.toBe(false);
+    await expect(storage.readPhraseNote()).resolves.toBeNull();
+    await expect(storage.writePhraseNote(note, always)).resolves.toBe(true);
+    await storage.writeGivenUpBackup(replacedBackup, always);
+    await storage.writePendingRegistryEntry(entry("sent"), always);
+    await storage.writeDeviceRegistryEntries(chain, always);
+    await storage.writePendingRegistryEntry(null, always);
+    await storage.writeGivenUpBackup(null, always);
+    await restoreDiary(storage);
+    await expect(storage.readPhraseNote()).resolves.toEqual(note);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+
+    await expect(storage.writePhraseNote(null, always)).resolves.toBe(true);
+    await expect(storage.readPhraseNote()).resolves.toBeNull();
+    await storage.writePhraseNote(note, always);
+    await storage.clearAllLocalData();
+    await expect(storage.readPhraseNote()).resolves.toBeNull();
+  });
 });
 
 describe("the registry table", () => {
@@ -123,6 +146,14 @@ describe("the registry table", () => {
     disk.exec("UPDATE device_registry_entries SET id = -1 WHERE id = -2");
     await expect(disk.storage.readPendingRegistryEntry()).resolves.toBeNull();
     await expect(disk.storage.readGivenUpBackup()).resolves.toBeNull();
+  });
+
+  it("holds the note about the phrase encrypted, in a row of its own", async () => {
+    const disk = createNodeSqliteStorage();
+    const known = "ab".repeat(32);
+    await disk.storage.writePhraseNote({ known, attempt: null }, always);
+    expect(disk.rows(TABLE).map(({ id }) => id)).toEqual([-3]);
+    expect(JSON.stringify(disk.rows(TABLE))).not.toContain(known);
   });
 
   it("holds one encrypted row for each entry", async () => {

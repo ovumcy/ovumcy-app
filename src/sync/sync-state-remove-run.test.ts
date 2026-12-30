@@ -1,211 +1,49 @@
-import { utf8ToBytes } from "@noble/hashes/utils.js";
-import { fromByteArray, toByteArray } from "base64-js";
-
-import { createEmptyDayLogRecord } from "../models/day-log";
-import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
-import { parseBackupEnvelope } from "../security/protocol-v2-backup-envelope";
-import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
+import { removeDevices, renameDevice } from "../security/protocol-v2-registry-builder";
+import { keysOf, read } from "../test/epoch-change-fixture";
+import { built } from "../test/registry-fixture";
 import {
-  type BuiltEntry,
-  changePhrase,
-  removeDevices,
-  renameDevice,
-} from "../security/protocol-v2-registry-builder";
-import type { StoredEpochKey } from "../security/registry-trust-record";
-import { createSyncSecretsRecord } from "../security/sync-crypto";
-import { createSyncSecretStore } from "../security/sync-secret-store";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { built, PHRASE_FINGERPRINT } from "../test/registry-fixture";
-import { createInMemorySecureStoreBackend } from "../test/secure-store-inventory";
+  damage,
+  epochOf,
+  FIRST_PHRASE,
+  isListed,
+  letLaptopIn,
+  NOW,
+  other,
+  own,
+  saveAs,
+  setPhraseOnTablet,
+  type Setup,
+  setUp,
+  textOf,
+  writes,
+} from "../test/state-run-fixture";
 import {
   createPhone,
-  createSyncStateServer,
   joinWithPhrase,
   LOST,
   lostAnswer,
   lostRequest,
   type Phone,
   registryOf,
-  sealedBlob,
   sealWrongKey,
   writeEntry,
 } from "../test/sync-state-server";
 import { loadDeviceRegistry, saveGivenUpBackup } from "./device-registry-state";
-import type { SyncStateWrite } from "./sync-api-client";
-import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { decodeSyncSnapshot } from "./sync-snapshot-service";
-import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
-import type { RemovalAnswer, RemovalQuestion } from "./sync-state-removal-question";
+import { openServerBackup, readPresentState } from "./sync-state-read";
+import type { RemovalQuestion } from "./sync-state-removal-question";
 import * as engine from "./sync-state-remove";
 import {
-  type CopyQuestion,
   runStateDevices,
   runStatePackage,
   runStatePhraseAnswer,
   runStateRemoval,
 } from "./sync-state-remove-run";
-import { runStateRestore, runStateUpload, type StateRunInput } from "./sync-state-run";
-import { createFirstState, saveNextBackup } from "./sync-state-write";
+import { runStateRestore, runStateUpload } from "./sync-state-run";
 
-const NOW = new Date("2026-03-20T08:10:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;
-const MAX_BLOB_BYTES = 1 << 20;
-const own = createSyncSecretsRecord("Phone", NOW);
-const other = createSyncSecretsRecord("Tablet", NOW);
-const FIRST_PHRASE = deriveRecoveryKeys(own.recoveryPhrase);
-const OTHER_PHRASE = deriveRecoveryKeys(other.recoveryPhrase);
-
-const keysOf = async ({ context: { stores, deviceID, wipeEpoch } }: Phone) =>
-  (await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch)) as unknown as StoredDeviceKeys;
-const read = async ({ context }: Phone) => (await readPresentState(context)) as ReadyState;
-const textOf = async (phone: Phone) =>
-  new TextDecoder().decode(openServerBackup(await read(phone))!);
 
 afterEach(() => jest.restoreAllMocks());
-
-/** The phone began the account with the first phrase, and the tablet joined with it. */
-async function setUp() {
-  const server = createSyncStateServer();
-  const { deviceID } = own.record.device;
-  const phone = createPhone(server, "phone", { deviceID });
-  const { storage, keyStore } = phone.context.stores;
-  await createFirstState(phone.context, {
-    label: "Phone",
-    recovery: FIRST_PHRASE,
-    phraseFingerprint: PHRASE_FINGERPRINT,
-    snapshot: utf8ToBytes("first"),
-    maxBlobBytes: MAX_BLOB_BYTES,
-  });
-  const tablet = createPhone(server, "tablet");
-  const { epochKey } = await joinWithPhrase(tablet, server, FIRST_PHRASE);
-
-  const preferences = {
-    ...createDefaultSyncPreferencesRecord(),
-    mode: "self_hosted" as const,
-    endpointInput: "https://sync.example.test",
-    normalizedEndpoint: "https://sync.example.test",
-  };
-  const diary = storage as LocalAppStorage;
-  await diary.writeSyncPreferencesRecord(preferences);
-  await diary.writeDayLogRecord({ ...createEmptyDayLogRecord("2026-03-01"), isPeriod: true });
-  const secretStore = createSyncSecretStore(createInMemorySecureStoreBackend());
-  await secretStore.writeSyncSecrets(own.record);
-
-  const attached = new Set([deviceID, tablet.context.deviceID]);
-  const client = {
-    ...server.api,
-    getCapabilities: async () => ({
-      ok: true,
-      capabilities: { protocolVersions: [1, 2], maxBlobBytes: MAX_BLOB_BYTES },
-    }),
-    listDevices: jest.fn(async () => ({
-      ok: true,
-      devices: [...attached].map((id) => ({ deviceID: id })),
-    })),
-    removeDevice: jest.fn(async (_: string, input: { deviceID: string }): Promise<unknown> => {
-      attached.delete(input.deviceID);
-      return { ok: true };
-    }),
-  };
-  const screen = { isOpen: true };
-  const input: StateRunInput = {
-    storage: storage as StateRunInput["storage"],
-    secretStore,
-    keyStore: keyStore as StateRunInput["keyStore"],
-    preferences,
-    connect: async () => ({
-      ok: true,
-      baseURL: "https://sync.example.test",
-      sessionToken: "session",
-      secrets: await secretStore.readSyncSecrets(),
-    }),
-    createClient: () => client as never,
-    isScreenOpen: () => screen.isOpen,
-  };
-  const askAboutRemoval = jest.fn(
-    async (question: RemovalQuestion): Promise<RemovalAnswer | null> => ({
-      stays: Object.fromEntries(question.letIn.map(({ deviceID: id }) => [id, false])),
-      phrase: question.phrase && "change_later",
-    }),
-  );
-  const askAboutCopy = jest.fn(async (_: CopyQuestion) => false);
-  const remove = (id = tablet.context.deviceID) =>
-    runStateRemoval({ ...input, deviceID: id, now: NOW, askAboutRemoval, askAboutCopy });
-  return {
-    server,
-    phone,
-    tablet,
-    epochKey,
-    client,
-    attached,
-    screen,
-    input,
-    remove,
-    askAboutRemoval,
-    askAboutCopy,
-  };
-}
-
-type Setup = Awaited<ReturnType<typeof setUp>>;
-
-const writes = ({ server }: Setup) => server.sent("writeState") as SyncStateWrite[];
-const isListed = ({ server }: Setup, { context }: Phone) =>
-  registryOf(server.state.entries)!.newest.body.devices.some(
-    ({ device_id: id }) => id === context.deviceID,
-  );
-const epochOf = ({ server }: Setup) => registryOf(server.state.entries)!.newest.body.epoch;
-
-async function saveAs({ context }: Phone, text: string): Promise<void> {
-  const input = { readSnapshot: async () => utf8ToBytes(text), maxBlobBytes: MAX_BLOB_BYTES };
-  const asked = await saveNextBackup(context, input);
-  if (asked.status === "ask_first") {
-    expect(await saveNextBackup(context, { ...input, agreed: asked.shown })).toMatchObject({
-      status: "saved",
-    });
-  } else {
-    expect(asked).toMatchObject({ status: "saved" });
-  }
-}
-
-/** The tablet sets another phrase, with the backup `text` under the new key. */
-async function setPhraseOnTablet({ server, tablet, epochKey }: Setup): Promise<BuiltEntry> {
-  const signer = await keysOf(tablet);
-  const registry = registryOf(server.state.entries)!;
-  const entry = built(changePhrase({ registry, signer, epochKey, newPhrase: OTHER_PHRASE }));
-  const { generation, ciphertextBase64 } = server.state.blob!;
-  const { envelope } = parseBackupEnvelope(toByteArray(ciphertextBase64)) as {
-    envelope: { head: Uint8Array };
-  };
-  const blob = sealedBlob({
-    registry: entry.registry,
-    author: signer,
-    epochKey: entry.epochKey as StoredEpochKey,
-    counter: generation + 1,
-    snapshot: utf8ToBytes("from the tablet"),
-    prevHead: envelope.head,
-  });
-  await writeEntry(server, entry, signer, blob);
-  return entry;
-}
-
-/** Then a laptop joins with the phrase that the tablet set. */
-async function letLaptopIn(setup: Setup): Promise<Phone> {
-  await setPhraseOnTablet(setup);
-  const laptop = createPhone(setup.server, "laptop");
-  await joinWithPhrase(laptop, setup.server, OTHER_PHRASE);
-  setup.attached.add(laptop.context.deviceID);
-  return laptop;
-}
-
-const damage = ({ server }: Setup) => {
-  const { blob } = server.state;
-  const bytes = toByteArray(blob!.ciphertextBase64);
-  bytes[bytes.length - 1]! ^= 1;
-  server.state = {
-    ...server.state,
-    blob: { ...blob!, ciphertextBase64: fromByteArray(bytes) },
-  };
-};
 
 const hasOwnDay = async (phone: Phone) =>
   decodeSyncSnapshot(openServerBackup(await read(phone))!).dayLogs.some(
@@ -227,6 +65,8 @@ describe("removing a device", () => {
       hasOpenPhrase: false,
       usedOwnDiary: false,
       hasOtherBackup: true,
+      newPhrase: null,
+      phraseNews: null,
     });
     expect(isListed(setup, tablet)).toBe(false);
     expect(epochOf(setup)).toBe(2);

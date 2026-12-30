@@ -11,6 +11,7 @@ import type { ScreeningResponse } from "../../models/screening";
 import type { SignedObject } from "../../security/protocol-v2-signed-object";
 import type {
   DataSharingConsentRecord,
+  PhraseNote,
   SyncBlobRecord,
   SyncPendingBlobWrite,
   SyncPreferencesRecord,
@@ -513,4 +514,9 @@ export interface LocalAppStorage {
     blob: SyncBlobRecord | null,
     isCurrent: () => boolean,
   ): Promise<boolean>;
+  // Which change of the recovery phrase the person knows of, never a phrase. Null
+  // when there is none, or it does not open.
+  readPhraseNote(): Promise<PhraseNote | null>;
+  // Replaces it, null removes it. `isCurrent` and the result as above.
+  writePhraseNote(note: PhraseNote | null, isCurrent: () => boolean): Promise<boolean>;
 }

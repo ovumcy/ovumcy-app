@@ -38,6 +38,7 @@ import {
   withProbeBeforeUpload,
   withSyncPendingBlobWrites,
   withoutSyncPendingBlobWrite,
+  type PhraseNote,
   type SyncBlobRecord,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
@@ -85,6 +86,7 @@ type VolatileWebStorageState = {
   deviceRegistryEntries: readonly SignedObject[];
   pendingRegistryEntry: SignedObject | null;
   givenUpBackup: SyncBlobRecord | null;
+  phraseNote: PhraseNote | null;
 };
 
 // Built in full before the caller's single assignment, so a throw part-way
@@ -221,6 +223,7 @@ function createVolatileWebStore(): {
             deviceRegistryEntries: base.deviceRegistryEntries,
             pendingRegistryEntry: base.pendingRegistryEntry,
             givenUpBackup: base.givenUpBackup,
+            phraseNote: base.phraseNote,
           };
           localDataEpoch += 1;
           return;
@@ -704,6 +707,18 @@ function createVolatileWebStore(): {
       state = { ...state, givenUpBackup: blob && { ...blob } };
       return true;
     },
+
+    async readPhraseNote() {
+      return state.phraseNote && { ...state.phraseNote };
+    },
+
+    async writePhraseNote(note, isCurrent): Promise<boolean> {
+      if (!isCurrent()) {
+        return false;
+      }
+      state = { ...state, phraseNote: note && { ...note } };
+      return true;
+    },
   };
 
   return { storage, readState: () => state };
@@ -737,6 +752,7 @@ function createDefaultVolatileWebStorageState(): VolatileWebStorageState {
     deviceRegistryEntries: [],
     pendingRegistryEntry: null,
     givenUpBackup: null,
+    phraseNote: null,
   };
 }
 

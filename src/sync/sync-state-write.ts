@@ -221,6 +221,10 @@ export function createFirstState(
  * `readSnapshot` reads the diary once it is known which backup the diary is based
  * on. Read before that, it could lack a restore that finished in between, and
  * would replace the restored backup as if it held it.
+ *
+ * `givesUp` is the hash of a waiting entry that the person gives up. This backup takes
+ * the generation that its request counts on, so the server can no longer take it; the
+ * next read drops it. Where the entry came first, this backup follows it.
  */
 export function saveNextBackup(
   context: SyncStateContext,
@@ -228,9 +232,10 @@ export function saveNextBackup(
     readSnapshot: () => Promise<Uint8Array>;
     maxBlobBytes: number;
     agreed?: ShownBackup;
+    givesUp?: string | null;
   },
 ): Promise<SaveBackupResult> {
-  const { readSnapshot, maxBlobBytes, agreed } = input;
+  const { readSnapshot, maxBlobBytes, agreed, givesUp = null } = input;
   return runSyncState(async (): Promise<SaveBackupResult> => {
     let state = await settlePendingEntry(context);
     let errorCode: SyncStateErrorCode = "generic";
@@ -239,7 +244,7 @@ export function saveNextBackup(
       if (state.status !== "ready") {
         return state;
       }
-      const plan = planUpload(state, agreed);
+      const plan = planUpload(state, agreed, givesUp);
       if ("status" in plan) {
         return plan;
       }
@@ -395,12 +400,13 @@ type SealedBackup = {
 function planUpload(
   state: ReadyState,
   agreed: ShownBackup | undefined,
+  givesUp: string | null,
 ): UploadPlan | SaveBackupResult {
   const { trust, epochKey, backup, registry } = state;
   if (!state.isListed) {
     return { status: "not_listed", state };
   }
-  if (trust.pending !== null) {
+  if (trust.pending !== null && trust.pending.hash !== givesUp) {
     return { status: "change_waiting", state };
   }
   if (epochKey === null || backup.status === "key_missing") {

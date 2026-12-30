@@ -18,8 +18,10 @@ import {
   twoDevices,
 } from "../test/registry-fixture";
 import {
+  buildPhraseChangeQuestion,
   buildRemovalQuestion,
   findOpenPhrase,
+  judgePhraseChangeAnswer,
   judgeRemovalAnswer,
 } from "./sync-state-removal-question";
 
@@ -120,13 +122,69 @@ it("closes the point for one phrase alone", () => {
   expect(findOpenPhrase(stateOf(gone, gone.registry.newest.hash))).toEqual({ entryHash });
 });
 
+/** Only the number of entries counts here. */
+function lengthen(change: BuiltEntry, length: number) {
+  const { registry } = change;
+  const more = Array(length - registry.entries.length).fill(registry.newest);
+  const long = { ...registry, entries: [...registry.entries, ...more] } as VerifiedRegistry;
+  return { ...stateOf(change), registry: long };
+}
+
+it("takes a new phrase with the removal only where it can be shown", () => {
+  const state = stateOf(setPhrase(second, tablet, otherPhrase));
+  const answer = { stays: {}, phrase: "change_now" as const };
+  const { deviceID } = tablet;
+  expect(judgeRemovalAnswer(state, deviceID, answer)).toEqual({
+    ok: false,
+    problem: "phrase_unanswered",
+  });
+  const changed = { ok: true, deviceIDs: [deviceID], changesPhrase: true, ownPhraseEntry: null };
+  expect(judgeRemovalAnswer(state, deviceID, answer, true)).toMatchObject(changed);
+  // Also where nothing is asked about the phrase, and in the last places.
+  expect(judgeRemovalAnswer(stateOf(second), deviceID, answer, true)).toMatchObject(changed);
+  expect(
+    judgeRemovalAnswer(lengthen(second, 500), deviceID, answer, true),
+  ).toMatchObject(changed);
+  expect(
+    judgeRemovalAnswer(stateOf(second), deviceID, { stays: {}, phrase: null }, true),
+  ).toMatchObject({ ok: true, changesPhrase: false });
+});
+
+it("asks before a new phrase about the devices that a gone one let in, but not about this one", () => {
+  const gone = remove(family, phone, tablet.deviceID);
+  const state = stateOf(gone);
+  expect(buildPhraseChangeQuestion(stateOf(family), null)).toMatchObject({ letIn: [] });
+  expect(buildPhraseChangeQuestion(state, "list_changed")).toMatchObject({
+    letIn: [{ deviceID: laptop.deviceID }, { deviceID: desktop.deviceID }],
+    needsRemoval: false,
+    problem: "list_changed",
+  });
+  expect(buildPhraseChangeQuestion({ ...state, device: laptop }, null)).toMatchObject({
+    letIn: [{ deviceID: desktop.deviceID }],
+  });
+  const judge = (stays: Record<string, boolean>) => judgePhraseChangeAnswer(state, stays);
+  expect(judge({ [laptop.deviceID]: true })).toEqual({ ok: false, problem: "devices_unanswered" });
+  expect(judge({ [laptop.deviceID]: true, [desktop.deviceID]: false })).toEqual({
+    ok: true,
+    deviceIDs: [desktop.deviceID],
+  });
+});
+
+it("keeps the last places for a new phrase that takes a device out", () => {
+  const gone = remove(family, phone, tablet.deviceID);
+  const judgeAt = (length: number, stays: boolean) =>
+    judgePhraseChangeAnswer(lengthen(gone, length), {
+      [laptop.deviceID]: stays,
+      [desktop.deviceID]: true,
+    });
+  expect(judgeAt(447, true)).toMatchObject({ ok: true });
+  expect(judgeAt(448, true)).toEqual({ ok: false, problem: "nobody_leaves" });
+  expect(judgeAt(448, false)).toMatchObject({ ok: true, deviceIDs: [laptop.deviceID] });
+});
+
 it("puts the phrase off only while a place is left to change it", () => {
-  const { registry, epochKey } = setPhrase(second, tablet, otherPhrase);
   const judgeAt = (length: number) => {
-    // Only the number of entries counts here.
-    const more = Array(length - registry.entries.length).fill(registry.newest);
-    const long = { ...registry, entries: [...registry.entries, ...more] } as VerifiedRegistry;
-    const state = { ...stateOf({ registry, epochKey } as BuiltEntry), registry: long };
+    const state = lengthen(setPhrase(second, tablet, otherPhrase), length);
     const answer = { stays: {}, phrase: "change_later" as const };
     return judgeRemovalAnswer(state, tablet.deviceID, answer);
   };

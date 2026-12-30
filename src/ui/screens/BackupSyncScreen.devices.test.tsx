@@ -120,6 +120,7 @@ const listWith = (change: Partial<List> = {}): List => ({
   hasOpenPhrase: false,
   wrongKeyFrom: null,
   waitingRemoval: [],
+  phraseNews: null,
   hasReturnedPackage: false,
   canSendPackage: true,
   isCurrentList: true,
@@ -135,13 +136,17 @@ const outcomeWith = (change: Partial<Outcome> = {}): Outcome => ({
   hasOpenPhrase: false,
   usedOwnDiary: false,
   hasOtherBackup: false,
+  newPhrase: null,
+  phraseNews: null,
   ...change,
 });
-const QUESTION: RemovalQuestion = {
+const QUESTION: RemovalQuestion & { news: null } = {
   device: TABLET,
   devices: DEVICES,
   letIn: [LAPTOP],
   phrase: { setBy: nameOf(TABLET), onlyWithoutDeviceID: null, canChangeLater: true },
+  canChangeNow: false,
+  news: null,
   problem: null,
 };
 const COPY_QUESTION: CopyQuestion = {

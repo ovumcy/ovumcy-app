@@ -58,7 +58,7 @@ import {
   savePackageTrace,
   savePendingEntry,
 } from "./device-registry-state";
-import type { SyncBlobRecord } from "./sync-contract";
+import type { PhraseNote, SyncBlobRecord } from "./sync-contract";
 import { readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 
 const { first, second } = twoDevices();
@@ -104,6 +104,8 @@ function memoryStorage() {
   let pending: SignedObject | null = null;
   let givenUp: SyncBlobRecord | null = null;
   return {
+    readPhraseNote: jest.fn(async (): Promise<PhraseNote | null> => null),
+    writePhraseNote: jest.fn(async (_: PhraseNote | null, isCurrent: () => boolean) => isCurrent()),
     readGivenUpBackup: jest.fn(async () => givenUp),
     writeGivenUpBackup: jest.fn(
       async (next: SyncBlobRecord | null, isCurrent: () => boolean) => {
