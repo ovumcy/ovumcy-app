@@ -4,6 +4,7 @@ import {
   openBackupEnvelope,
   parseBackupEnvelope,
 } from "../security/protocol-v2-backup-envelope";
+import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import * as registry from "../security/protocol-v2-registry";
 import { createRecoveryPhrase } from "../security/sync-crypto";
 import { read } from "../test/epoch-change-fixture";
@@ -15,6 +16,7 @@ import {
   letLaptopIn,
   NOW,
   other,
+  OTHER_PHRASE,
   own,
   openWith,
   type PhraseSetup,
@@ -37,7 +39,12 @@ import type { ToldPhrase } from "./sync-contract";
 import { sendOwnPackage } from "./sync-state-package";
 import * as questions from "./sync-state-removal-question";
 import * as engine from "./sync-state-remove";
-import { keepStatePhraseNews, runStateDevices, runStateRemoval } from "./sync-state-remove-run";
+import {
+  keepStatePhraseNews,
+  runStateDevices,
+  runStatePhraseChange,
+  runStateRemoval,
+} from "./sync-state-remove-run";
 import { runStateRestore, runStateUpload } from "./sync-state-run";
 
 const newestHash = ({ server }: PhraseSetup) => registryOf(server.state.entries)!.newest.hash;
@@ -329,6 +336,37 @@ describe("the devices that a gone one let in", () => {
     expect(await setup.remove()).toMatchObject({ ok: true, hasOpenPhrase: true });
     return { setup, laptop, deviceID };
   }
+
+  it("are judged once more where the change is sent, whatever its caller forgot", async () => {
+    const { setup, deviceID } = await leaveLaptop();
+    const before = writes(setup).length;
+    const recovery = deriveRecoveryKeys(createRecoveryPhrase());
+    const send = async (stays: Record<string, boolean>) => {
+      const opened = await engine.openRemoval(setup.phone.context);
+      const { opened: found } = opened as Extract<typeof opened, { status: "opened" }>;
+      return engine.sendPhraseChange(setup.phone.context, found, {
+        agreed: null,
+        readSnapshot: async () => new Uint8Array(1),
+        maxBlobBytes: 1 << 20,
+        stays,
+        phraseStep: { recovery, authorization: setup.credentials },
+      });
+    };
+    expect(await send({})).toEqual({
+      status: "answer_refused",
+      problem: "devices_unanswered",
+    });
+    const { length } = setup.server.state.entries;
+    const limit = jest.replaceProperty(registry, "MAX_REGISTRY_ENTRIES", length as never);
+    expect(await send({ [deviceID]: false })).toEqual({
+      status: "not_built",
+      reason: "chain_full",
+    });
+    limit.restore();
+    damage(setup);
+    expect(await send({ [deviceID]: false })).toEqual({ status: "ask_about_copy" });
+    expect(writes(setup)).toHaveLength(before);
+  });
 
   it("are asked about first, and leave with the change", async () => {
     const { setup, laptop, deviceID } = await leaveLaptop();
@@ -775,6 +813,12 @@ describe("two devices that change the phrase at once", () => {
     expect(setup.askBeforePhraseChange.mock.calls).toMatchObject([
       [{ letIn: [], news: { status: "changed_elsewhere" } }],
     ]);
+    const { input, askAboutCopy, showNewPhrase, askForCredentials } = setup;
+    const phraseQuestions = { showNewPhrase, askForCredentials };
+    const unasked = { askBeforePhraseChange: undefined, askAboutCopy, phraseQuestions };
+    expect(await runStatePhraseChange({ ...input, now: NOW, ...unasked })).toMatchObject({
+      errorCode: "phrase_change_declined",
+    });
     expect(setup.shown).toEqual([]);
   });
 });
@@ -831,5 +875,9 @@ it("never finishes a waiting phrase change without its phrase", async () => {
   expect(await finish()).toEqual(needed);
   const step = { recovery: FIRST_PHRASE, authorization: setup.credentials };
   expect(await finish(step)).toEqual(needed);
+  const another = { ...sending, stays: {}, phraseStep: { ...step, recovery: OTHER_PHRASE } };
+  expect(await engine.sendPhraseChange(setup.phone.context, found, another)).toEqual({
+    status: "change_waiting",
+  });
   expect(writes(setup)).toHaveLength(before);
 });
