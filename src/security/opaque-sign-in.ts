@@ -36,11 +36,12 @@ type SharedPurpose =
   | "totp-enroll"
   | "totp-disable"
   | "delete-account"
+  | "cancel-reset"
   | "recovery-key";
 
 export type ProofPurposes = {
   sync: SharedPurpose | "remove-device" | "state-write" | "rekey";
-  account: SharedPurpose | "cancel-reset" | "state-permission";
+  account: SharedPurpose | "state-permission";
 };
 export type OpaqueServer = keyof ProofPurposes;
 
