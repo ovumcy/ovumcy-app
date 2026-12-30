@@ -188,12 +188,26 @@ export function readOpenAPI(text) {
       const requestRefs = requestBody
         ? bodySchemas(requestBody, `${operation} request`)
         : [];
+      const oneOf = child(
+        child(
+          child(child(requestBody, "content"), "application/json"),
+          "schema",
+        ),
+        "oneOf",
+      );
+      // An item without a `$ref` of its own cannot be checked by name.
+      const readable = oneOf
+        ? oneOf.children.length === requestRefs.length &&
+          oneOf.children.every((item) => child(item, "$ref"))
+        : requestRefs.length === 1;
       const responses = child(opNode, "responses");
       const success = (responses?.children ?? [])
         .filter((entry) => /^2\d\d$/.test(entry.key))
         .sort((a, b) => a.key.localeCompare(b.key))[0];
       operations.set(operation, {
         requestSchema: requestRefs.length === 1 ? requestRefs[0] : null,
+        // The body has to fit one of these; empty when they cannot be read.
+        requestSchemas: readable ? requestRefs : [],
         requestRefCount: requestRefs.length,
         hasRequestBody: requestBody !== null,
         successStatus: success?.key ?? null,
