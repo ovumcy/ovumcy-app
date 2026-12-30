@@ -311,12 +311,20 @@ describe("a replacement that the server refuses", () => {
   });
 
   it.each([
-    ["is not there", answers("recovery_package_not_found")],
-    ["cannot be read", async () => ({ ok: true, recoveryPackage: { body: "?", sig: "" } })],
-  ])("sends nothing for a package that %s, and lets the backup open", async (_name, answer) => {
+    ["is not there", "recovery_package_not_found", answers("recovery_package_not_found")],
+    [
+      "cannot be read",
+      "invalid_response",
+      async () => ({ ok: true, recoveryPackage: { body: "?", sig: "" } }),
+    ],
+  ])("sends nothing for a package that %s, and lets the backup open", async (_, errorCode, answer) => {
     const { server, phone } = await setUp();
     server.intercept("getRecoveryPackage", answer);
     expect(openServerBackup(await read(phone))).not.toBeNull();
+    // The person who asks for one is told.
+    server.intercept("getRecoveryPackage", answer);
+    server.intercept("getRecoveryPackage", answer);
+    await expect(ask(phone)).rejects.toMatchObject({ stop: { status: "failed", errorCode } });
     expect(sent(server)).toEqual([]);
   });
 
