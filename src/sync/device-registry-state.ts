@@ -436,17 +436,18 @@ export function saveGivenUpBackup(
   const isStored = async () =>
     (await storage.readGivenUpBackup())?.ciphertextBase64 === blob.ciphertextBase64;
   return serializedRegistryState(async () => {
-    let isSame: boolean;
+    let kept: SyncBlobRecord | null;
     try {
-      isSame = await isStored();
+      kept = await storage.readGivenUpBackup();
     } catch {
       return { status: "chain_not_stored" };
     }
-    if (!isSame) {
+    if (kept?.ciphertextBase64 !== blob.ciphertextBase64) {
       let isOther = false;
       // Its key goes first: after a stop it must not stand beside the new bytes.
       const cleared = await changeTrust(keyStore, writer, (trust) => {
-        isOther = trust.givenUp !== null && !dropsKept;
+        // The reset after a lost local-data key takes the bytes and leaves the record.
+        isOther = kept !== null && trust.givenUp !== null && !dropsKept;
         return isOther ? null : { ...trust, givenUp: null };
       });
       if (cleared.status !== "saved") {
