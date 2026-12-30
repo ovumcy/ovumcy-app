@@ -94,6 +94,7 @@ export type StateRemovalResult =
 
 /** A write that got no answer is looked for, and sent once more. */
 const MAX_UNCONFIRMED = 2;
+const MAX_BACKUP_CHANGES = 3;
 
 export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalResult> {
   return oneAtATime(async (): Promise<StateRemovalResult> => {
@@ -110,6 +111,7 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
     let agreed: ShownBackup | null = null;
     let answered = null as { entryHash: string; answer: RemovalAnswer } | null;
     let unconfirmed = 0;
+    let backupChanges = 0;
     for (;;) {
       const opened = await open(run);
       const { state, copy, waiting, waitingAtRead } = opened;
@@ -164,8 +166,14 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
         : await sendRemoval(context, opened, { ...sending, deviceID, answer: answered!.answer });
       switch (result.status) {
         case "changed":
-        case "backup_changed":
           continue;
+        case "backup_changed":
+          // A server can show each read another backup, and no question comes between.
+          backupChanges += 1;
+          if (backupChanges < MAX_BACKUP_CHANGES) {
+            continue;
+          }
+          throw refuse("sync_state_changed");
         case "unconfirmed":
           unconfirmed += 1;
           if (unconfirmed < MAX_UNCONFIRMED) {

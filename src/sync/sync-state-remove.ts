@@ -136,7 +136,11 @@ function readCopy(state: ReadyState): RemovalCopy {
   } else if (
     backup.status === "earlier_version" ||
     (backup.status === "refused" && backup.reason === "unsupported") ||
-    !isReadable(backup.stored)
+    !isReadable(backup.stored) ||
+    // Nothing signs this number, and the counter has to go above it for good.
+    ("signed" in backup &&
+      backup.signed === null &&
+      backup.stored.generation > (newest?.counter ?? 0) + MAX_UNSIGNED_LEAD)
   ) {
     return { status: "not_replaceable" };
   }
@@ -148,6 +152,9 @@ function readCopy(state: ReadyState): RemovalCopy {
     diary: { replaced, place: findPlace(state) },
   };
 }
+
+/** More backups than other devices can have made since, and few beside the whole counter. */
+const MAX_UNSIGNED_LEAD = 2 ** 32;
 
 /** The server's word alone, for a backup that did not parse: it goes into the record. */
 function isReadable({ generation, checksumSHA256 }: SyncStoredBackup): boolean {
