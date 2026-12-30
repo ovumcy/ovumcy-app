@@ -313,7 +313,7 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
     const opened = await open(run);
     const { state, copy, waiting, waitingAtRead } = opened;
     const { registry } = state;
-    phrase.follow(registry);
+    phrase.follow(waiting);
     const entryHash = registry.newest.hash;
     const devices = describeDevices(state);
     firstOwn ??= waitingAtRead?.seq ?? registry.entries.length;
