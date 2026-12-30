@@ -327,6 +327,51 @@ test("a schema written inline is checked like a named one", () => {
   );
 });
 
+test("a body has to fit one whole alternative of a oneOf", () => {
+  const withChoice = (second) =>
+    readOpenAPI(
+      OPENAPI.replace(
+        "            schema: { $ref: '#/components/schemas/CredentialsRequest' }",
+        `            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CredentialsRequest'
+                - ${second}`,
+      ).replace(
+        "    AuthResult:\n",
+        `    RecordRequest:
+      type: object
+      required: [login, record]
+      properties:
+        login: { type: string }
+        record: { type: string }
+    AuthResult:\n`,
+      ),
+    );
+  const problemsOf = (input, api) =>
+    clientFieldProblems(
+      CLIENT.replace("input: { login: string; password: string }", input),
+      api,
+    ).problems;
+  const choice = withChoice("$ref: '#/components/schemas/RecordRequest'");
+  for (const input of [
+    "input: { login: string; password: string }",
+    "input: { login: string; record: string }",
+  ]) {
+    assert.deepEqual(problemsOf(input, choice), []);
+  }
+  for (const input of [
+    "input: { login: string }",
+    "input: { login: string; password: string; record: string }",
+  ]) {
+    assert.equal(problemsOf(input, choice).length, 2, input);
+  }
+  const unread = withChoice("type: object");
+  assert.match(
+    problemsOf("input: { login: string; password: string }", unread)[0] ?? "",
+    /names 1 request schema/,
+  );
+});
+
 test("an unread required response field passes only when it is listed as ignored", () => {
   const api = readOpenAPI(OPENAPI);
   const client = CLIENT.replace("account_id: string; // comment: ignored", "");

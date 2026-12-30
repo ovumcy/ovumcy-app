@@ -103,6 +103,25 @@ async function loadPeer(load, peer) {
   };
 }
 
+/** What keeps the body of a call from fitting the request schema `name`. */
+function bodyProblems(call, schemas, name) {
+  const known = reachableProperties(schemas, name);
+  const unknown = sorted(call.bodyKeys).filter((key) => !known.has(key));
+  const missing = sorted(topLevelShape(schemas, name).required).filter(
+    (key) => !call.bodyKeys.has(key),
+  );
+  return [
+    ...(unknown.length > 0
+      ? [`${call.route}: app sends ${unknown.join(", ")}, not in ${name}`]
+      : []),
+    ...(missing.length > 0
+      ? [
+          `${call.route}: app never sends required ${missing.join(", ")} of ${name}`,
+        ]
+      : []),
+  ];
+}
+
 /** Per-call field problems for one client against its peer's openapi. */
 export function clientFieldProblems(clientText, api, ignored = {}) {
   const problems = [];
@@ -117,26 +136,17 @@ export function clientFieldProblems(clientText, api, ignored = {}) {
       problems.push(
         `${call.route}: request body is not an object literal the guard can read`,
       );
-    } else if (call.bodyKeys.size > 0 || op.requestSchema) {
-      if (op.requestSchema === null) {
+    } else if (call.bodyKeys.size > 0 || op.requestSchemas.length > 0) {
+      if (op.requestSchemas.length === 0) {
         problems.push(
           `${call.route}: app sends {${sorted(call.bodyKeys).join(", ")}} but the operation names ${op.requestRefCount} request schema(s)`,
         );
       } else {
-        const known = reachableProperties(api.schemas, op.requestSchema);
-        const unknown = sorted(call.bodyKeys).filter((key) => !known.has(key));
-        const missing = sorted(
-          topLevelShape(api.schemas, op.requestSchema).required,
-        ).filter((key) => !call.bodyKeys.has(key));
-        if (unknown.length > 0) {
-          problems.push(
-            `${call.route}: app sends ${unknown.join(", ")}, not in ${op.requestSchema}`,
-          );
-        }
-        if (missing.length > 0) {
-          problems.push(
-            `${call.route}: app never sends required ${missing.join(", ")} of ${op.requestSchema}`,
-          );
+        const perSchema = op.requestSchemas.map((name) =>
+          bodyProblems(call, api.schemas, name),
+        );
+        if (perSchema.every((found) => found.length > 0)) {
+          problems.push(...perSchema.flat());
         }
       }
     }
