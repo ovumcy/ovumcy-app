@@ -429,6 +429,19 @@ describe("an earlier package that is there again", () => {
     expect(sent(server)).toHaveLength(2);
   });
 
+  it("is not the wanted one when the same device sealed it for an epoch that is over", async () => {
+    const { server, phone, signer, entry } = await setUp();
+    await read(phone);
+    const ofEarlierEpoch = stored(server);
+    await startEpoch(server, signer, entry.epochKey, "third");
+    await read(phone);
+    put(server, ofEarlierEpoch);
+    expect(await ask(phone)).toEqual({ ok: true });
+    expect(sent(server)).toHaveLength(3);
+    expect(sent(server)[2]!.replaces).toBe(packageHash(ofEarlierEpoch));
+    expect(stored(server)).toEqual(sent(server)[2]!.recoveryPackage);
+  });
+
   it("is neither there nor gone while the package cannot be read", async () => {
     const { server, phone, wrong } = await setUp();
     await read(phone);

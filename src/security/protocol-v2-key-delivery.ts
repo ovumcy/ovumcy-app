@@ -127,6 +127,23 @@ export function openRecoveryPackage(
   });
 }
 
+/**
+ * Whether this listed device sealed the package for the epoch in force. The server can
+ * show one that the device signed for an earlier epoch: the phrase no longer opens it.
+ */
+export function isRecoveryPackageOf(
+  { deviceID }: StoredDeviceKeys,
+  registry: VerifiedRegistry,
+  recoveryPackage: unknown,
+): boolean {
+  const delivery = readDelivery(recoveryPackage);
+  return (
+    delivery !== null &&
+    delivery.body.sender_id === deviceID &&
+    findRefusal(delivery, registry, { id: "recovery", isNamedIn: () => true }) === null
+  );
+}
+
 function seal(
   { registry, sender, epochKey }: DeliverySource,
   recipientID: string,
@@ -225,7 +242,7 @@ function readDelivery(value: unknown): ReadDelivery | null {
 function findRefusal(
   { bytes, sig, body }: ReadDelivery,
   { entries, newest }: VerifiedRegistry,
-  recipient: Recipient,
+  recipient: Omit<Recipient, "keys">,
 ): DeliveryRefusal["reason"] | null {
   const entry = entries.find(({ hash }) => hash === body.registry_hash);
   if (!entry || body.scope_id !== entry.body.scope_id) {

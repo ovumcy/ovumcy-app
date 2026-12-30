@@ -2,12 +2,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { toByteArray } from "base64-js";
 
-import type { StoredDeviceKeys } from "../security/device-keys";
-import { sealRecoveryPackage } from "../security/protocol-v2-key-delivery";
-import {
-  signPackageReplacement,
-  verifyEpochDeliverySignature,
-} from "../security/protocol-v2-signature";
+import { isRecoveryPackageOf, sealRecoveryPackage } from "../security/protocol-v2-key-delivery";
+import { signPackageReplacement } from "../security/protocol-v2-signature";
 import {
   MAX_DELIVERY_BODY_BYTES,
   readSignedObject,
@@ -38,7 +34,7 @@ import {
 type StoredPackage = {
   body: Uint8Array;
   hash: string;
-  /** This device signed it, and checked the key before it did. */
+  /** This device sealed it for this epoch, and checked the key before it did. */
   isOwn: boolean;
 };
 /** A state whose key was found to be the one that the newest entry commits to. */
@@ -60,7 +56,7 @@ export async function settleRecoveryPackage(
     return state;
   }
   try {
-    const stored = await readStoredPackage(context, state.device);
+    const stored = await readStoredPackage(context, state);
     const settled = await settleTrace(context, state, stored);
     const { packageTrace } = settled.trust;
     return isOwed(packageTrace)
@@ -79,7 +75,7 @@ export async function sendOwnPackage(
   context: SyncStateContext,
   state: SealingState,
 ): Promise<{ ok: true } | SyncStateFailure> {
-  const stored = await readStoredPackage(context, state.device);
+  const stored = await readStoredPackage(context, state);
   const settled = await settleTrace(context, state, stored);
   return stored.isOwn
     ? { ok: true }
@@ -96,7 +92,7 @@ function isOwed(trace: PackageTrace | null): boolean {
 
 async function readStoredPackage(
   context: SyncStateContext,
-  { keys }: StoredDeviceKeys,
+  { device, registry }: SealingState,
 ): Promise<StoredPackage> {
   const answer = await requestSync(context, (token) => context.api.getRecoveryPackage(token));
   if (!answer.ok) {
@@ -106,11 +102,11 @@ async function readStoredPackage(
   if (parts === null) {
     throw stopAtFailure({ ok: false, errorCode: "invalid_response" });
   }
-  const { body, sig } = parts;
+  const { body } = parts;
   return {
     body,
     hash: bytesToHex(sha256(body)),
-    isOwn: verifyEpochDeliverySignature(keys.signingPublicKey, body, sig),
+    isOwn: isRecoveryPackageOf(device, registry, answer.recoveryPackage),
   };
 }
 
@@ -180,7 +176,7 @@ async function sendPackage(
     const trace = isOver ? NOTHING_OWED : before;
     return { state: await keepTrace(context, waiting, trace), failure: answer };
   }
-  const shown = await readStoredPackage(context, device);
+  const shown = await readStoredPackage(context, state);
   const settled = await settleTrace(context, waiting, shown);
   return { state: settled, failure: shown.isOwn ? null : answer };
 }
