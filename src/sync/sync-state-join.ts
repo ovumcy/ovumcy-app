@@ -1,6 +1,7 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
 import { type DeviceCodeRefusal, findDeviceByCode } from "../security/protocol-v2-device-code";
+import { findTellingName } from "../security/protocol-v2-device-names";
 import { openRecoveryPackage } from "../security/protocol-v2-key-delivery";
 import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
 import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2-registry";
@@ -100,6 +101,13 @@ export type OpenedAccount = {
   waitingAtRead: RegistryTrust["pending"];
 };
 
+/**
+ * The listed device that sealed a wrong key for the phrase. The names open with a key of
+ * the list, which a device that is new to it does not have: `name` is null then. `number`
+ * is its place in the list, from 1, as every device of the account shows it.
+ */
+export type KeySender = { name: string | null; number: number };
+
 export type OpenAccountResult =
   | { status: "opened"; account: OpenedAccount }
   /** The device is in the list. No phrase is needed, also where `state` lacks the key. */
@@ -109,7 +117,7 @@ export type OpenAccountResult =
    * follows or has begun, so the phrase may well be right: say that first.
    */
   | { status: "phrase_refused"; reason: RegistryPhraseRefusal["reason"]; isOtherList: boolean }
-  | ({ status: "key_refused" } & KeyRefusal)
+  | ({ status: "key_refused"; sender?: KeySender } & KeyRefusal)
   /** The list and the phrase are right, and the backup beside them does not open. */
   | { status: "copy_refused"; backup: Exclude<ServerBackup, { status: "none" | "newest" }> }
   | Exclude<PresentState, ReadyState | { status: "not_member" }>;
@@ -192,7 +200,13 @@ async function tryOpen(
   const opened = openRecoveryPackage(answer.recoveryPackage, registry, recovery);
   if (!opened.ok) {
     const { ok: _, ...refusal } = opened;
-    return { status: "key_refused", ...refusal };
+    return "senderID" in refusal
+      ? {
+          status: "key_refused",
+          ...refusal,
+          sender: describeSender(registry, place.trust, refusal.senderID),
+        }
+      : { status: "key_refused", ...refusal };
   }
   const { epochKey } = opened;
 
@@ -229,6 +243,18 @@ async function tryOpen(
       waiting: place.waiting,
       waitingAtRead: place.waitingAtRead,
     },
+  };
+}
+
+function describeSender(
+  registry: VerifiedRegistry,
+  trust: RegistryTrust | null,
+  senderID: string,
+): KeySender {
+  const { devices } = registry.newest.body;
+  return {
+    name: findTellingName(registry, trust?.epochKey ?? null, senderID),
+    number: devices.findIndex(({ device_id: deviceID }) => deviceID === senderID) + 1,
   };
 }
 

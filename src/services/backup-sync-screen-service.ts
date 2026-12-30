@@ -3,14 +3,18 @@ import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { readManagedEstablishCount } from "../sync/managed-session-refresh-service";
 import {
   adoptCurrentRecoveryPhrase,
+  answerForOpenPhrase,
   clearLocalSyncSessionSince,
   connectSyncAccount,
   disconnectSyncAccount,
   finalizeSyncRecoveryAfterTOTP,
   finalizeSyncSessionAfterTOTP,
   persistGuestPartnerSession,
+  readSignedDevices,
   readSyncDeviceCode,
   recoverSyncAccess,
+  removeSignedDevice,
+  removeSyncDevice,
   runSyncRestore,
   runSyncUpload,
   upgradeGuestPartnerAccount,
@@ -28,6 +32,7 @@ import {
 import type { DeviceCodeResult } from "../sync/sync-state-code-run";
 import { isGuestPartnerAccount } from "./backup-sync-view-service";
 import type { JoinedAccount } from "../sync/sync-state-join-run";
+import type { AskAboutCopy, AskAboutRemoval } from "../sync/sync-state-remove-run";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
 import { countConfirmedPhraseDrops } from "../sync/confirmed-phrase-keys";
 import { PROTOCOL_V2_ENABLED } from "../sync/protocol-v2-switch";
@@ -882,7 +887,10 @@ export async function confirmBackupSyncRecoveryPhrase(
   return confirmRecoveryPhrase(secretStore, recoveryPhrase, dropsAtStart);
 }
 
-/** Whether the screen offers the code of this device: only one in a list has one. */
+/**
+ * Whether the screen offers the code of this device and the signed list of devices: only
+ * a device in a list has them.
+ */
 export function offersBackupSyncDeviceCode({
   hasStoredSyncSecrets,
   hasSyncSession,
@@ -907,6 +915,39 @@ export async function readBackupSyncDeviceCode(
     ? readSyncDeviceCode(storage, secretStore, currentState.savedSyncPreferences, { isScreenOpen })
     : { ok: false, errorCode: "sync_not_available_yet" };
 }
+
+/**
+ * The signed list of the account's devices, a removal from it, and the answer for a
+ * phrase that a removed device had set. The questions come from the run, and nothing is
+ * sent without their answers.
+ */
+export function openBackupSyncSignedDevices(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  currentState: LoadedSettingsState,
+  isScreenOpen: () => boolean,
+) {
+  const preferences = currentState.savedSyncPreferences;
+  const source = { storage, secretStore, preferences, stateRun: { isScreenOpen } };
+  return {
+    read: () => readSignedDevices(source),
+    remove: (
+      deviceID: string,
+      now: Date,
+      questions: { askAboutRemoval: AskAboutRemoval; askAboutCopy: AskAboutCopy },
+    ) => removeSignedDevice({ ...source, deviceID, now, ...questions }),
+    answerForPhrase: (recoveryPhrase: string, setItMyself: boolean) =>
+      answerForOpenPhrase({ ...source, recoveryPhrase, setItMyself }),
+    /** Ends the sign-in of a device that has left the list. It changes no key. */
+    endSession: (deviceID: string, stepUp: SyncRecoveryKeyStepUp) =>
+      removeSyncDevice(storage, secretStore, preferences, deviceID, stepUp),
+    /** Whether the diary here has a day in it. One that cannot be read counts as empty. */
+    hasEntries: async () =>
+      (await storage.readDayLogSummary().catch(() => ({ hasData: false }))).hasData,
+  };
+}
+
+export type BackupSyncSignedDevices = ReturnType<typeof openBackupSyncSignedDevices>;
 
 function buildRecoveredSettingsState(
   currentState: LoadedSettingsState,

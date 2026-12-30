@@ -158,7 +158,7 @@ export function listDeviceNames(
   return shown.map(({ name }) => describeName(name, copy));
 }
 
-function describeListedDevice(
+export function describeListedDevice(
   device: ListedDevice,
   devices: readonly ListedDevice[],
   copy: JoinAccountCopy,

@@ -331,6 +331,17 @@ describe("a finished join", () => {
     expect(result.current.joinedAccount).toBeNull();
   });
 
+  it("forgets the devices that have left the list since, and goes with the last of them", async () => {
+    const { result } = await open([]);
+    await act(() =>
+      result.current.showJoined(joined, { ...NOTHING_LEFT, stillListed: [PHONE, TABLET] }),
+    );
+    await act(async () => result.current.settleStillListed([PHONE.deviceID]));
+    expect(result.current.joinedAccount?.stillListed).toEqual([TABLET]);
+    await act(async () => result.current.settleStillListed([TABLET.deviceID]));
+    expect(result.current.joinedAccount).toBeNull();
+  });
+
   it("is not shown to somebody who has signed out", async () => {
     const { result } = await open([], {
       state: createLoadedSettingsStateFixture({ hasSyncSession: false }),

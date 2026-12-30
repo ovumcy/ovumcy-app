@@ -23,6 +23,7 @@ import {
 } from "./sync-state-removal-question";
 import {
   answerForPhrase,
+  findWaitingRemoval,
   finishWaitingChange,
   isSameShown,
   type OpenedRemoval,
@@ -85,6 +86,8 @@ export type StateRemovalResult =
       /** Everything this device took out, also with an earlier attempt that arrived now. */
       removed: readonly ListedDevice[];
       sessions: EndedSessions;
+      /** With `needs_credentials`: removed devices whose sessions are still there. */
+      openSessions: readonly string[];
       /** Whoever set the phrase in force can still open the backup and join again. */
       hasOpenPhrase: boolean;
       /** The diary here has taken the place of the backup. */
@@ -127,14 +130,14 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
 
       if (waiting === null && !isInList(state, deviceID)) {
         const removed = findRemovedBy(registry, context.deviceID, firstOwn);
-        const sessions = await endRemovedSessions(run, registry);
+        const ended = await endRemovedSessions(run, registry);
         await showToCloud(run);
         const { backup } = state;
         return {
           ok: true,
           status: removed.includes(deviceID) ? "removed" : "already_gone",
           removed: removed.map((id) => ({ deviceID: id, name: names.get(id) ?? null })),
-          sessions,
+          ...ended,
           hasOpenPhrase: findOpenPhrase(state) !== null,
           usedOwnDiary: agreed !== null && backup.status === "newest" && backup.isDiary,
           hasOtherBackup: backup.status === "newest" && !backup.isDiary,
@@ -262,6 +265,11 @@ export type StateDevicesResult =
       hasOpenPhrase: boolean;
       /** This device sealed no usable key for this one: offer to remove it. */
       wrongKeyFrom: ListedDevice | null;
+      /**
+       * Devices of a removal that has not arrived. No backup goes out before it is
+       * finished: offer `runStateRemoval` for one of them.
+       */
+      waitingRemoval: readonly ListedDevice[];
       /** False without an answer of the server: this is the list as last read. */
       isCurrentList: boolean;
     }
@@ -278,11 +286,14 @@ export function runStateDevices(input: StateRunInput): Promise<StateDevicesResul
       if (state.status !== "ready" || !state.isListed) {
         throw refusalOf(state);
       }
+      const devices = describeDevices(state);
+      const waiting = await findWaitingRemoval(run.context, state);
       return {
         ok: true,
-        devices: describeDevices(state),
+        devices,
         hasOpenPhrase: findOpenPhrase(state) !== null,
         wrongKeyFrom: findWrongKeySender(state),
+        waitingRemoval: devices.filter(({ deviceID }) => waiting.includes(deviceID)),
         isCurrentList: true,
       };
     } catch (error) {
@@ -320,6 +331,7 @@ async function readKnownDevices({
     devices: describeDevices({ registry, trust, device }),
     hasOpenPhrase: findOpenPhrase({ registry, trust }) !== null,
     wrongKeyFrom: null,
+    waitingRemoval: [],
     isCurrentList: false,
   };
 }

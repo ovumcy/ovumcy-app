@@ -266,8 +266,26 @@ describe("opening an account with the phrase", () => {
       reason: "wrong_key",
       senderID: phone.context.deviceID,
       epochSignerID: "recovery",
+      // A new device has no key that opens the names.
+      sender: { name: null, number: 1 },
     });
     expect(server.sent("getRecoveryPackage")).toHaveLength(2);
+  });
+
+  it("names the sender of a wrong key as a device knows it that was in the list", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    await join(tablet);
+    await change(server, phone, ({ registry, signer, epochKey }) =>
+      removeDevices({ registry, signer, epochKey, deviceIDs: [tablet.context.deviceID] }),
+    );
+    const recoveryPackage = sealWrongKey(server.state.recoveryPackage!, phrase, await keysOf(phone));
+    server.state = { ...server.state, recoveryPackage };
+
+    expect(await openAccount(tablet.context, phrase)).toMatchObject({
+      status: "key_refused",
+      sender: { name: "Phone", number: 1 },
+    });
   });
 
   it("goes on when the second look finds the right key", async () => {

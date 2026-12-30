@@ -125,6 +125,19 @@ async function findWaiting(
   return entry && resumePendingEntry(registry, pending, entry);
 }
 
+/** The devices that a removal agreed to earlier still takes out. Empty without one. */
+export async function findWaitingRemoval(
+  context: SyncStateContext,
+  state: ReadyState,
+): Promise<string[]> {
+  const waiting = await findWaiting(context, state);
+  return waiting === null
+    ? []
+    : state.registry.newest.body.devices
+        .map(({ device_id: deviceID }) => deviceID)
+        .filter((deviceID) => !isInList(waiting, deviceID));
+}
+
 function readCopy(state: ReadyState): RemovalCopy {
   const { backup, epochKey, trust, registry } = state;
   const snapshot = openServerBackup(state);

@@ -45,6 +45,8 @@ export type PhraseQuestion = {
 
 export type RemovalQuestion = {
   device: DeviceEntry;
+  /** The whole list that the question is about, for the numbers on the screen. */
+  devices: readonly DeviceEntry[];
   /** Each of them stays or goes: no answer is chosen beforehand. */
   letIn: readonly DeviceEntry[];
   phrase: PhraseQuestion | null;
@@ -135,6 +137,7 @@ export function buildRemovalQuestion(
     (setBy === deviceID || isGone(registry, setBy) || letIn.includes(setBy));
   return {
     device: describe(state, [deviceID])[0]!,
+    devices: describeDevices(state),
     letIn: describe(state, letIn),
     phrase: isConcerned
       ? {

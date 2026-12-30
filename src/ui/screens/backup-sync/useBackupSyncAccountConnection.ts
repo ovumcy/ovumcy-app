@@ -358,6 +358,7 @@ export function useBackupSyncAccountConnection(
         code: result.errorCode,
         scope: "account",
         retryAfterSeconds: result.retryAfterSeconds,
+        deviceName: result.deviceName,
       });
       // An expired or replayed challenge, or one the accepted code spent before
       // the recovery failed, sends the user back to the form; a refused code
@@ -481,6 +482,7 @@ export function useBackupSyncAccountConnection(
         code: result.errorCode,
         scope: "account",
         retryAfterSeconds: result.retryAfterSeconds,
+        deviceName: result.deviceName,
       });
       setIsRecoveringSync(false);
       return;

@@ -15,7 +15,10 @@ export type JoinResultSectionProps = {
   leftOutMessage: string;
   isDisabled: boolean;
   onDismiss: () => void;
+  /** The list, where each of them can be removed. */
+  onOpenList: () => void;
   onRestore: () => void;
+  openListLabel: string;
   restoreLabel: string;
 };
 
@@ -26,7 +29,9 @@ export function JoinResultSection({
   leftOutMessage,
   isDisabled,
   onDismiss,
+  onOpenList,
   onRestore,
+  openListLabel,
   restoreLabel,
 }: JoinResultSectionProps) {
   const styles = useThemedStyles(createStyles);
@@ -34,10 +39,18 @@ export function JoinResultSection({
   return (
     <FeatureCard testID="join-result" title={copy.joined.status}>
       {stillListed.length > 0 ? (
-        // The offer to remove them belongs under this list.
-        <Text style={styles.important} testID="join-result-still-listed">
-          {[copy.joined.stillListed, ...listDeviceNames(stillListed, copy)].join("\n")}
-        </Text>
+        <>
+          <Text style={styles.important} testID="join-result-still-listed">
+            {[copy.joined.stillListed, ...listDeviceNames(stillListed, copy)].join("\n")}
+          </Text>
+          <AppButton
+            disabled={isDisabled}
+            label={openListLabel}
+            onPress={onOpenList}
+            testID="join-result-open-list"
+            variant="secondary"
+          />
+        </>
       ) : null}
       {leftOutMessage ? (
         <Text style={styles.body} testID="join-result-left-out">

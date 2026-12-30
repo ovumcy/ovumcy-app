@@ -221,7 +221,10 @@ export type SyncStateRunErrorCode =
   // may be right all the same.
   | "other_list_shown"
   // The phrase is right, and what was stored for it holds no key to the backup.
+  // `_named` and `_numbered` say in `deviceName` which device made it.
   | "recovery_key_refused"
+  | "recovery_key_refused_named"
+  | "recovery_key_refused_numbered"
   // The list takes no further entry at all.
   | "device_list_full"
   | "join_declined"
@@ -256,6 +259,8 @@ export type SyncStateRunErrorCode =
   | "backup_refused"
   // The list or the backup changed during the run: try again.
   | "sync_state_changed"
+  // A removal agreed to earlier waits, and only the person can say how it goes on.
+  | "removal_waiting"
   // The list, or the keys on this phone, are of a version this build cannot read.
   | "sync_data_from_newer_app"
   // The keys or the list on this phone cannot be read or stored.

@@ -16,7 +16,7 @@ export type StateRunFailure = {
   ok: false;
   errorCode: SyncRunErrorCode;
   retryAfterSeconds?: number;
-  /** With `device_key_wrong_named`: what the list calls that device. */
+  /** With a code that ends in `_named`: what the list calls that device. `_numbered`: its place there. */
   deviceName?: string;
 };
 

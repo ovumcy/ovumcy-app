@@ -18,6 +18,11 @@ import { useBackupSyncActions } from "./useBackupSyncActions";
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { type BackupSyncJoin, useBackupSyncJoin } from "./useBackupSyncJoin";
 import { useBackupSyncDeviceCode } from "./useBackupSyncDeviceCode";
+import { getSignedDevicesCopy } from "../../../i18n/signed-devices-copy";
+import {
+  type BackupSyncSignedDevicesConcern,
+  useBackupSyncSignedDevices,
+} from "./useBackupSyncSignedDevices";
 import { useBackupSyncManagedPlan } from "./useBackupSyncManagedPlan";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
 import { useBackupSyncAccountDeletion } from "./useBackupSyncAccountDeletion";
@@ -64,6 +69,7 @@ jest.mock("./useBackupSyncAccountConnection");
 jest.mock("./useBackupSyncActions");
 jest.mock("./useBackupSyncJoin", () => ({ useBackupSyncJoin: jest.fn() }));
 jest.mock("./useBackupSyncDeviceCode", () => ({ useBackupSyncDeviceCode: jest.fn() }));
+jest.mock("./useBackupSyncSignedDevices", () => ({ useBackupSyncSignedDevices: jest.fn() }));
 jest.mock("./useBackupSyncManagedPlan");
 jest.mock("./useBackupSyncPartnerAccess");
 jest.mock("./useBackupSyncAccountDeletion");
@@ -83,6 +89,7 @@ const mockUseBackupSyncAccountConnection = jest.mocked(
 const mockUseBackupSyncActions = jest.mocked(useBackupSyncActions);
 const mockUseBackupSyncJoin = jest.mocked(useBackupSyncJoin);
 const mockUseBackupSyncDeviceCode = jest.mocked(useBackupSyncDeviceCode);
+const mockUseBackupSyncSignedDevices = jest.mocked(useBackupSyncSignedDevices);
 const mockUseBackupSyncManagedPlan = jest.mocked(useBackupSyncManagedPlan);
 const mockUseBackupSyncPartnerAccess = jest.mocked(useBackupSyncPartnerAccess);
 const mockUseBackupSyncAccountDeletion = jest.mocked(
@@ -178,6 +185,7 @@ function createJoinFixture(overrides: Partial<BackupSyncJoin> = {}): BackupSyncJ
     showJoined: jest.fn(),
     showUnfinished: jest.fn(),
     settleOtherBackup: jest.fn(),
+    settleStillListed: jest.fn(),
     dismissJoinedAccount: jest.fn(),
     handleChangeCode: jest.fn(),
     handleContinue: jest.fn(),
@@ -197,6 +205,22 @@ function createDeviceCodeFixture(
     close: jest.fn(),
     ...overrides,
   };
+}
+
+/** What the controller itself reads. What the screens show is in BackupSyncScreen.devices.test.tsx. */
+function createSignedDevicesFixture(
+  overrides: Partial<BackupSyncSignedDevicesConcern> = {},
+): BackupSyncSignedDevicesConcern {
+  return {
+    copy: getSignedDevicesCopy("en"),
+    isOffered: false,
+    view: null,
+    stage: null,
+    open: jest.fn(),
+    close: jest.fn(),
+    cancelRemoval: jest.fn(),
+    ...overrides,
+  } as Partial<BackupSyncSignedDevicesConcern> as BackupSyncSignedDevicesConcern;
 }
 
 const QUESTION: Pick<BackupSyncJoin, "question" | "choice"> = {
@@ -318,6 +342,7 @@ function setUpLoadedController(
   mockUseBackupSyncActions.mockReturnValue(createActionsFixture());
   mockUseBackupSyncJoin.mockReturnValue(createJoinFixture());
   mockUseBackupSyncDeviceCode.mockReturnValue(createDeviceCodeFixture());
+  mockUseBackupSyncSignedDevices.mockReturnValue(createSignedDevicesFixture());
   mockUseBackupSyncManagedPlan.mockReturnValue(createManagedPlanFixture());
   mockUseBackupSyncPartnerAccess.mockReturnValue(createPartnerAccessFixture());
   mockUseBackupSyncAccountDeletion.mockReturnValue(
@@ -488,6 +513,59 @@ describe("useBackupSyncScreenController", () => {
       await goBack();
       expect(ownCode.close).toHaveBeenCalledTimes(1);
       expect(core.navigation.dispatch).not.toHaveBeenCalled();
+    });
+
+    it("goes back from a removal to the list, and from the list to the flow", async () => {
+      const core = setUpLoadedController({ isSyncDirty: true });
+      const signed = createSignedDevicesFixture({
+        isOffered: true,
+        view: { status: "reading" },
+        stage: { kind: "reading" },
+      });
+      mockUseBackupSyncSignedDevices.mockReturnValue(signed);
+      const { result, rerender } = await renderHook(() => useBackupSyncScreenController({}));
+      expect(result.current.deviceRemoval?.concern).toBe(signed);
+      await goBack();
+      expect(signed.cancelRemoval).toHaveBeenCalledTimes(1);
+      expect(signed.close).not.toHaveBeenCalled();
+
+      mockUseBackupSyncSignedDevices.mockReturnValue({ ...signed, stage: null });
+      await rerender(undefined);
+      expect(result.current.deviceRemoval).toBeNull();
+      expect(result.current.signedDevices).not.toBeNull();
+      await goBack();
+      expect(signed.close).toHaveBeenCalledTimes(1);
+      expect(signed.cancelRemoval).toHaveBeenCalledTimes(1);
+      expect(mockOpenLeaveConfirmation).not.toHaveBeenCalled();
+      expect(core.navigation.dispatch).not.toHaveBeenCalled();
+    });
+
+    it("offers the list in place of the sign-ins, and holds it back while something runs", async () => {
+      setUpLoadedController({
+        state: createLoadedSettingsStateFixture({ hasSyncSession: true, hasStoredSyncSecrets: true }),
+      });
+      const { result, rerender } = await renderHook(() => useBackupSyncScreenController({}));
+      const { showDeviceSection, signedDevicesEntry } = result.current.flowProps!;
+      expect([showDeviceSection, signedDevicesEntry]).toEqual([
+        result.current.flowProps!.presentation.canShowSyncActions,
+        null,
+      ]);
+
+      const signed = createSignedDevicesFixture({ isOffered: true });
+      mockUseBackupSyncSignedDevices.mockReturnValue(signed);
+      await rerender(undefined);
+      expect(result.current.flowProps).toMatchObject({
+        showDeviceSection: false,
+        signedDevicesEntry: { label: signed.copy.openLabel, isDisabled: false },
+      });
+      result.current.flowProps!.signedDevicesEntry!.onOpen();
+      expect(signed.open).toHaveBeenCalledTimes(1);
+
+      mockUseBackupSyncAccountConnection.mockReturnValue(
+        createAccountConnectionFixture({ isDisconnectingSync: true }),
+      );
+      await rerender(undefined);
+      expect(result.current.flowProps!.signedDevicesEntry!.isDisabled).toBe(true);
     });
 
     it("offers the code only where there is one, and the end of a join with its restore", async () => {

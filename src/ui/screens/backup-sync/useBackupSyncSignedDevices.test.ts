@@ -1,0 +1,229 @@
+import { act, renderHook } from "@testing-library/react-native";
+
+import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
+import * as screenService from "../../../services/backup-sync-screen-service";
+import type { RemovalAnswer, RemovalQuestion } from "../../../sync/sync-state-removal-question";
+import type { StateDevicesResult, StateRemovalResult } from "../../../sync/sync-state-remove-run";
+import {
+  createBackupSyncSessionCoreMock,
+  createLoadedSettingsStateFixture,
+} from "../../../test/create-backup-sync-session-core-mock";
+import { openConfirmation } from "../../confirm/open-confirmation";
+import type { BackupSyncJoin } from "./useBackupSyncJoin";
+import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
+import { useBackupSyncSignedDevices } from "./useBackupSyncSignedDevices";
+
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
+}));
+jest.mock("../../confirm/open-confirmation", () => ({ openConfirmation: jest.fn() }));
+jest.mock("../../../security/sensitive-action-auth", () => ({
+  requestSensitiveActionChallenge: jest.fn(),
+}));
+
+// What the screens show is in BackupSyncScreen.devices.test.tsx. Here are two presses at
+// once, answers that come too late, and an account that is no longer signed in.
+const mockOffers = jest.spyOn(screenService, "offersBackupSyncDeviceCode");
+const mockConfirm = jest.mocked(openConfirmation);
+const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
+const devices = {
+  read: jest.fn(),
+  remove: jest.fn(),
+  answerForPhrase: jest.fn(),
+  endSession: jest.fn(),
+  hasEntries: jest.fn(),
+};
+jest
+  .spyOn(screenService, "openBackupSyncSignedDevices")
+  .mockReturnValue(devices as unknown as screenService.BackupSyncSignedDevices);
+
+const TABLET = {
+  deviceID: "id-tablet",
+  name: "Tablet",
+  isThisDevice: false,
+  letIn: { by: null, how: "with_first_phrase" as const },
+};
+const LIST: StateDevicesResult = {
+  ok: true,
+  devices: [TABLET],
+  hasOpenPhrase: true,
+  wrongKeyFrom: null,
+  waitingRemoval: [],
+  isCurrentList: true,
+};
+const REMOVED: Extract<StateRemovalResult, { ok: true }> = {
+  ok: true,
+  status: "removed",
+  removed: [{ deviceID: TABLET.deviceID, name: TABLET.name }],
+  sessions: "needs_credentials",
+  openSessions: [TABLET.deviceID],
+  hasOpenPhrase: true,
+  usedOwnDiary: false,
+  hasOtherBackup: false,
+};
+const QUESTION: RemovalQuestion = {
+  device: TABLET,
+  devices: [TABLET],
+  letIn: [],
+  phrase: null,
+  problem: null,
+};
+const join = {
+  isScreenOpen: () => true,
+  settleStillListed: jest.fn(),
+  settleOtherBackup: jest.fn(),
+} as Partial<BackupSyncJoin> as BackupSyncJoin;
+
+function held<T>() {
+  let finish: (value: T) => void = () => {};
+  const promise = new Promise<T>((resolve) => {
+    finish = resolve;
+  });
+  return { promise, finish: (value: T) => act(async () => finish(value)) };
+}
+
+async function openList(overrides: Partial<BackupSyncSessionCore> = {}) {
+  const core = createBackupSyncSessionCoreMock({
+    state: createLoadedSettingsStateFixture(),
+    ...overrides,
+  });
+  jest.mocked(core.ensureDataSharingConsent).mockResolvedValue(true);
+  const hook = await renderHook(() => useBackupSyncSignedDevices(core, join));
+  await act(() => hook.result.current.open());
+  return hook;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockOffers.mockReturnValue(true);
+  mockConfirm.mockResolvedValue(true);
+  mockChallenge.mockResolvedValue({ ok: true });
+  devices.read.mockResolvedValue(LIST);
+  devices.remove.mockResolvedValue(REMOVED);
+});
+
+it("offers and does nothing before the stored state is there", async () => {
+  const { result } = await openList({ state: null });
+  expect(result.current.isOffered).toBe(false);
+  await act(() => result.current.remove(TABLET.deviceID));
+  expect(result.current.view).toBeNull();
+  expect(devices.read).not.toHaveBeenCalled();
+  expect(devices.remove).not.toHaveBeenCalled();
+});
+
+it("closes with the sign-in, and takes the typed phrase with it", async () => {
+  const { result, rerender } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  mockOffers.mockReturnValue(false);
+  await rerender(undefined);
+  expect(result.current).toMatchObject({
+    view: null,
+    outcome: null,
+    phraseForm: { setItMyself: null, typedPhrase: "" },
+  });
+});
+
+it("reads one list at a time", async () => {
+  const reading = held<StateDevicesResult>();
+  devices.read.mockReturnValue(reading.promise);
+  const { result } = await openListReading();
+  await act(() => result.current.open());
+  expect(devices.read).toHaveBeenCalledTimes(1);
+  await reading.finish(LIST);
+  expect(result.current.view).toMatchObject({ status: "shown" });
+
+  async function openListReading() {
+    const core = createBackupSyncSessionCoreMock({ state: createLoadedSettingsStateFixture() });
+    jest.mocked(core.ensureDataSharingConsent).mockResolvedValue(true);
+    const hook = await renderHook(() => useBackupSyncSignedDevices(core, join));
+    await act(async () => void hook.result.current.open());
+    return hook;
+  }
+});
+
+it("runs one removal for two presses, and answers it once for two more", async () => {
+  const answers: (RemovalAnswer | null)[] = [];
+  devices.remove.mockImplementation(async (_deviceID, _now, { askAboutRemoval }) => {
+    answers.push(await askAboutRemoval(QUESTION));
+    return REMOVED;
+  });
+  const confirm = held<boolean>();
+  mockConfirm.mockReturnValue(confirm.promise);
+  const { result } = await openList();
+  const { remove } = result.current;
+  await act(async () => {
+    void remove(TABLET.deviceID);
+    void remove(TABLET.deviceID);
+  });
+  expect(devices.remove).toHaveBeenCalledTimes(1);
+  const { handleContinueRemoval } = result.current;
+  await act(async () => {
+    void handleContinueRemoval();
+    void handleContinueRemoval();
+  });
+  expect(mockConfirm).toHaveBeenCalledTimes(1);
+  await confirm.finish(true);
+  expect(answers).toHaveLength(1);
+  expect(answers[0]).not.toBeNull();
+});
+
+it("sends a typed phrase and a password once for two presses, and starts no removal meanwhile", async () => {
+  const phrase = held<{ ok: true }>();
+  devices.answerForPhrase.mockReturnValue(phrase.promise);
+  const { result } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  const { handleSubmitOpenPhrase } = result.current;
+  await act(async () => {
+    void handleSubmitOpenPhrase();
+    void handleSubmitOpenPhrase();
+  });
+  await act(() => result.current.remove(TABLET.deviceID));
+  expect(devices.answerForPhrase).toHaveBeenCalledTimes(1);
+  expect(devices.remove).not.toHaveBeenCalled();
+  await phrase.finish({ ok: true });
+
+  await act(() => result.current.remove(TABLET.deviceID));
+  const session = held<{ ok: true }>();
+  devices.endSession.mockReturnValue(session.promise);
+  const { handleSubmitStepUp } = result.current;
+  await act(async () => {
+    void handleSubmitStepUp({ currentPassword: "made-up" });
+    void handleSubmitStepUp({ currentPassword: "made-up" });
+  });
+  await session.finish({ ok: true });
+  expect(devices.endSession).toHaveBeenCalledTimes(1);
+});
+
+it.each(["", "   "])("sends no phrase for the typed text %j", async (typedPhrase) => {
+  const { result } = await openList();
+  await act(async () => result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase }));
+  await act(() => result.current.handleSubmitOpenPhrase());
+  expect(devices.answerForPhrase).not.toHaveBeenCalled();
+});
+
+it("shows nothing of an answer that comes after the list was closed", async () => {
+  const phrase = held<StateRemovalResult>();
+  devices.answerForPhrase.mockReturnValue(phrase.promise);
+  const { result } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  await act(async () => void result.current.handleSubmitOpenPhrase());
+  await act(async () => result.current.close());
+  await phrase.finish({ ok: false, errorCode: "generic" });
+  expect(result.current.phraseForm.message).toBe("");
+
+  await act(() => result.current.open());
+  await act(() => result.current.remove(TABLET.deviceID));
+  const session = held<{ ok: false; errorCode: string }>();
+  devices.endSession.mockReturnValue(session.promise);
+  await act(async () => void result.current.handleSubmitStepUp({ currentPassword: "made-up" }));
+  await act(async () => result.current.close());
+  await session.finish({ ok: false, errorCode: "generic" });
+  expect(result.current).toMatchObject({ message: "", stepUpPrompt: null, outcome: null });
+});
