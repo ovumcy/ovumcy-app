@@ -1,8 +1,7 @@
 import { type DeviceCodeRefusal, findDeviceByCode } from "../security/protocol-v2-device-code";
-import { readDeviceNames, shownDeviceName } from "../security/protocol-v2-device-names";
+import { listDevices, type ListedDevice } from "../security/protocol-v2-device-names";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
-import { MAX_REGISTRY_ENTRIES, type VerifiedRegistry } from "../security/protocol-v2-registry";
-import type { StoredEpochKey } from "../security/registry-trust-record";
+import { MAX_REGISTRY_ENTRIES } from "../security/protocol-v2-registry";
 import {
   createSyncSecretsRecordFor,
   normalizeRecoveryPhrase,
@@ -44,6 +43,7 @@ import {
   openRun,
   readSnapshotOf,
   type Run,
+  showToCloud,
   type StateRunInput,
   type SyncSnapshot,
   withOwnKeys,
@@ -62,11 +62,7 @@ import {
  * one of the backup, and uploads nothing until the phrase is entered again.
  */
 
-export type ListedDevice = {
-  deviceID: string;
-  /** What a listed device wrote there, and so no proof of who it is. Null without one. */
-  name: string | null;
-};
+export type { ListedDevice };
 
 /** Why the last answer was not taken. Nothing was sent for it. */
 export type JoinProblem =
@@ -328,14 +324,6 @@ function problemOf(refusal: ChoiceRefusal): JoinProblem {
   }
 }
 
-function listDevices(
-  { registry, epochKey }: { registry: VerifiedRegistry; epochKey: StoredEpochKey | null },
-  deviceIDs: readonly string[],
-): ListedDevice[] {
-  const nameOf = readDeviceNames(registry, epochKey);
-  return deviceIDs.map((deviceID) => ({ deviceID, name: shownDeviceName(nameOf(deviceID)) }));
-}
-
 function describeMember<S extends SignedIn>(
   signedIn: S,
   state: ReadyState,
@@ -402,14 +390,5 @@ function refusalOfOpening(
     }
     default:
       return refusalOf(opening);
-  }
-}
-
-/** Only a new session shows the cloud the new entry, as after a first backup. */
-async function showToCloud({ context, stored, connect }: Run): Promise<void> {
-  if (stored.mode === "managed") {
-    await requireCurrent(context)
-      .then(() => connect(stored.accountId))
-      .catch(() => undefined);
   }
 }

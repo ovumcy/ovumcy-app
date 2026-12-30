@@ -33,6 +33,8 @@ function entryWith(overrides: Record<string, unknown>): string {
     backup: null,
     diary_head: null,
     upload: null,
+    own_phrase: null,
+    given_up: null,
     ...overrides,
   });
 }
@@ -82,6 +84,11 @@ const FULL_TRUST: RegistryTrust = {
   backup: LONGEST_BACKUP,
   diaryHead: LONGEST_BACKUP.head,
   upload: LONGEST_BACKUP,
+  ownPhraseEntry: "f6".repeat(32),
+  givenUp: {
+    epochKey: { epoch: 0xffffffff, key: new Uint8Array(32).fill(6) },
+    until: Number.MAX_SAFE_INTEGER,
+  },
 };
 
 async function backendHolding(value: string): Promise<InMemorySecureStoreBackend> {
@@ -108,7 +115,7 @@ describe("device key store", () => {
     expect(backend.keys()).toEqual([ENTRY_KEY]);
   });
 
-  it("writes at most 1485 characters, below the 1800 a secure-store value may take", async () => {
+  it("writes at most 1709 characters, below the 1800 a secure-store value may take", async () => {
     const backend = createInMemorySecureStoreBackend();
     const store = createDeviceKeyStore(backend);
     const seeds = seedsFilledWith(1);
@@ -116,10 +123,10 @@ describe("device key store", () => {
       new TextEncoder().encode((await backend.getItem(ENTRY_KEY)) as string).length;
 
     await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(312);
+    await expect(storedBytes()).resolves.toBe(346);
 
     await store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(1485);
+    await expect(storedBytes()).resolves.toBe(1709);
     expect(ENTITLEMENT_TOKEN_CHUNK_CHARS).toBe(1800);
   });
 
@@ -211,6 +218,14 @@ describe("device key store", () => {
     ["a short head for the backup of the diary", entryWith({ diary_head: "c3" })],
     ["no upload member", entryWith({ upload: undefined })],
     ["an upload that is text", entryWith({ upload: "c3" })],
+    ["no member for the own phrase", entryWith({ own_phrase: undefined })],
+    ["a short entry for the own phrase", entryWith({ own_phrase: "f6" })],
+    ["no member for a given-up backup", entryWith({ given_up: undefined })],
+    ["a given-up backup without its end", entryWith({ given_up: { epoch_key: null } })],
+    [
+      "a given-up backup that does not say whether its key is known",
+      entryWith({ given_up: { until: 1 } }),
+    ],
   ])("reports %s as damaged, and leaves the entry in place", async (_name, value) => {
     const backend = await backendHolding(value);
     const store = createDeviceKeyStore(backend);

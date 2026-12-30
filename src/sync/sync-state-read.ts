@@ -152,17 +152,22 @@ export type ServerBackup =
       isDiary: boolean;
     }
   /** The key of the current epoch is not on this device yet. */
-  | { status: "key_missing"; stored: SyncStoredBackup }
+  | { status: "key_missing"; stored: SyncStoredBackup; signed: SignedBackup }
   /**
    * Nothing stored has moved. `replaceable` names it where the person may put the
-   * own diary in its place: only for a backup whose signature was found valid.
+   * own diary in its place with an ordinary upload: only for a backup whose
+   * signature was found valid. A removal can replace any that it cannot use, and
+   * `signed` then names it where a listed device made it for this list.
    */
   | {
       status: "refused";
       stored: SyncStoredBackup;
       reason: BackupParseFailure | BackupRefusal | BackupOpenFailure;
-      replaceable: { counter: number; head: Uint8Array } | null;
+      replaceable: SignedBackup | null;
+      signed: SignedBackup | null;
     };
+
+export type SignedBackup = { counter: number; head: Uint8Array };
 
 /** Why the current epoch key could not be taken from what was sealed to its reader. */
 export type KeyRefusal =
@@ -574,7 +579,8 @@ export function judgeBackup(
   }
   const refused = (
     reason: Extract<ServerBackup, { status: "refused" }>["reason"],
-  ): ServerBackup => ({ status: "refused", stored, reason, replaceable: null });
+    signed: SignedBackup | null = null,
+  ): ServerBackup => ({ status: "refused", stored, reason, replaceable: null, signed });
 
   const bytes = decodeBlob(blob);
   if (bytes === null) {
@@ -598,20 +604,21 @@ export function judgeBackup(
     authorSigningKey: author ? hexToBytes(author.sig_pk) : null,
     newestBackup: isOwnUpload(envelope, trust) ? null : trust.backup,
   });
+  const { counter, head } = envelope;
+  const signed = { counter, head };
   if (!checked.ok) {
     const { reason } = checked;
-    const { counter, head } = envelope;
     // Both come after the signature was found valid.
     const isReplaceable = reason === "rollback" || reason === "diverged";
+    // The other refusals of a listed author do too, but for these two.
+    const isSigned = author !== null && reason !== "bad_signature" && reason !== "foreign_scope";
     return {
-      status: "refused",
-      stored,
-      reason,
-      replaceable: isReplaceable ? { counter, head } : null,
-    };
+      ...refused(reason, isSigned ? signed : null),
+      replaceable: isReplaceable ? signed : null,
+    } as ServerBackup;
   }
   if (epochKey === null) {
-    return { status: "key_missing", stored };
+    return { status: "key_missing", stored, signed };
   }
   if (isSameHead(trust.backup?.head ?? null, envelope.head)) {
     return { status: "newest", stored, envelope: checked.envelope, snapshot: null, isDiary: false };
@@ -625,7 +632,7 @@ export function judgeBackup(
         snapshot: opened.snapshot,
         isDiary: false,
       }
-    : refused(opened.reason);
+    : refused(opened.reason, signed);
 }
 
 /**

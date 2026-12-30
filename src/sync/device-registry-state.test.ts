@@ -57,6 +57,7 @@ import {
   saveEpochKey,
   savePendingEntry,
 } from "./device-registry-state";
+import type { SyncBlobRecord } from "./sync-contract";
 import { readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 
 const { first, second } = twoDevices();
@@ -100,7 +101,18 @@ const renamed = (from: BuiltEntry, label: string) =>
 function memoryStorage() {
   let entries: SignedObject[] = [];
   let pending: SignedObject | null = null;
+  let givenUp: SyncBlobRecord | null = null;
   return {
+    readGivenUpBackup: jest.fn(async () => givenUp),
+    writeGivenUpBackup: jest.fn(
+      async (next: SyncBlobRecord | null, isCurrent: () => boolean) => {
+        if (!isCurrent()) {
+          return false;
+        }
+        givenUp = next;
+        return true;
+      },
+    ),
     readPendingRegistryEntry: jest.fn(async () => pending),
     writePendingRegistryEntry: jest.fn(
       async (next: SignedObject | null, isCurrent: () => boolean) => {

@@ -207,9 +207,11 @@ async function tryOpen(
     const snapshot = openServerBackup({ epochKey, backup: judged });
     if (snapshot === null) {
       const { stored } = judged;
+      const { counter, head } = judged.envelope;
+      const refused = { status: "refused" as const, reason: "not_opened" as const };
       return {
         status: "copy_refused",
-        backup: { status: "refused", stored, reason: "not_opened", replaceable: null },
+        backup: { ...refused, stored, replaceable: null, signed: { counter, head } },
       };
     }
     backup = { state: stateOf(judged), snapshot };

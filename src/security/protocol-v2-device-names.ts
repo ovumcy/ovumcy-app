@@ -21,6 +21,21 @@ export function readDeviceNames(
   };
 }
 
+export type ListedDevice = {
+  deviceID: string;
+  /** What a listed device wrote there, and so no proof of who it is. Null without one. */
+  name: string | null;
+};
+
+/** These devices, with the names that this key opens. */
+export function listDevices(
+  { registry, epochKey }: { registry: VerifiedRegistry; epochKey: StoredEpochKey | null },
+  deviceIDs: readonly string[],
+): ListedDevice[] {
+  const nameOf = readDeviceNames(registry, epochKey);
+  return deviceIDs.map((deviceID) => ({ deviceID, name: shownDeviceName(nameOf(deviceID)) }));
+}
+
 /**
  * The name of a listed device for a sentence that says something about it. Any device
  * of the list may write any name in it, so a name that two of them share points at

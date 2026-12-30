@@ -38,6 +38,7 @@ import {
 } from "../security/registry-trust-record";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { clearDeviceRegistry, serializedRegistryState } from "./device-registry-clear";
+import type { SyncBlobRecord } from "./sync-contract";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 /**
@@ -59,8 +60,10 @@ export type DeviceRegistryStores = {
   storage: Pick<
     LocalAppStorage,
     | "readDeviceRegistryEntries"
+    | "readGivenUpBackup"
     | "readPendingRegistryEntry"
     | "writeDeviceRegistryEntries"
+    | "writeGivenUpBackup"
     | "writePendingRegistryEntry"
   >;
 };
@@ -401,6 +404,76 @@ export function saveVerifiedBackup(
         : { ...trust, backup };
     }),
   );
+}
+
+/** The person typed the phrase that this entry set, and set it themselves. */
+export function saveOwnPhrase(
+  { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
+  writer: DeviceRegistryWriter,
+  ownPhraseEntry: string,
+): Promise<DeviceRegistryWriteResult> {
+  return serializedRegistryState(() =>
+    changeTrust(keyStore, writer, (trust) => ({ ...trust, ownPhraseEntry })),
+  );
+}
+
+/** How long a backup stays that the own diary has replaced. */
+export const GIVEN_UP_BACKUP_DAYS = 14;
+
+/**
+ * Keeps a backup that cannot be used, before the own diary takes its place at the
+ * server, with the key held now. The place takes one: a later one replaces it.
+ */
+export function saveGivenUpBackup(
+  { keyStore, storage }: DeviceRegistryStores,
+  writer: DeviceRegistryWriter,
+  blob: SyncBlobRecord,
+  now: number,
+): Promise<DeviceRegistryWriteResult> {
+  const until = now + GIVEN_UP_BACKUP_DAYS * 24 * 60 * 60 * 1000;
+  return serializedRegistryState(async (): Promise<DeviceRegistryWriteResult> => {
+    const stored = await writeUnlessStored(
+      async () =>
+        (await storage.readGivenUpBackup())?.ciphertextBase64 === blob.ciphertextBase64,
+      (isCurrent) => storage.writeGivenUpBackup(blob, isCurrent),
+      writer.wipeEpoch,
+    );
+    return stored === "stored"
+      ? changeTrust(keyStore, writer, (trust) => ({
+          ...trust,
+          givenUp: { epochKey: trust.epochKey, until },
+        }))
+      : { status: stored };
+  });
+}
+
+/** Removes that backup and its key once the time is over. A failure is tried again. */
+export function dropGivenUpBackup(
+  { keyStore, storage }: DeviceRegistryStores,
+  wipeEpoch: number,
+  now: number,
+): Promise<void> {
+  return serializedRegistryState(async () => {
+    const found = await keyStore.readDeviceKeySeeds();
+    if (found.status !== "present") {
+      return;
+    }
+    const { givenUp } = found.trust;
+    // Bytes without a term are of a removal that stopped before it sent anything.
+    const isOver = givenUp ? now >= givenUp.until : (await storage.readGivenUpBackup()) !== null;
+    if (!isOver) {
+      return;
+    }
+    // The bytes first: the record says that there is something to remove.
+    const isCurrent = () => readSyncWipeEpoch() === wipeEpoch;
+    if ((await storage.writeGivenUpBackup(null, isCurrent)) && givenUp) {
+      await keyStore.updateRegistryTrust(
+        found.seeds.deviceID,
+        (trust) => ({ ...trust, givenUp: null }),
+        wipeEpoch,
+      );
+    }
+  }).catch(() => undefined);
 }
 
 export function isSameHead(left: Uint8Array | null, right: Uint8Array): boolean {

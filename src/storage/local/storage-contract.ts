@@ -11,6 +11,7 @@ import type { ScreeningResponse } from "../../models/screening";
 import type { SignedObject } from "../../security/protocol-v2-signed-object";
 import type {
   DataSharingConsentRecord,
+  SyncBlobRecord,
   SyncPendingBlobWrite,
   SyncPreferencesRecord,
 } from "../../sync/sync-contract";
@@ -501,6 +502,15 @@ export interface LocalAppStorage {
   // Replaces it, null removes it. `isCurrent` and the result as above.
   writePendingRegistryEntry(
     entry: SignedObject | null,
+    isCurrent: () => boolean,
+  ): Promise<boolean>;
+  // The sealed backup of the sync server that could not be used and that this
+  // diary replaced there, as it was stored. Its key is kept beside the device
+  // keys. Null when there is none, or it does not open.
+  readGivenUpBackup(): Promise<SyncBlobRecord | null>;
+  // Replaces it, null removes it. `isCurrent` and the result as above.
+  writeGivenUpBackup(
+    blob: SyncBlobRecord | null,
     isCurrent: () => boolean,
   ): Promise<boolean>;
 }

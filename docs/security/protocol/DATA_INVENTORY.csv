@@ -47,4 +47,4 @@ I-45,invite link,URL fragment,k,invite secret S,plaintext; never sent to a serve
 I-46,app,entitlement token,sub / entitlements / exp,account id and premium features,signed (not encrypted),received,yes (issuer),device,U
 I-47,all servers,network,source address / timing / request sizes,transport metadata,plaintext to the TLS terminator,implicit,yes,TLS terminator,
 I-48,app store,purchase,purchaser identity and payment instrument,purchase,store-held,n/a,no,app store,
-I-49,app,local store,device_registry_entries,signed device list of the sync account: device ids / public keys / sealed names (written only by the switched-off next sync protocol),ciphertext (local-data key),no,no,none,
+I-49,app,local store,device_registry_entries,signed device list of the sync account: device ids / public keys / sealed names; a replaced sealed backup until the first sync action after 14 days (written only by the switched-off next sync protocol),ciphertext (local-data key),no,no,none,

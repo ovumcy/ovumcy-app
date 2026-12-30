@@ -83,7 +83,18 @@ import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
 import type { DeviceCodeResult } from "./sync-state-code-run";
 import type { AskToJoin, JoinedAccount } from "./sync-state-join-run";
-import { loadStateCodeRun, loadStateJoinRun, loadStateRun } from "./sync-state-load";
+import {
+  loadStateCodeRun,
+  loadStateJoinRun,
+  loadStateRemoveRun,
+  loadStateRun,
+} from "./sync-state-load";
+import type {
+  StateDevicesResult,
+  StatePhraseAnswerResult,
+  StateRemovalInput,
+  StateRemovalResult,
+} from "./sync-state-remove-run";
 import type { StateRunInput } from "./sync-state-run";
 import { wireDeviceLabel } from "./sync-wire-device-label";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
@@ -3035,6 +3046,73 @@ function stateRunInput(
     createClient: apiClientFactory,
     isScreenOpen,
   };
+}
+
+const NOT_AVAILABLE = { ok: false, errorCode: "sync_not_available_yet" } as const;
+
+/** Where a run of the device list works, for `StateRunOptions` and the test clients. */
+type DeviceRunSource = {
+  storage: LocalAppStorage;
+  secretStore: SyncSecretStore;
+  preferences: SyncPreferencesRecord;
+  stateRun?: StateRunOptions;
+  apiClientFactory?: SyncAPIClientFactory;
+  managedClientFactory?: ManagedCloudAPIClientFactory;
+};
+
+function deviceRunInput({
+  storage,
+  secretStore,
+  preferences,
+  stateRun,
+  apiClientFactory = createSyncAPIClient,
+  managedClientFactory = createManagedCloudAPIClient,
+}: DeviceRunSource): StateRunInput {
+  return stateRunInput(
+    storage,
+    secretStore,
+    preferences,
+    apiClientFactory,
+    managedClientFactory,
+    stateRun,
+  );
+}
+
+/** The signed list of devices, with who let each one in. Only under protocol v2. */
+export async function readSignedDevices(source: DeviceRunSource): Promise<StateDevicesResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return NOT_AVAILABLE;
+  }
+  const { runStateDevices } = await loadStateRemoveRun();
+  return runStateDevices(deviceRunInput(source));
+}
+
+/**
+ * Takes a device out of the signed list, with a new key for those who stay. Only under
+ * protocol v2; `removeSyncDevice` ends a session and changes no key.
+ */
+export async function removeSignedDevice(
+  source: DeviceRunSource & Omit<StateRemovalInput, keyof StateRunInput>,
+): Promise<StateRemovalResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return NOT_AVAILABLE;
+  }
+  const { deviceID, now, askAboutRemoval, askAboutCopy } = source;
+  const { runStateRemoval } = await loadStateRemoveRun();
+  const questions = { askAboutRemoval, askAboutCopy };
+  return runStateRemoval({ ...deviceRunInput(source), deviceID, now, ...questions });
+}
+
+/** Answers for a phrase that a removed device had set. Only under protocol v2. */
+export async function answerForOpenPhrase(
+  source: DeviceRunSource & { recoveryPhrase: string; setItMyself: boolean },
+): Promise<StatePhraseAnswerResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return NOT_AVAILABLE;
+  }
+  const { recoveryPhrase, setItMyself } = source;
+  const { runStatePhraseAnswer } = await loadStateRemoveRun();
+  return runStatePhraseAnswer({ ...deviceRunInput(source), recoveryPhrase, setItMyself });
 }
 
 /** The code by which another device keeps this one. Only for a build with protocol v2. */

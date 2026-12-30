@@ -33,7 +33,21 @@ export type RegistryTrust = {
    * answer or the stored backup shows what became of it.
    */
   upload: StoredBackupState | null;
+  /**
+   * Hash of the entry that set the phrase in force, once the person has typed that
+   * phrase here and said that they set it themselves. A later phrase needs its own
+   * answer.
+   */
+  ownPhraseEntry: string | null;
+  /** What belongs to the backup that the own diary has replaced: see `GivenUpBackup`. */
+  givenUp: GivenUpBackup | null;
 };
+
+/**
+ * A backup that could not be used is kept in the local database for some days, and
+ * here the key that was held then, which may open it. `until` is in milliseconds.
+ */
+export type GivenUpBackup = { epochKey: StoredEpochKey | null; until: number };
 
 /**
  * `checksum` is the SHA-256 of the whole envelope in lowercase hex, as the server
@@ -100,6 +114,8 @@ export const NO_REGISTRY_TRUST: RegistryTrust = {
   backup: null,
   diaryHead: null,
   upload: null,
+  ownPhraseEntry: null,
+  givenUp: null,
 };
 
 const HEX_32_BYTES = /^[0-9a-f]{64}$/;
@@ -113,6 +129,8 @@ type TrustMembers = {
   backup: unknown;
   diary_head: unknown;
   upload: unknown;
+  own_phrase: unknown;
+  given_up: unknown;
 };
 
 export function encodeRegistryTrust({
@@ -122,6 +140,8 @@ export function encodeRegistryTrust({
   backup,
   diaryHead,
   upload,
+  ownPhraseEntry,
+  givenUp,
 }: RegistryTrust): TrustMembers {
   return {
     trusted: trusted && encodeEntry(trusted),
@@ -138,6 +158,11 @@ export function encodeRegistryTrust({
     backup: backup && encodeBackup(backup),
     diary_head: diaryHead && bytesToHex(diaryHead),
     upload: upload && encodeBackup(upload),
+    own_phrase: ownPhraseEntry,
+    given_up: givenUp && {
+      until: givenUp.until,
+      epoch_key: givenUp.epochKey && encodeKey(givenUp.epochKey),
+    },
   };
 }
 
@@ -169,12 +194,21 @@ export function decodeRegistryTrust(
   const backup = nullable(members.backup, decodeBackup);
   const diaryHead = members.diary_head;
   const upload = nullable(members.upload, decodeBackup);
+  const ownPhraseEntry = members.own_phrase;
+  const givenUp = nullable(members.given_up, ({ until, epoch_key }) => {
+    const key = nullable(epoch_key, decodeKey);
+    return isInteger(until, 0, Number.MAX_SAFE_INTEGER) && key !== undefined
+      ? { until, epochKey: key }
+      : null;
+  });
   return trusted === undefined ||
     epochKey === undefined ||
     pending === undefined ||
     backup === undefined ||
     (diaryHead !== null && !isHex(diaryHead)) ||
-    upload === undefined
+    upload === undefined ||
+    (ownPhraseEntry !== null && !isHex(ownPhraseEntry)) ||
+    givenUp === undefined
     ? null
     : {
         trusted,
@@ -183,6 +217,8 @@ export function decodeRegistryTrust(
         backup,
         diaryHead: diaryHead === null ? null : hexToBytes(diaryHead),
         upload,
+        ownPhraseEntry,
+        givenUp,
       };
 }
 

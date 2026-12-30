@@ -7,3 +7,4 @@ export const loadStateRun = () => import("./sync-state-run");
 export const loadStateJoinRun = () => import("./sync-state-join-run");
 export const loadStatePhrase = () => import("./sync-state-phrase");
 export const loadStateCodeRun = () => import("./sync-state-code-run");
+export const loadStateRemoveRun = () => import("./sync-state-remove-run");

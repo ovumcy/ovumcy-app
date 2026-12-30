@@ -1,10 +1,12 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
+import type { VerifiedRegistry } from "../security/protocol-v2-registry";
+import { findRemovedBy } from "../security/protocol-v2-registry-origins";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
-import { saveVerifiedBackup } from "./device-registry-state";
+import { dropGivenUpBackup, saveVerifiedBackup } from "./device-registry-state";
 import type { SyncAPIClient } from "./sync-api-client";
 import type { UploadOverBackupGuard } from "./sync-client-service";
 import type { SyncPreferencesRecord, SyncSecretsRecord } from "./sync-contract";
@@ -39,6 +41,7 @@ import {
   StateRunError,
   type StateRunFailure,
 } from "./sync-state-refusal";
+import { finishWaitingChange, openRemoval } from "./sync-state-remove";
 import {
   createFirstState,
   saveNextBackup,
@@ -97,6 +100,7 @@ export type Run = StateRunInput & {
   stored: SyncPreferencesRecord;
   connection: Extract<SyncConnection, { ok: true }>;
   context: WriteContext;
+  client: Pick<SyncAPIClient, "listDevices" | "removeDevice">;
   maxBlobBytes: number;
   /** Goes on under the identity that this run itself has just stored. */
   goOnAs: (identity: OwnIdentity) => Promise<void>;
@@ -125,7 +129,7 @@ export function runStateUpload(
       await requireAnswer(uploadOverBackupGuard?.confirmUploadOverExistingBackup("none"));
     }
     await uploadDiary(run, {
-      readSnapshot: async () => encodeSyncSnapshot(await buildSyncSnapshot(storage, now)),
+      readSnapshot: snapshotReader(storage, now),
       confirm: ({ entryHash, checksum }) =>
         requireAnswer(
           uploadOverBackupGuard?.confirmUploadOverExistingBackup(
@@ -153,6 +157,11 @@ export function runStateUpload(
     }
     return { ok: true, preferences };
   });
+}
+
+/** Reads the diary of this device at the moment it is sealed. */
+export function snapshotReader(storage: LocalAppStorage, now: Date): () => Promise<Uint8Array> {
+  return async () => encodeSyncSnapshot(await buildSyncSnapshot(storage, now));
 }
 
 export function runStateRestore(
@@ -232,7 +241,7 @@ export function oneAtATime<R>(run: () => Promise<R>): Promise<R | StateRunFailur
 
 export async function openRun(
   input: StateRunInput,
-  kind: "upload" | "restore" | "join" | "code",
+  kind: "upload" | "restore" | "join" | "code" | "remove" | "devices",
   isUndisturbed: () => boolean,
 ): Promise<Run> {
   const { storage, secretStore, keyStore, preferences, connect, isScreenOpen, signInOver } = input;
@@ -318,7 +327,8 @@ export async function openRun(
       preferences.mode === "managed" ? "sync_not_available_yet" : "sync_server_update_required",
     );
   }
-  return { ...input, stored, connection, context, maxBlobBytes, goOnAs };
+  await dropGivenUpBackup(context.stores, start.wipeEpoch, Date.now());
+  return { ...input, stored, connection, context, client, maxBlobBytes, goOnAs };
 }
 
 /** The same device under the same phrase: a phrase change can keep the sync key. */
@@ -348,6 +358,7 @@ async function uploadDiary(
   const { context, maxBlobBytes } = run;
   let agreed: ShownBackup | undefined;
   let hasTriedToCreate = false;
+  let hasTriedToFinish = false;
   for (;;) {
     const input = { readSnapshot, maxBlobBytes, ...(agreed ? { agreed } : {}) };
     const saved = await withOwnKeys(run, () => saveNextBackup(context, input));
@@ -362,9 +373,102 @@ async function uploadDiary(
       if (await createList(run, await readLocally(readSnapshot()), confirmEarlierPhrase)) {
         return;
       }
+    } else if (saved.status === "change_waiting" && !hasTriedToFinish) {
+      hasTriedToFinish = true;
+      await finishEarlierChange(run, readSnapshot);
     } else {
       throw refusalOf(saved);
     }
+  }
+}
+
+/**
+ * Sends a change of the list that was agreed to earlier and got no answer. Where it
+ * needs a new question it goes on waiting, and the removal asks.
+ */
+async function finishEarlierChange(
+  run: Run,
+  readSnapshot: () => Promise<Uint8Array>,
+): Promise<void> {
+  const { context, maxBlobBytes } = run;
+  const result = await openRemoval(context);
+  if (result.status !== "opened") {
+    throw refusalOf(result);
+  }
+  const { opened } = result;
+  const { waiting } = opened;
+  if (waiting === null) {
+    return;
+  }
+  const input = { agreed: null, readSnapshot, maxBlobBytes };
+  const finished = await finishWaitingChange(context, { ...opened, waiting }, input);
+  if (finished.status === "changed") {
+    await endRemovedSessions(run, finished.state.registry);
+    await showToCloud(run);
+  } else if (finished.status === "failed" || finished.status === "stopped") {
+    throw refusalOf(finished);
+  }
+}
+
+export type EndedSessions =
+  /** None is left that was bound to a removed device. One bound to no device can be. */
+  | "ended"
+  /** The server asks for the password and a code first (`removeSyncDevice`). */
+  | "needs_credentials"
+  /** No answer: offer it again. */
+  | "unknown";
+
+/**
+ * Ends the server's sessions of every device that this one has removed, also in an
+ * earlier attempt. The list alone keeps those devices out of every later backup;
+ * this takes their access to the account. It never fails the run.
+ *
+ * Not of every device that has left the list: this phone can have been one of them
+ * before it joined again, and its session can still be bound to that earlier id.
+ */
+export async function endRemovedSessions(
+  { context, client }: Run,
+  registry: VerifiedRegistry,
+): Promise<EndedSessions> {
+  try {
+    const gone = new Set(findRemovedBy(registry, context.deviceID));
+    if (gone.size === 0) {
+      return "ended";
+    }
+    await requireCurrent(context);
+    const attached = await context.callSync((token) => client.listDevices(token));
+    if (!attached.ok) {
+      return "unknown";
+    }
+    let ended: EndedSessions = "ended";
+    for (const { deviceID } of attached.devices) {
+      if (gone.has(deviceID)) {
+        await requireCurrent(context);
+        const answer = await context.callSync((token) => client.removeDevice(token, { deviceID }));
+        if (!answer.ok && answer.errorCode === "invalid_current_password") {
+          return "needs_credentials";
+        }
+        if (!answer.ok && answer.errorCode !== "device_not_found") {
+          ended = "unknown";
+        }
+      }
+    }
+    return ended;
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * Only a new session shows the cloud the newest entry, which it names from then on.
+ * What was written is stored either way. Without the check this could end the session
+ * of a sign-in that came between.
+ */
+export async function showToCloud({ context, stored, connect }: Run): Promise<void> {
+  if (stored.mode === "managed") {
+    await requireCurrent(context)
+      .then(() => connect(stored.accountId))
+      .catch(() => undefined);
   }
 }
 
@@ -377,7 +481,7 @@ async function createList(
   snapshot: Uint8Array,
   confirmEarlierPhrase: UploadQuestions["confirmEarlierPhrase"],
 ): Promise<boolean> {
-  const { context, connection, stored, maxBlobBytes } = run;
+  const { context, connection, maxBlobBytes } = run;
   const { managedPhraseFingerprintHex: named } = connection;
   const secrets = connection.secrets!;
   const phraseFingerprint = secrets.wrappedKey.phraseFingerprintHex.trim().toLowerCase();
@@ -406,14 +510,7 @@ async function createList(
   switch (created.status) {
     case "created": {
       dropConfirmedPhraseKeys();
-      if (stored.mode === "managed") {
-        // Only a new session shows the cloud the entry, which it names from then on.
-        // The backup is stored either way.
-        // Without the check it could end the session of a sign-in that came between.
-        await requireCurrent(context)
-          .then(() => run.connect(stored.accountId))
-          .catch(() => undefined);
-      }
+      await showToCloud(run);
       const { backup } = created.state;
       return backup.status === "newest" && backup.isDiary;
     }

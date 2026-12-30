@@ -12,10 +12,17 @@ import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import type { RegistryTrust, StoredBackupState } from "../security/registry-trust-record";
 import { exceedsBlobUploadLimit } from "./bounded-response-body";
-import { isSameHead, savePendingEntry, saveUpload } from "./device-registry-state";
+import {
+  isSameHead,
+  saveGivenUpBackup,
+  savePendingEntry,
+  saveUpload,
+} from "./device-registry-state";
+import type { SyncStoredBackup } from "./sync-api-client";
 import {
   type PresentState,
   readLocally,
+  readServerBlob,
   type ReadyState,
   requestSync,
   requireSaved,
@@ -43,6 +50,15 @@ import {
 /** The backup the server holds, opened. */
 export type OpenedBackup = { state: StoredBackupState; snapshot: Uint8Array };
 
+/**
+ * The person agreed to put the diary of this device in the place of a backup that
+ * cannot be used, or that the server has lost (`replaced` is null then).
+ */
+export type OwnDiary = {
+  replaced: SyncStoredBackup | null;
+  place: ReturnType<typeof placeAfter>;
+};
+
 export type StateChange = {
   device: StoredDeviceKeys;
   /** What this device keeps of the list, once that one is stored as `before`. */
@@ -53,10 +69,10 @@ export type StateChange = {
   before: VerifiedRegistry;
   built: BuiltEntry;
   /** Null when the server holds none. */
-  backup: OpenedBackup | null;
+  backup: OpenedBackup | OwnDiary | null;
   /** While they are at hand: the package for the phrase is then opened as a check. */
   recovery: ProtocolV2Keys | null;
-  /** The local diary, only for a server without a backup. */
+  /** The local diary, for a server without a backup and for `OwnDiary` alone. */
   readSnapshot: () => Promise<Uint8Array>;
   maxBlobBytes: number;
 };
@@ -66,6 +82,8 @@ export type StateChangeResult =
   | { status: "changed"; state: ReadyState }
   /** It does not, as far as the server shows: read the state again. */
   | (Extract<UnsureWrite, { status: "unconfirmed" }> & { state: PresentState })
+  /** Another backup is there than the one the person gave up. Nothing was sent. */
+  | { status: "backup_changed" }
   | { status: "seal_failed" }
   | { status: "backup_too_large" }
   /** The scope takes no further backup: only a start-over goes on. */
@@ -101,17 +119,18 @@ export async function sendStateChange(
     return { status: "seal_failed" };
   }
 
-  const replaced = backup && {
-    generation: backup.state.counter,
-    checksumSHA256: backup.state.checksum,
-  };
+  const opened = backup !== null && "snapshot" in backup ? backup : null;
+  const ownDiary = backup !== null && "place" in backup ? backup : null;
+  const replaced = opened
+    ? { generation: opened.state.counter, checksumSHA256: opened.state.checksum }
+    : (ownDiary?.replaced ?? null);
   let upload: ReturnType<typeof sealUpload> = null;
   if (startsEpoch) {
-    const snapshot = backup?.snapshot ?? (await readLocally(change.readSnapshot()));
+    const snapshot = opened?.snapshot ?? (await readLocally(change.readSnapshot()));
     if (exceedsBlobUploadLimit(backupEnvelopeLength(snapshot.length), maxBlobBytes)) {
       return { status: "backup_too_large" };
     }
-    const place = placeAfter(backup?.state ?? trust.backup);
+    const place = ownDiary ? ownDiary.place : placeAfter(opened?.state ?? trust.backup);
     if (place === null) {
       return { status: "no_further_backup" };
     }
@@ -123,6 +142,15 @@ export async function sendStateChange(
 
   const { stores, wipeEpoch } = context;
   const writer = { device, wipeEpoch };
+  if (ownDiary?.replaced) {
+    // The last copy of what may be in it: nothing is sent before it is kept here.
+    const blob = await readServerBlob(context);
+    const { generation, checksumSHA256 } = ownDiary.replaced;
+    if (blob?.generation !== generation || blob.checksumSHA256 !== checksumSHA256) {
+      return { status: "backup_changed" };
+    }
+    requireSaved(await readLocally(saveGivenUpBackup(stores, writer, blob, Date.now())));
+  }
   const expected = {
     expectedEntry: before.newest.hash,
     expectedGeneration: replaced?.generation ?? 0,
@@ -132,7 +160,7 @@ export async function sendStateChange(
   requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected, order)));
   // Under the new key it is still the backup of whoever made it. The diary here
   // counts as based on it only when it was based on the one before.
-  if (upload && (backup === null || isSameHead(trust.diaryHead, backup.state.head))) {
+  if (upload && (opened === null || isSameHead(trust.diaryHead, opened.state.head))) {
     requireSaved(await saveUpload(stores, writer, upload.state));
   }
 

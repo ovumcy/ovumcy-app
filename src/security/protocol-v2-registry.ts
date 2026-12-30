@@ -33,7 +33,7 @@ import type { StoredEpochKey } from "./registry-trust-record";
 export const MAX_REGISTRY_ENTRIES = 512;
 
 /** From this `seq` on a device may only remove devices, so there is always room for that. */
-const FIRST_OF_LAST_PLACES = MAX_REGISTRY_ENTRIES - 64;
+export const FIRST_OF_LAST_PLACES = MAX_REGISTRY_ENTRIES - 64;
 
 /** `prev` of the first entry. */
 export const NO_ENTRY_HASH = "00".repeat(32);
