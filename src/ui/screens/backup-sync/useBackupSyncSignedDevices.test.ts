@@ -143,6 +143,40 @@ it("does not tell the next account that its phrase was checked", async () => {
   expect(result.current.phraseSettled).toBe(false);
 });
 
+it.each(["a removal", "a list"])("shows the next account nothing of %s on its way", async (what) => {
+  const removal = held<StateRemovalResult>();
+  const reading = held<StateDevicesResult>();
+  devices.remove.mockReturnValue(removal.promise);
+  const { result, rerender } = await openList();
+  devices.read.mockReturnValue(reading.promise);
+  await act(async () => {
+    if (what === "a list") {
+      void result.current.open();
+    } else {
+      void result.current.remove(TABLET.deviceID, { isAgreed: true });
+    }
+  });
+  mockOffers.mockReturnValue(false);
+  await rerender(undefined);
+  mockOffers.mockReturnValue(true);
+  await rerender(undefined);
+  await (what === "a list" ? reading.finish(LIST) : removal.finish(REMOVED));
+  expect(result.current).toMatchObject({ view: null, stage: null, outcome: null });
+});
+
+it("keeps what an open result says was removed when another one follows", async () => {
+  const other = { deviceID: "id-other", name: "Other" };
+  const { result } = await openList();
+  await act(() => result.current.remove(TABLET.deviceID));
+  devices.remove.mockResolvedValue({ ...REMOVED, status: "already_gone", removed: [other] });
+  await act(() => result.current.remove(other.deviceID));
+  expect(result.current.outcome).toMatchObject({
+    deviceID: other.deviceID,
+    status: "already_gone",
+    removed: [{ deviceID: TABLET.deviceID }, other],
+  });
+});
+
 it("answers nothing where nothing is asked", async () => {
   const { result } = await openList();
   await act(() => result.current.handleContinueRemoval());

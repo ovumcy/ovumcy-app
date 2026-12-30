@@ -162,6 +162,12 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     setPhraseForm(EMPTY_PHRASE_FORM);
     setPhraseSettled(false);
   }
+  useEffect(() => {
+    if (!isOffered) {
+      // What is still on its way must not reach the next account.
+      openingRef.current = null;
+    }
+  }, [isOffered]);
 
   function describeRefusal({ errorCode, retryAfterSeconds, deviceName }: Refusal): string {
     return resolveBackupSyncErrorPresentation(
@@ -220,11 +226,11 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
    * was agreed to, and goes out as it is.
    */
   async function remove(deviceID: string, { isAgreed = false } = {}) {
-    if (!state || removalRef.current !== null || isBusyRef.current) {
+    const opening = openingRef.current;
+    if (!state || opening === null || removalRef.current !== null || isBusyRef.current) {
       return;
     }
     const removal = { isWorking: isAgreed };
-    const opening = openingRef.current;
     const isWanted = () => removalRef.current === removal && isFocusedRef.current;
     removalRef.current = removal;
     setMessage("");
@@ -270,6 +276,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       removalRef.current = null;
       setStage(null);
       setChoice(NO_REMOVAL_CHOICE);
+      if (openingRef.current !== opening) {
+        close();
+        return;
+      }
     } else if (!result.ok || openingRef.current !== opening) {
       return;
     }
@@ -281,9 +291,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     } else {
       setMessage(describeDeclinedCopy(declined));
     }
-    if (opening !== null && openingRef.current === opening) {
-      await read(devices, opening);
-    }
+    await read(devices, opening);
   }
 
   function describeDeclinedCopy(declined: CopyQuestion | null): string {
@@ -298,26 +306,28 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   function showOutcome(result: Extract<StateRemovalResult, { ok: true }>, chosenID: string) {
     // One that stays must not be what "ask the server again" runs a removal for.
     const deviceID = result.status === "kept" ? result.removed[0]!.deviceID : chosenID;
-    // Asking the server again for its sessions must not forget what was removed before.
-    const before = outcome?.deviceID === deviceID ? outcome : null;
-    const known = before?.removed ?? [];
-    const removed = [
-      ...known,
-      ...result.removed.filter((one) => !known.some((other) => other.deviceID === one.deviceID)),
-    ];
-    const usedOwnDiary = result.usedOwnDiary || before?.usedOwnDiary === true;
-    setOutcome({
-      ...result,
-      deviceID,
-      removed,
-      status: before?.status ?? result.status,
-      usedOwnDiary,
+    // Another result, or the server's new answer about its sessions, must not forget what
+    // a card that is still open says was removed.
+    setOutcome((before) => {
+      const known = before?.removed ?? [];
+      return {
+        ...result,
+        deviceID,
+        removed: [
+          ...known,
+          ...result.removed.filter(
+            (one) => !known.some((other) => other.deviceID === one.deviceID),
+          ),
+        ],
+        status: before?.deviceID === deviceID ? before.status : result.status,
+        usedOwnDiary: result.usedOwnDiary || before?.usedOwnDiary === true,
+      };
     });
     setStepUpPrompt(
       result.sessions === "needs_credentials" ? { codeRequired: true, errorCode: null } : null,
     );
-    join.settleStillListed([deviceID, ...removed.map((one) => one.deviceID)]);
-    if (usedOwnDiary) {
+    join.settleStillListed([deviceID, ...result.removed.map((one) => one.deviceID)]);
+    if (result.usedOwnDiary) {
       join.settleOtherBackup();
     }
   }

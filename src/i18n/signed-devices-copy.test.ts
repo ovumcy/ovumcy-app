@@ -65,6 +65,7 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       const places = code.endsWith("ed_named") || code.endsWith("_numbered") ? ["%s"] : [];
       expect(errors[code].match(/%[sd]/g) ?? []).toEqual(places);
     }
+    expect(copy.signInOnly).toContain(copy.openLabel);
     expect(copy.question.partners).toContain(getPartnerCopy(language).title);
   });
 
