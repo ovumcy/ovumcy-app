@@ -69,6 +69,9 @@ export function signPackageReplacement(
   signingSeed: Uint8Array,
   replacement: PackageReplacement,
 ): Uint8Array {
+  if (!hasFixedLengths(replacement)) {
+    throw new Error("invalid_package_replacement");
+  }
   return ed25519.sign(replacementMessage(replacement), signingSeed);
 }
 
@@ -77,7 +80,10 @@ export function verifyPackageReplacementSignature(
   replacement: PackageReplacement,
   signature: Uint8Array,
 ): boolean {
-  return verifyEd25519Strict(publicKey, replacementMessage(replacement), signature);
+  return (
+    hasFixedLengths(replacement) &&
+    verifyEd25519Strict(publicKey, replacementMessage(replacement), signature)
+  );
 }
 
 /** Never throws: a wrong length or a malformed point reads as invalid. */
@@ -105,13 +111,16 @@ function deliveryMessage(body: Uint8Array): Uint8Array {
   return concatBytes(DELIVERY_SIGNATURE_PREFIX, sha256(body));
 }
 
+/**
+ * The message carries no lengths, so parts of other lengths could make two
+ * different replacements read the same.
+ */
+function hasFixedLengths({ scopeId, entryHash }: PackageReplacement): boolean {
+  return scopeId.length === SCOPE_ID_BYTES && entryHash.length === HASH_BYTES;
+}
+
 function replacementMessage(replacement: PackageReplacement): Uint8Array {
   const { scopeId, entryHash, storedBody, newBody } = replacement;
-  // The message carries no lengths, so a part of another length could make two
-  // different replacements read the same.
-  if (scopeId.length !== SCOPE_ID_BYTES || entryHash.length !== HASH_BYTES) {
-    throw new Error("invalid_package_replacement");
-  }
   return concatBytes(
     REPLACEMENT_SIGNATURE_PREFIX,
     scopeId,
