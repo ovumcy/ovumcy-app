@@ -26,7 +26,7 @@ Every table keeps its real values in an `encrypted_payload` column, sealed with 
 | `managed_billing_cache` | bounded offline-grace copy of the managed billing snapshot | no | none |
 | `pregnancy_records`, `kick_sessions`, `contraction_sessions`, `postpartum_records`, `screening_responses` | pregnancy, postpartum and mood-screening data, including the postpartum feeding status change list (screening answers are the most sensitive class) | yes | `status` enum (records) or `day` (sessions, check-ins) only |
 | `reminder_marks` | the last planned period and fertile-window reminder: the cycle start it belongs to and its time, so that it comes once; never in a backup, an export or a sync snapshot | yes | the reminder kind |
-| `device_registry_entries` | the signed device list of the sync account for the next sync protocol: device ids, public keys and encrypted device names; its flows are in the code and switched off, so nothing writes it today; never in a backup, an export or a sync snapshot | no | the entry's place in the list |
+| `device_registry_entries` | the signed device list of the sync account for the next sync protocol: device ids, public keys and encrypted device names; also a sealed sync backup that could not be used and that this device's diary replaced, until the first sync action after 14 days; its flows are in the code and switched off, so nothing writes it today; never in a backup, an export or a sync snapshot | no | the entry's place in the list; fixed numbers for the entry being sent and the replaced backup |
 
 On web builds the app uses an in-memory store that is not persisted. A legacy AsyncStorage backend (`src/storage/local/async-storage-app-storage.ts`) is used only as the migration source for installs that predate SQLite and is cleared on a local-data wipe; new data is not written to it in production code.
 
@@ -38,7 +38,7 @@ All entries use `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 - Sync secrets (`ovumcy.sync-secrets`): device identity and label, sync master key, wrapped-key metadata, self-hosted and managed session tokens, managed refresh token and expiries.
 - Partner-share keys (`ovumcy.partner-share-secrets-v2`): per-grant keys, pending invite keys, anti-replay and generation counters. The retired `ovumcy.partner-share-secrets` entry is deleted on first access.
 - Signed entitlement token store (`ovumcy.entitlement-token`).
-- This device's signing and sealing keys for the next sync protocol (`ovumcy.device-keys-v2`), with the encryption keys of the current and a pending key period and the hash of the newest device-list entry the device trusts: the flows that create them are in the code and switched off, so none of these exists today; the wipe paths delete the entry regardless.
+- This device's signing and sealing keys for the next sync protocol (`ovumcy.device-keys-v2`), with the encryption keys of the current and a pending key period, the key of a replaced backup while that one is kept, and the hash of the newest device-list entry the device trusts: the flows that create them are in the code and switched off, so none of these exists today; the wipe paths delete the entry regardless.
 - Sync certificate pins (`ovumcy.sync-cert-pins`): a store with a SecureStore backend, but no flow writes a pin today; the wipe paths delete the entry regardless.
 
 None of these is health data; they are the keys and credentials that protect it.

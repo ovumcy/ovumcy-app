@@ -49,6 +49,7 @@ import {
   withProbeBeforeUpload,
   withSyncPendingBlobWrites,
   withoutSyncPendingBlobWrite,
+  type SyncBlobRecord,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import {
@@ -110,6 +111,8 @@ const DATABASE_NAME = "ovumcy-local.db";
 // Beside the chain, whose rows count from 0: the signed entry of this device
 // that the server has not confirmed yet.
 const PENDING_REGISTRY_ROW_ID = -1;
+// And the sealed backup that the diary here has replaced at the server.
+const GIVEN_UP_BACKUP_ROW_ID = -2;
 const SECURE_DELETE_PRAGMA = "PRAGMA secure_delete = ON;";
 
 type BootstrapStateRow = {
@@ -1263,7 +1266,9 @@ export function createSQLiteAppStorage(
     for (const row of rows) {
       const seq = entries.length;
       const entry =
-        row.id === seq ? openDeviceRegistryRow(localDataKey, seq, row.encrypted_payload) : null;
+        row.id === seq
+          ? openDeviceRegistryRow<SignedObject>(localDataKey, seq, row.encrypted_payload)
+          : null;
       if (entry === null) {
         break;
       }
@@ -1272,13 +1277,13 @@ export function createSQLiteAppStorage(
     return entries;
   }
 
-  function openDeviceRegistryRow(
+  function openDeviceRegistryRow<T>(
     localDataKey: string,
     id: number,
     payload: string,
-  ): SignedObject | null {
+  ): T | null {
     return tryDecrypt(() =>
-      decryptLocalDataRecord<SignedObject>(
+      decryptLocalDataRecord<T>(
         localDataKey,
         payload,
         buildLocalDataAad("device_registry_entries", String(id)),
@@ -1290,33 +1295,36 @@ export function createSQLiteAppStorage(
     database: LocalAppDatabase,
     localDataKey: string,
     id: number,
-    { body, sig, cosig }: SignedObject,
+    value: SignedObject | SyncBlobRecord,
   ): Promise<void> {
     await database.runAsync(
       "INSERT INTO device_registry_entries (id, encrypted_payload) VALUES (?, ?);",
       id,
       encryptLocalDataRecord(
         localDataKey,
-        { body, sig, cosig },
+        value,
         buildLocalDataAad("device_registry_entries", String(id)),
       ),
     );
   }
 
-  async function readPendingRegistryEntryInternal(): Promise<SignedObject | null> {
+  /** One of the rows beside the chain. */
+  async function readRegistryRowInternal<T>(label: string, id: number): Promise<T | null> {
     const database = await getHydratedDatabase();
     const localDataKey = await getLocalDataKey(database);
-    const row = await withStorageOperationLabel("sqlite/readPendingRegistryEntry/select", () =>
+    const row = await withStorageOperationLabel(`sqlite/${label}/select`, () =>
       database.getFirstAsync<{ encrypted_payload: string }>(
         "SELECT encrypted_payload FROM device_registry_entries WHERE id = ?;",
-        PENDING_REGISTRY_ROW_ID,
+        id,
       ),
     );
-    return row && openDeviceRegistryRow(localDataKey, PENDING_REGISTRY_ROW_ID, row.encrypted_payload);
+    return row && openDeviceRegistryRow<T>(localDataKey, id, row.encrypted_payload);
   }
 
-  async function writePendingRegistryEntryInternal(
-    entry: SignedObject | null,
+  async function writeRegistryRowInternal(
+    label: string,
+    id: number,
+    value: SignedObject | SyncBlobRecord | null,
     isCurrent: () => boolean,
   ): Promise<boolean> {
     const database = await getHydratedDatabase();
@@ -1324,16 +1332,13 @@ export function createSQLiteAppStorage(
     if (!isCurrent()) {
       return false;
     }
-    await withStorageOperationLabel("sqlite/writePendingRegistryEntry", () =>
+    await withStorageOperationLabel(`sqlite/${label}`, () =>
       runLocalDataTransaction(
         database,
         async () => {
-          await database.runAsync(
-            "DELETE FROM device_registry_entries WHERE id = ?;",
-            PENDING_REGISTRY_ROW_ID,
-          );
-          if (entry) {
-            await insertDeviceRegistryRow(database, localDataKey, PENDING_REGISTRY_ROW_ID, entry);
+          await database.runAsync("DELETE FROM device_registry_entries WHERE id = ?;", id);
+          if (value) {
+            await insertDeviceRegistryRow(database, localDataKey, id, value);
           }
         },
         () => markDanglingTransaction(database),
@@ -1357,7 +1362,8 @@ export function createSQLiteAppStorage(
         database,
         async () => {
           await database.runAsync("DELETE FROM device_registry_entries WHERE id >= 0;");
-          for (const [seq, entry] of entries.entries()) {
+          for (const [seq, { body, sig, cosig }] of entries.entries()) {
+            const entry = { body, sig, cosig } as SignedObject;
             await insertDeviceRegistryRow(database, localDataKey, seq, entry);
           }
         },
@@ -1588,11 +1594,29 @@ export function createSQLiteAppStorage(
       );
     },
     readPendingRegistryEntry() {
-      return enqueueStorageOperation(() => readPendingRegistryEntryInternal());
+      return enqueueStorageOperation(() =>
+        readRegistryRowInternal<SignedObject>("readPendingRegistryEntry", PENDING_REGISTRY_ROW_ID),
+      );
     },
     writePendingRegistryEntry(entry, isCurrent) {
+      const sent = entry && { body: entry.body, sig: entry.sig, cosig: entry.cosig };
       return enqueueStorageOperation(() =>
-        writePendingRegistryEntryInternal(entry, isCurrent),
+        writeRegistryRowInternal(
+          "writePendingRegistryEntry",
+          PENDING_REGISTRY_ROW_ID,
+          sent as SignedObject | null,
+          isCurrent,
+        ),
+      );
+    },
+    readGivenUpBackup() {
+      return enqueueStorageOperation(() =>
+        readRegistryRowInternal<SyncBlobRecord>("readGivenUpBackup", GIVEN_UP_BACKUP_ROW_ID),
+      );
+    },
+    writeGivenUpBackup(blob, isCurrent) {
+      return enqueueStorageOperation(() =>
+        writeRegistryRowInternal("writeGivenUpBackup", GIVEN_UP_BACKUP_ROW_ID, blob, isCurrent),
       );
     },
   };

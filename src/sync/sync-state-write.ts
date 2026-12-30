@@ -437,7 +437,7 @@ function isReplaceable(backup: ReadyState["backup"]): boolean {
 }
 
 /** After the newest verified backup, also when the server has lost it. */
-export function placeAfter(newest: StoredBackupState | null) {
+export function placeAfter(newest: Pick<StoredBackupState, "counter" | "head"> | null) {
   const counter = nextBackupCounter(newest?.counter ?? null);
   return counter === null ? null : { counter, prevHead: newest?.head ?? NO_HEAD };
 }

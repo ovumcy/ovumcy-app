@@ -13,6 +13,14 @@ const TABLE = "device_registry_entries";
 const day = { ...createEmptyDayLogRecord("2026-12-20"), mood: 3 };
 const entry = (name: string) => ({ body: `body-${name}`, sig: "ab".repeat(64) });
 const chain = [entry("0"), { ...entry("1"), cosig: "cd".repeat(64) }, entry("2")];
+const replacedBackup = {
+  schemaVersion: 6,
+  generation: 4,
+  checksumSHA256: "ab".repeat(32),
+  ciphertextBase64: "c2VhbGVkIGJhY2t1cA==",
+  ciphertextSize: 13,
+  updatedAt: "2026-12-20T00:00:00Z",
+};
 const always = () => true;
 
 async function restoreDiary(storage: LocalAppStorage): Promise<void> {
@@ -86,9 +94,37 @@ describe.each([
     await expect(storage.readPendingRegistryEntry()).resolves.toBeNull();
     await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
   });
+
+  it("are apart from a replaced backup, which stays with them", async () => {
+    const storage = open();
+    await expect(storage.readGivenUpBackup()).resolves.toBeNull();
+    await expect(storage.writeGivenUpBackup(replacedBackup, () => false)).resolves.toBe(false);
+    await expect(storage.readGivenUpBackup()).resolves.toBeNull();
+    await expect(storage.writeGivenUpBackup(replacedBackup, always)).resolves.toBe(true);
+    await storage.writePendingRegistryEntry(entry("sent"), always);
+    await storage.writeDeviceRegistryEntries(chain, always);
+    await storage.writePendingRegistryEntry(null, always);
+    await restoreDiary(storage);
+    await expect(storage.readGivenUpBackup()).resolves.toEqual(replacedBackup);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+
+    await storage.clearAllLocalData();
+    await expect(storage.readGivenUpBackup()).resolves.toBeNull();
+  });
 });
 
 describe("the registry table", () => {
+  it("holds a replaced backup encrypted once more, and takes no entry for it", async () => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writeGivenUpBackup(replacedBackup, always);
+    expect(disk.rows(TABLE).map(({ id }) => id)).toEqual([-2]);
+    expect(JSON.stringify(disk.rows(TABLE))).not.toContain(replacedBackup.ciphertextBase64);
+
+    disk.exec("UPDATE device_registry_entries SET id = -1 WHERE id = -2");
+    await expect(disk.storage.readPendingRegistryEntry()).resolves.toBeNull();
+    await expect(disk.storage.readGivenUpBackup()).resolves.toBeNull();
+  });
+
   it("holds one encrypted row for each entry", async () => {
     const disk = createNodeSqliteStorage();
     await disk.storage.writeDeviceRegistryEntries(chain, always);

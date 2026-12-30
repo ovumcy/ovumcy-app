@@ -1,0 +1,718 @@
+import { utf8ToBytes } from "@noble/hashes/utils.js";
+import { fromByteArray, toByteArray } from "base64-js";
+
+import { createEmptyDayLogRecord } from "../models/day-log";
+import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
+import { parseBackupEnvelope } from "../security/protocol-v2-backup-envelope";
+import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
+import {
+  type BuiltEntry,
+  changePhrase,
+  removeDevices,
+  renameDevice,
+} from "../security/protocol-v2-registry-builder";
+import type { StoredEpochKey } from "../security/registry-trust-record";
+import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { createSyncSecretStore } from "../security/sync-secret-store";
+import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { built, PHRASE_FINGERPRINT } from "../test/registry-fixture";
+import { createInMemorySecureStoreBackend } from "../test/secure-store-inventory";
+import {
+  createPhone,
+  createSyncStateServer,
+  joinWithPhrase,
+  LOST,
+  lostAnswer,
+  lostRequest,
+  type Phone,
+  registryOf,
+  sealedBlob,
+  sealWrongKey,
+  writeEntry,
+} from "../test/sync-state-server";
+import { loadDeviceRegistry } from "./device-registry-state";
+import type { SyncStateWrite } from "./sync-api-client";
+import { createDefaultSyncPreferencesRecord } from "./sync-contract";
+import { decodeSyncSnapshot } from "./sync-snapshot-service";
+import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
+import type { RemovalAnswer, RemovalQuestion } from "./sync-state-removal-question";
+import {
+  type CopyQuestion,
+  runStateDevices,
+  runStatePhraseAnswer,
+  runStateRemoval,
+} from "./sync-state-remove-run";
+import { runStateUpload, type StateRunInput } from "./sync-state-run";
+import { createFirstState, saveNextBackup } from "./sync-state-write";
+
+const NOW = new Date("2026-03-20T08:10:00.000Z");
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_BLOB_BYTES = 1 << 20;
+const own = createSyncSecretsRecord("Phone", NOW);
+const other = createSyncSecretsRecord("Tablet", NOW);
+const FIRST_PHRASE = deriveRecoveryKeys(own.recoveryPhrase);
+const OTHER_PHRASE = deriveRecoveryKeys(other.recoveryPhrase);
+
+const keysOf = async ({ context: { stores, deviceID, wipeEpoch } }: Phone) =>
+  (await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch)) as unknown as StoredDeviceKeys;
+const read = async ({ context }: Phone) => (await readPresentState(context)) as ReadyState;
+const textOf = async (phone: Phone) =>
+  new TextDecoder().decode(openServerBackup(await read(phone))!);
+
+afterEach(() => jest.restoreAllMocks());
+
+/** The phone began the account with the first phrase, and the tablet joined with it. */
+async function setUp() {
+  const server = createSyncStateServer();
+  const { deviceID } = own.record.device;
+  const phone = createPhone(server, "phone", { deviceID });
+  const { storage, keyStore } = phone.context.stores;
+  await createFirstState(phone.context, {
+    label: "Phone",
+    recovery: FIRST_PHRASE,
+    phraseFingerprint: PHRASE_FINGERPRINT,
+    snapshot: utf8ToBytes("first"),
+    maxBlobBytes: MAX_BLOB_BYTES,
+  });
+  const tablet = createPhone(server, "tablet");
+  const { epochKey } = await joinWithPhrase(tablet, server, FIRST_PHRASE);
+
+  const preferences = {
+    ...createDefaultSyncPreferencesRecord(),
+    mode: "self_hosted" as const,
+    endpointInput: "https://sync.example.test",
+    normalizedEndpoint: "https://sync.example.test",
+  };
+  const diary = storage as LocalAppStorage;
+  await diary.writeSyncPreferencesRecord(preferences);
+  await diary.writeDayLogRecord({ ...createEmptyDayLogRecord("2026-03-01"), isPeriod: true });
+  const secretStore = createSyncSecretStore(createInMemorySecureStoreBackend());
+  await secretStore.writeSyncSecrets(own.record);
+
+  const attached = new Set([deviceID, tablet.context.deviceID]);
+  const client = {
+    ...server.api,
+    getCapabilities: async () => ({
+      ok: true,
+      capabilities: { protocolVersions: [1, 2], maxBlobBytes: MAX_BLOB_BYTES },
+    }),
+    listDevices: jest.fn(async () => ({
+      ok: true,
+      devices: [...attached].map((id) => ({ deviceID: id })),
+    })),
+    removeDevice: jest.fn(async (_: string, input: { deviceID: string }): Promise<unknown> => {
+      attached.delete(input.deviceID);
+      return { ok: true };
+    }),
+  };
+  const screen = { isOpen: true };
+  const input: StateRunInput = {
+    storage: storage as StateRunInput["storage"],
+    secretStore,
+    keyStore: keyStore as StateRunInput["keyStore"],
+    preferences,
+    connect: async () => ({
+      ok: true,
+      baseURL: "https://sync.example.test",
+      sessionToken: "session",
+      secrets: await secretStore.readSyncSecrets(),
+    }),
+    createClient: () => client as never,
+    isScreenOpen: () => screen.isOpen,
+  };
+  const askAboutRemoval = jest.fn(
+    async (question: RemovalQuestion): Promise<RemovalAnswer | null> => ({
+      stays: Object.fromEntries(question.letIn.map(({ deviceID: id }) => [id, false])),
+      phrase: question.phrase && "change_later",
+    }),
+  );
+  const askAboutCopy = jest.fn(async (_: CopyQuestion) => false);
+  const remove = (id = tablet.context.deviceID) =>
+    runStateRemoval({ ...input, deviceID: id, now: NOW, askAboutRemoval, askAboutCopy });
+  return {
+    server,
+    phone,
+    tablet,
+    epochKey,
+    client,
+    attached,
+    screen,
+    input,
+    remove,
+    askAboutRemoval,
+    askAboutCopy,
+  };
+}
+
+type Setup = Awaited<ReturnType<typeof setUp>>;
+
+const writes = ({ server }: Setup) => server.sent("writeState") as SyncStateWrite[];
+const isListed = ({ server }: Setup, { context }: Phone) =>
+  registryOf(server.state.entries)!.newest.body.devices.some(
+    ({ device_id: id }) => id === context.deviceID,
+  );
+const epochOf = ({ server }: Setup) => registryOf(server.state.entries)!.newest.body.epoch;
+
+async function saveAs({ context }: Phone, text: string): Promise<void> {
+  const input = { readSnapshot: async () => utf8ToBytes(text), maxBlobBytes: MAX_BLOB_BYTES };
+  const asked = await saveNextBackup(context, input);
+  if (asked.status === "ask_first") {
+    expect(await saveNextBackup(context, { ...input, agreed: asked.shown })).toMatchObject({
+      status: "saved",
+    });
+  } else {
+    expect(asked).toMatchObject({ status: "saved" });
+  }
+}
+
+/** The tablet sets another phrase, with the backup `text` under the new key. */
+async function setPhraseOnTablet({ server, tablet, epochKey }: Setup): Promise<BuiltEntry> {
+  const signer = await keysOf(tablet);
+  const registry = registryOf(server.state.entries)!;
+  const entry = built(changePhrase({ registry, signer, epochKey, newPhrase: OTHER_PHRASE }));
+  const { generation, ciphertextBase64 } = server.state.blob!;
+  const { envelope } = parseBackupEnvelope(toByteArray(ciphertextBase64)) as {
+    envelope: { head: Uint8Array };
+  };
+  const blob = sealedBlob({
+    registry: entry.registry,
+    author: signer,
+    epochKey: entry.epochKey as StoredEpochKey,
+    counter: generation + 1,
+    snapshot: utf8ToBytes("from the tablet"),
+    prevHead: envelope.head,
+  });
+  await writeEntry(server, entry, signer, blob);
+  return entry;
+}
+
+/** Then a laptop joins with the phrase that the tablet set. */
+async function letLaptopIn(setup: Setup): Promise<Phone> {
+  await setPhraseOnTablet(setup);
+  const laptop = createPhone(setup.server, "laptop");
+  await joinWithPhrase(laptop, setup.server, OTHER_PHRASE);
+  setup.attached.add(laptop.context.deviceID);
+  return laptop;
+}
+
+const damage = ({ server }: Setup) => {
+  const { blob } = server.state;
+  const bytes = toByteArray(blob!.ciphertextBase64);
+  bytes[bytes.length - 1]! ^= 1;
+  server.state = {
+    ...server.state,
+    blob: { ...blob!, ciphertextBase64: fromByteArray(bytes) },
+  };
+};
+
+const hasOwnDay = async (phone: Phone) =>
+  decodeSyncSnapshot(openServerBackup(await read(phone))!).dayLogs.some(
+    ({ date }) => date === "2026-03-01",
+  );
+
+describe("removing a device", () => {
+  it("starts a new key, encrypts the server's backup again and ends its session", async () => {
+    const setup = await setUp();
+    const { phone, tablet, server, remove, client, askAboutRemoval, askAboutCopy } = setup;
+    await saveAs(tablet, "newer than the diary here");
+    const before = writes(setup).length;
+    expect(await remove()).toEqual({
+      ok: true,
+      status: "removed",
+      removed: [{ deviceID: tablet.context.deviceID, name: expect.any(String) }],
+      sessions: "ended",
+      hasOpenPhrase: false,
+      usedOwnDiary: false,
+      hasOtherBackup: true,
+    });
+    expect(isListed(setup, tablet)).toBe(false);
+    expect(epochOf(setup)).toBe(2);
+    expect(writes(setup)).toHaveLength(before + 1);
+    expect(server.state.deliveries).toHaveLength(1);
+    expect(await textOf(phone)).toBe("newer than the diary here");
+    expect(client.removeDevice.mock.calls).toEqual([
+      ["session", { deviceID: tablet.context.deviceID }],
+    ]);
+    expect(askAboutRemoval).toHaveBeenCalledTimes(1);
+    expect(askAboutCopy).not.toHaveBeenCalled();
+    expect(await readPresentState(tablet.context)).toMatchObject({ isListed: false });
+  });
+
+  it("keeps the diary here as the one the backup is based on, where it was", async () => {
+    const setup = await setUp();
+    expect(await setup.remove()).toMatchObject({ ok: true, hasOtherBackup: false });
+    expect((await read(setup.phone)).backup).toMatchObject({ status: "newest", isDiary: true });
+  });
+
+  it("sends nothing without an answer, or without anybody to ask", async () => {
+    const setup = await setUp();
+    const before = writes(setup).length;
+    setup.askAboutRemoval.mockResolvedValueOnce(null);
+    const declined = { ok: false, errorCode: "removal_declined" };
+    expect(await setup.remove()).toEqual(declined);
+    const { input, tablet } = setup;
+    const nobody = { deviceID: tablet.context.deviceID, now: NOW };
+    expect(
+      await runStateRemoval({
+        ...input,
+        ...nobody,
+        askAboutRemoval: undefined,
+        askAboutCopy: undefined,
+      }),
+    ).toEqual(declined);
+    expect(writes(setup)).toHaveLength(before);
+    expect(setup.client.removeDevice).not.toHaveBeenCalled();
+    expect(await loadDeviceRegistry(input)).toMatchObject({
+      anchor: { trust: { pending: null } },
+    });
+  });
+
+  it("does not remove this device", async () => {
+    const setup = await setUp();
+    expect(await setup.remove(setup.phone.context.deviceID)).toEqual({
+      ok: false,
+      errorCode: "removes_this_device",
+    });
+    expect(setup.askAboutRemoval).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing about a device that has gone already", async () => {
+    const setup = await setUp();
+    await setup.remove();
+    const before = writes(setup).length;
+    expect(await setup.remove()).toMatchObject({ ok: true, status: "already_gone", removed: [] });
+    expect(setup.askAboutRemoval).toHaveBeenCalledTimes(1);
+    expect(writes(setup)).toHaveLength(before);
+  });
+
+  it("asks again over the list that changed while the question was open", async () => {
+    const setup = await setUp();
+    const { server, tablet, epochKey, askAboutRemoval, remove } = setup;
+    askAboutRemoval.mockImplementationOnce(async () => {
+      const signer = await keysOf(tablet);
+      const registry = registryOf(server.state.entries)!;
+      const { deviceID } = signer;
+      const label = "Another name";
+      const entry = built(renameDevice({ registry, signer, deviceID, label, epochKey }));
+      await writeEntry(server, entry, signer);
+      return { stays: {}, phrase: null };
+    });
+    expect(await remove()).toMatchObject({ ok: true, status: "removed" });
+    expect(askAboutRemoval.mock.calls.map(([{ problem }]) => problem)).toEqual([
+      null,
+      "list_changed",
+    ]);
+  });
+
+  it("encrypts the backup that another phone stored just before the write", async () => {
+    const setup = await setUp();
+    const { server, phone, tablet, remove, askAboutRemoval } = setup;
+    server.intercept("writeState", async (send) => {
+      await saveAs(tablet, "stored in between");
+      return send();
+    });
+    expect(await remove()).toMatchObject({ ok: true, status: "removed" });
+    expect(await textOf(phone)).toBe("stored in between");
+    expect(epochOf(setup)).toBe(2);
+    expect(askAboutRemoval).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the removed device let in", () => {
+  it("is asked one by one, and the phrase it set beside it", async () => {
+    const setup = await setUp();
+    const laptop = await letLaptopIn(setup);
+    const { deviceID } = laptop.context;
+    setup.askAboutRemoval.mockResolvedValueOnce({ stays: {}, phrase: "change_later" });
+    expect(await setup.remove()).toMatchObject({
+      ok: true,
+      hasOpenPhrase: true,
+      removed: [{ deviceID: setup.tablet.context.deviceID }, { deviceID }],
+    });
+    const [[first], [second]] = setup.askAboutRemoval.mock.calls as [
+      [RemovalQuestion],
+      [RemovalQuestion],
+    ];
+    expect(first).toMatchObject({
+      letIn: [
+        { deviceID, letIn: { how: "with_set_phrase", by: setup.tablet.context } },
+      ].map(({ letIn: { how, by }, ...device }) => ({
+        ...device,
+        letIn: { how, by: { deviceID: by.deviceID } },
+      })),
+      phrase: {
+        setBy: { deviceID: setup.tablet.context.deviceID },
+        onlyWithoutDeviceID: null,
+        canChangeLater: true,
+      },
+      problem: null,
+    });
+    expect(second.problem).toBe("devices_unanswered");
+    expect(isListed(setup, laptop)).toBe(false);
+    expect(setup.client.removeDevice).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays where the person says so, and gets the new key", async () => {
+    const setup = await setUp();
+    const laptop = await letLaptopIn(setup);
+    setup.askAboutRemoval.mockResolvedValueOnce({
+      stays: { [laptop.context.deviceID]: true },
+      phrase: "change_later",
+    });
+    expect(await setup.remove()).toMatchObject({ ok: true, hasOpenPhrase: true });
+    expect(isListed(setup, laptop)).toBe(true);
+    expect(await textOf(laptop)).toBe("from the tablet");
+  });
+
+  it("keeps its phrase only when it is typed and the person set it themselves", async () => {
+    const setup = await setUp();
+    await setPhraseOnTablet(setup);
+    const before = writes(setup).length;
+    const answer = (recoveryPhrase: string, setItMyself: boolean) => ({
+      stays: {},
+      phrase: { recoveryPhrase, setItMyself },
+    });
+    setup.askAboutRemoval
+      .mockResolvedValueOnce({ stays: {}, phrase: null })
+      .mockResolvedValueOnce(answer(own.recoveryPhrase, true))
+      .mockResolvedValueOnce(answer(other.recoveryPhrase, false))
+      .mockImplementationOnce(async () => {
+        expect(writes(setup)).toHaveLength(before);
+        return answer(other.recoveryPhrase, true);
+      });
+    expect(await setup.remove()).toMatchObject({ ok: true, hasOpenPhrase: false });
+    expect(setup.askAboutRemoval.mock.calls.map(([{ problem }]) => problem)).toEqual([
+      null,
+      "phrase_unanswered",
+      "phrase_wrong",
+      "phrase_not_own",
+    ]);
+    expect(await runStateDevices(setup.input)).toMatchObject({ hasOpenPhrase: false });
+  });
+
+  it("leaves the open point visible until the person has answered for the phrase", async () => {
+    const setup = await setUp();
+    await setPhraseOnTablet(setup);
+    await setup.remove();
+    expect(await runStateDevices(setup.input)).toMatchObject({ ok: true, hasOpenPhrase: true });
+    const answer = (recoveryPhrase: string, setItMyself: boolean) =>
+      runStatePhraseAnswer({ ...setup.input, recoveryPhrase, setItMyself });
+    expect(await answer("no phrase", true)).toEqual({ ok: false, errorCode: "phrase_wrong" });
+    expect(await answer(other.recoveryPhrase, false)).toEqual({
+      ok: false,
+      errorCode: "phrase_not_own",
+    });
+    expect(await runStateDevices(setup.input)).toMatchObject({ hasOpenPhrase: true });
+    expect(await answer(other.recoveryPhrase, true)).toEqual({ ok: true });
+    expect(await runStateDevices(setup.input)).toMatchObject({ hasOpenPhrase: false });
+  });
+});
+
+describe("a removal that was interrupted", () => {
+  /** The next start sends the same entry, so there is no second key. */
+  async function finishes(setup: Setup, before: number) {
+    const [first] = writes(setup).slice(before);
+    setup.screen.isOpen = true;
+    expect(await setup.remove()).toMatchObject({
+      ok: true,
+      status: "removed",
+      removed: [{ deviceID: setup.tablet.context.deviceID }],
+      sessions: "ended",
+    });
+    expect(setup.askAboutRemoval).toHaveBeenCalledTimes(1);
+    const sent = writes(setup).slice(before);
+    if (first) {
+      expect(sent.every(({ entries }) => entries[0]!.body === first.entries[0]!.body)).toBe(true);
+    }
+    expect(epochOf(setup)).toBe(2);
+    expect(await textOf(setup.phone)).toBe("kept");
+    expect(await loadDeviceRegistry(setup.input)).toMatchObject({
+      pendingEntry: null,
+      anchor: { trust: { pending: null } },
+    });
+  }
+
+  async function begin() {
+    const setup = await setUp();
+    await saveAs(setup.tablet, "kept");
+    return { setup, before: writes(setup).length };
+  }
+
+  it("before anything is stored asks again and starts one key", async () => {
+    const { setup, before } = await begin();
+    jest
+      .spyOn(setup.phone.context.stores.storage, "writePendingRegistryEntry")
+      .mockRejectedValueOnce(new Error("disk full"));
+    expect(await setup.remove()).toMatchObject({ ok: false });
+    expect(writes(setup)).toHaveLength(before);
+    setup.askAboutRemoval.mockClear();
+    await finishes(setup, before);
+  });
+
+  it("between the entry and its key asks again and starts one key", async () => {
+    const { setup, before } = await begin();
+    const { storage, keyStore } = setup.phone.context.stores;
+    const write = storage.writePendingRegistryEntry.bind(storage);
+    jest
+      .spyOn(storage, "writePendingRegistryEntry")
+      .mockImplementationOnce(async (...input) => {
+        const isWritten = await write(...input);
+        jest
+          .spyOn(keyStore, "updateRegistryTrust")
+          .mockRejectedValueOnce(new Error("keychain locked"));
+        return isWritten;
+      });
+    expect(await setup.remove()).toMatchObject({ ok: false });
+    expect(writes(setup)).toHaveLength(before);
+    setup.askAboutRemoval.mockClear();
+    await finishes(setup, before);
+  });
+
+  it("before the request sends the stored entry", async () => {
+    const { setup, before } = await begin();
+    setup.server.intercept("writeState", async () => {
+      setup.screen.isOpen = false;
+      return LOST;
+    });
+    expect(await setup.remove()).toMatchObject({ ok: false });
+    await finishes(setup, before);
+  });
+
+  it("while both requests are lost keeps it, and sends the same one later", async () => {
+    const { setup, before } = await begin();
+    setup.server.intercept("writeState", lostRequest);
+    setup.server.intercept("writeState", lostRequest);
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "network_failed" });
+    expect(isListed(setup, setup.tablet)).toBe(true);
+    await finishes(setup, before);
+  });
+
+  it("while the answer is lost finds the entry in the list", async () => {
+    const { setup, before } = await begin();
+    setup.server.intercept("writeState", lostAnswer);
+    expect(await setup.remove()).toMatchObject({ ok: true, status: "removed" });
+    expect(writes(setup)).toHaveLength(before + 1);
+    expect(epochOf(setup)).toBe(2);
+  });
+
+  it("after the server stored it says so at the next start, and ends the session", async () => {
+    const { setup, before } = await begin();
+    setup.server.intercept("writeState", async (send) => {
+      await send();
+      setup.screen.isOpen = false;
+      return LOST;
+    });
+    expect(await setup.remove()).toMatchObject({ ok: false });
+    expect(setup.client.removeDevice).not.toHaveBeenCalled();
+    await finishes(setup, before);
+    expect(writes(setup)).toHaveLength(before + 1);
+  });
+
+  it("before the session ended says so, and ends it the next time", async () => {
+    const { setup } = await begin();
+    setup.client.removeDevice.mockResolvedValueOnce(LOST);
+    expect(await setup.remove()).toMatchObject({ status: "removed", sessions: "unknown" });
+    setup.client.removeDevice.mockResolvedValueOnce({
+      ok: false,
+      errorCode: "invalid_current_password",
+    });
+    expect(await setup.remove()).toMatchObject({ sessions: "needs_credentials" });
+    expect(await setup.remove()).toMatchObject({ status: "already_gone", sessions: "ended" });
+    expect(setup.attached.has(setup.tablet.context.deviceID)).toBe(false);
+  });
+
+  it("is finished by the next backup too", async () => {
+    const { setup, before } = await begin();
+    setup.server.intercept("writeState", lostRequest);
+    setup.server.intercept("writeState", lostRequest);
+    await setup.remove();
+    const confirm = jest.fn(async () => true);
+    const uploaded = await runStateUpload({
+      ...setup.input,
+      now: NOW,
+      uploadOverBackupGuard: { confirmUploadOverExistingBackup: confirm },
+    });
+    expect(uploaded).toMatchObject({ ok: true });
+    expect(isListed(setup, setup.tablet)).toBe(false);
+    expect(epochOf(setup)).toBe(2);
+    expect(new Set(writes(setup).slice(before).map(({ entries }) => entries[0]!.body)).size).toBe(1);
+    // The diary here was not based on that backup, and the person was asked.
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(setup.client.removeDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives way to a removal by another phone, and starts no second key", async () => {
+    const { setup, before } = await begin();
+    const { server, tablet, epochKey, askAboutRemoval } = setup;
+    const laptop = createPhone(server, "laptop");
+    await joinWithPhrase(laptop, server, FIRST_PHRASE);
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    await setup.remove();
+    const signer = await keysOf(laptop);
+    const registry = registryOf(server.state.entries)!;
+    const deviceIDs = [tablet.context.deviceID];
+    await writeEntry(server, built(removeDevices({ registry, signer, deviceIDs, epochKey })), signer);
+    expect(await setup.remove()).toMatchObject({ ok: true, status: "already_gone" });
+    expect(epochOf(setup)).toBe(2);
+    expect(askAboutRemoval).toHaveBeenCalledTimes(1);
+    expect(before).toBeGreaterThan(0);
+  });
+});
+
+describe("a backup that does not open", () => {
+  it("is asked about on its own, and a no sends nothing", async () => {
+    const setup = await setUp();
+    damage(setup);
+    const before = writes(setup).length;
+    const { blob } = setup.server.state;
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "removal_declined" });
+    expect(setup.askAboutCopy.mock.calls).toEqual([
+      [{ isLost: false, finishesEarlierRemoval: false, wrongKeyFrom: null }],
+    ]);
+    expect(writes(setup)).toHaveLength(before);
+    expect(setup.server.state.blob).toBe(blob);
+    expect(await setup.input.storage.readGivenUpBackup()).toBeNull();
+  });
+
+  it("gives way to the diary here after a yes, and is kept here for some days", async () => {
+    const setup = await setUp();
+    damage(setup);
+    const { blob } = setup.server.state;
+    setup.askAboutCopy.mockResolvedValue(true);
+    expect(await setup.remove()).toMatchObject({
+      ok: true,
+      status: "removed",
+      usedOwnDiary: true,
+      hasOtherBackup: false,
+    });
+    expect(await hasOwnDay(setup.phone)).toBe(true);
+    expect(setup.server.state.blob!.generation).toBe(blob!.generation + 1);
+    expect(await setup.input.storage.readGivenUpBackup()).toEqual(blob);
+    const trustOf = async () => {
+      const state = await loadDeviceRegistry(setup.input);
+      return "anchor" in state ? state.anchor.trust : null;
+    };
+    expect((await trustOf())!.givenUp).toMatchObject({ epochKey: { epoch: 1 } });
+
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now + 13 * DAY);
+    await runStateDevices(setup.input);
+    expect(await setup.input.storage.readGivenUpBackup()).toEqual(blob);
+    clock.mockReturnValue(now + 15 * DAY);
+    await runStateDevices(setup.input);
+    expect(await setup.input.storage.readGivenUpBackup()).toBeNull();
+    expect((await trustOf())!.givenUp).toBeNull();
+  });
+
+  it("leaves no copy without a term when the removal stops before its record", async () => {
+    const setup = await setUp();
+    damage(setup);
+    setup.askAboutCopy.mockResolvedValue(true);
+    const { storage, keyStore } = setup.input;
+    const write = storage.writeGivenUpBackup.bind(storage);
+    jest.spyOn(storage, "writeGivenUpBackup").mockImplementationOnce(async (...input) => {
+      jest
+        .spyOn(keyStore, "updateRegistryTrust")
+        .mockRejectedValueOnce(new Error("keychain locked"));
+      return write(...input);
+    });
+    const before = writes(setup).length;
+    expect(await setup.remove()).toMatchObject({ ok: false });
+    expect(writes(setup)).toHaveLength(before);
+    expect(await storage.readGivenUpBackup()).not.toBeNull();
+    await runStateDevices(setup.input);
+    expect(await storage.readGivenUpBackup()).toBeNull();
+  });
+
+  it("is asked about again when another one took its place meanwhile", async () => {
+    const setup = await setUp();
+    damage(setup);
+    setup.askAboutCopy.mockImplementationOnce(async () => {
+      const { blob } = setup.server.state;
+      const checksumSHA256 = "0".repeat(64);
+      setup.server.state = { ...setup.server.state, blob: { ...blob!, checksumSHA256 } };
+      return true;
+    });
+    expect(await setup.remove()).toMatchObject({ ok: false, errorCode: "removal_declined" });
+    expect(setup.askAboutCopy).toHaveBeenCalledTimes(2);
+    expect(isListed(setup, setup.tablet)).toBe(true);
+  });
+
+  it("is read once more before the question", async () => {
+    const setup = await setUp();
+    const { blob } = setup.server.state;
+    setup.server.intercept("getBlob", async (send) => {
+      damage(setup);
+      const answer = await send();
+      setup.server.state = { ...setup.server.state, blob };
+      return answer;
+    });
+    expect(await setup.remove()).toMatchObject({ ok: true, usedOwnDiary: false });
+    expect(setup.askAboutCopy).not.toHaveBeenCalled();
+  });
+
+  it("is asked about when the server has lost it", async () => {
+    const setup = await setUp();
+    await saveAs(setup.tablet, "lost");
+    await read(setup.phone);
+    setup.server.state = { ...setup.server.state, blob: null };
+    setup.askAboutCopy.mockResolvedValue(true);
+    expect(await setup.remove()).toMatchObject({ ok: true, usedOwnDiary: true });
+    expect(setup.askAboutCopy).toHaveBeenCalledWith(expect.objectContaining({ isLost: true }));
+  });
+
+  it("names the device that sealed a wrong key, which can then be removed", async () => {
+    const setup = await setUp();
+    const { server, phone, tablet } = setup;
+    await setPhraseOnTablet(setup);
+    const { keys } = await keysOf(phone);
+    const signer = await keysOf(tablet);
+    server.state = {
+      ...server.state,
+      deliveries: server.state.deliveries.map((one) => sealWrongKey(one, keys, signer)),
+    };
+    const named = { deviceID: tablet.context.deviceID };
+    expect(await runStateDevices(setup.input)).toMatchObject({ wrongKeyFrom: named });
+    setup.askAboutCopy.mockResolvedValue(true);
+    expect(await setup.remove()).toMatchObject({ ok: true, usedOwnDiary: true });
+    expect(setup.askAboutCopy).toHaveBeenCalledWith(
+      expect.objectContaining({ wrongKeyFrom: expect.objectContaining(named) }),
+    );
+    expect(epochOf(setup)).toBe(3);
+    expect(await hasOwnDay(phone)).toBe(true);
+  });
+
+  it("is never replaced by a diary that a stopped restore left incomplete", async () => {
+    const setup = await setUp();
+    damage(setup);
+    const { storage, preferences } = setup.input;
+    await storage.writeSyncPreferencesRecord(preferences, { restoreInProgress: true });
+    setup.askAboutCopy.mockResolvedValue(true);
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(setup.askAboutCopy).not.toHaveBeenCalled();
+  });
+
+  it("is never replaced when an earlier version of the app made it", async () => {
+    const setup = await setUp();
+    const { blob } = setup.server.state;
+    setup.server.state = { ...setup.server.state, blob: { ...blob!, schemaVersion: 5 } };
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "backup_from_earlier_version" });
+    expect(setup.askAboutCopy).not.toHaveBeenCalled();
+  });
+});
+
+describe("the list of devices", () => {
+  it("shows the list as last read when the server does not answer", async () => {
+    const setup = await setUp();
+    await read(setup.phone);
+    expect(await runStateDevices(setup.input)).toMatchObject({ isCurrentList: true });
+    setup.server.intercept("getRegistry", lostRequest);
+    const offline = await runStateDevices(setup.input);
+    expect(offline).toMatchObject({ ok: true, isCurrentList: false });
+    expect((offline as { devices: readonly unknown[] }).devices).toMatchObject([
+      { isThisDevice: true, letIn: { by: null, how: "with_first_phrase" } },
+      { isThisDevice: false, letIn: { by: null, how: "with_first_phrase" } },
+    ]);
+  });
+});

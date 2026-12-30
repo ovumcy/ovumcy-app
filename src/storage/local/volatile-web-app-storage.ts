@@ -38,6 +38,7 @@ import {
   withProbeBeforeUpload,
   withSyncPendingBlobWrites,
   withoutSyncPendingBlobWrite,
+  type SyncBlobRecord,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import {
@@ -83,6 +84,7 @@ type VolatileWebStorageState = {
   reminderMarks: ReminderMarks;
   deviceRegistryEntries: readonly SignedObject[];
   pendingRegistryEntry: SignedObject | null;
+  givenUpBackup: SyncBlobRecord | null;
 };
 
 // Built in full before the caller's single assignment, so a throw part-way
@@ -218,6 +220,7 @@ function createVolatileWebStore(): {
             // It belongs to the sync account, not to the restored diary.
             deviceRegistryEntries: base.deviceRegistryEntries,
             pendingRegistryEntry: base.pendingRegistryEntry,
+            givenUpBackup: base.givenUpBackup,
           };
           localDataEpoch += 1;
           return;
@@ -689,6 +692,18 @@ function createVolatileWebStore(): {
       state = { ...state, pendingRegistryEntry: entry && { ...entry } };
       return true;
     },
+
+    async readGivenUpBackup() {
+      return state.givenUpBackup && { ...state.givenUpBackup };
+    },
+
+    async writeGivenUpBackup(blob, isCurrent): Promise<boolean> {
+      if (!isCurrent()) {
+        return false;
+      }
+      state = { ...state, givenUpBackup: blob && { ...blob } };
+      return true;
+    },
   };
 
   return { storage, readState: () => state };
@@ -721,6 +736,7 @@ function createDefaultVolatileWebStorageState(): VolatileWebStorageState {
     reminderMarks: {},
     deviceRegistryEntries: [],
     pendingRegistryEntry: null,
+    givenUpBackup: null,
   };
 }
 

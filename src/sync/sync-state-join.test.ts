@@ -40,7 +40,7 @@ import {
 } from "../test/sync-state-server";
 import { loadDeviceRegistry, savePendingEntry } from "./device-registry-state";
 import type { SyncStateWrite } from "./sync-api-client";
-import { sendStateChange, type StateChange } from "./sync-state-change";
+import { type OpenedBackup, sendStateChange, type StateChange } from "./sync-state-change";
 import {
   findChoiceRefusal,
   joinAccount,
@@ -1221,7 +1221,7 @@ describe("a change by a device of the list", () => {
   it("is not sent when the account takes no further backup", async () => {
     const { server, change, input } = await removal();
     const { length } = writes(server);
-    const { state, snapshot } = input.backup!;
+    const { state, snapshot } = input.backup as OpenedBackup;
     const last = { state: { ...state, counter: Number.MAX_SAFE_INTEGER }, snapshot };
     expect(await change({ backup: last })).toEqual({ status: "no_further_backup" });
     expect(writes(server)).toHaveLength(length);

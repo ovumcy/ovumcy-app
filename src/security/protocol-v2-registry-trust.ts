@@ -165,6 +165,9 @@ export function settleTrust(
     backup: goesOn ? stored.backup : null,
     diaryHead: goesOn ? stored.diaryHead : null,
     upload: stored.upload,
+    // One names its entry by hash, the other belongs to no list.
+    ownPhraseEntry: stored.ownPhraseEntry,
+    givenUp: stored.givenUp,
   };
   if (pending !== null && containsEntry(registry, pending)) {
     const epochKey = { epoch: pending.epoch, key: pending.key };
@@ -277,7 +280,8 @@ function isSameAsStored(signed: SignedObject, received: unknown): boolean {
   );
 }
 
-function hasRecoveryKeys(
+/** Whether these are the recovery keys that this entry names. */
+export function hasRecoveryKeys(
   body: RegistryEntryBody,
   recovery: Pick<ProtocolV2Keys, "signingPublicKey" | "kemPublicKey">,
 ): boolean {

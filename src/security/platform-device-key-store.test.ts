@@ -68,6 +68,8 @@ describe("platform device key store", () => {
         backup: null,
         diaryHead: null,
         upload: null,
+        ownPhraseEntry: null,
+        givenUp: null,
       },
     });
     await store.clearDeviceKeys();
