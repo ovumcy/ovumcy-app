@@ -7,7 +7,14 @@ import { appStorage } from "../src/services/app-bootstrap-service";
 import { runAppLaunchTasks } from "../src/services/app-launch-tasks";
 import { createPlatformLocalReminderScheduler } from "../src/services/platform-local-reminder-scheduler";
 import { useAppScreenProtection } from "../src/security/app-screen-protection";
+import { partnerShareSecretStore } from "../src/sync/app-partner-share-service";
 import { syncSecretStore } from "../src/sync/app-sync-service";
+import {
+  certPinStore,
+  deviceKeyStore,
+  entitlementTokenStore,
+  wipeMarkStore,
+} from "../src/sync/app-wipe-scope-secret-stores";
 import { ConfirmDialogProvider } from "../src/ui/confirm/ConfirmDialogProvider";
 import { AppLockGate } from "../src/ui/navigation/AppLockGate";
 import {
@@ -29,6 +36,13 @@ export default function RootLayout() {
       createPlatformLocalReminderScheduler(),
       () => setProfileSettled(true),
       syncSecretStore,
+      {
+        certPinStore,
+        deviceKeyStore,
+        entitlementTokenStore,
+        partnerShareSecretStore,
+        wipeMarkStore,
+      },
     ).catch(() => {
       // The profile gate is opened before the rebuild, which is best effort.
     });

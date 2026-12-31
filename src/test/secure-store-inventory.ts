@@ -10,7 +10,8 @@ import {
 } from "../security/entitlement-token-store";
 import { createPartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { createSyncSecretStore, type SyncSecretStore } from "../security/sync-secret-store";
-import type { WipeScopeSecretStores } from "../security/wipe-scope-secrets";
+import { createWipeMarkStore } from "../security/wipe-mark-store";
+import type { MarkedWipeStores } from "../services/interrupted-wipe-service";
 
 const SRC_DIR = join(__dirname, "..");
 const SECURITY_DIR = join(SRC_DIR, "security");
@@ -143,7 +144,7 @@ export function createInMemorySecureStoreBackend(
 // receive them.
 export function createSecretStoresOverBackend(
   backend: InMemorySecureStoreBackend,
-): { syncSecretStore: SyncSecretStore; wipeScopeSecretStores: WipeScopeSecretStores } {
+): { syncSecretStore: SyncSecretStore; wipeScopeSecretStores: MarkedWipeStores } {
   return {
     syncSecretStore: createSyncSecretStore(backend),
     wipeScopeSecretStores: {
@@ -151,13 +152,14 @@ export function createSecretStoresOverBackend(
       deviceKeyStore: createDeviceKeyStore(backend),
       entitlementTokenStore: createEntitlementTokenStore(backend),
       partnerShareSecretStore: createPartnerShareSecretStore(backend),
+      wipeMarkStore: createWipeMarkStore(backend),
     },
   };
 }
 
 // Wipe-scope stores over a private empty backend, for tests that do not
 // inspect secret state.
-export function createWipeScopeSecretStoresMock(): WipeScopeSecretStores {
+export function createWipeScopeSecretStoresMock(): MarkedWipeStores {
   return createSecretStoresOverBackend(createInMemorySecureStoreBackend())
     .wipeScopeSecretStores;
 }

@@ -52,6 +52,7 @@ import {
   certPinStore as defaultCertPinStore,
   deviceKeyStore as defaultDeviceKeyStore,
   entitlementTokenStore as defaultEntitlementTokenStore,
+  wipeMarkStore,
 } from "../../../sync/app-wipe-scope-secret-stores";
 import { openLeaveConfirmation } from "../../confirm/open-confirmation";
 import { openPregnancyEnd } from "../../navigation/route-intent";
@@ -604,6 +605,7 @@ export function useSettingsScreenController({
       deviceKeyStore,
       entitlementTokenStore,
       partnerShareSecretStore,
+      wipeMarkStore,
     },
   };
 

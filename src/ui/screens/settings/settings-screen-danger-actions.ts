@@ -4,7 +4,7 @@ import {
 } from "../../../models/profile";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
-import type { WipeScopeSecretStores } from "../../../security/wipe-scope-secrets";
+import type { MarkedWipeStores } from "../../../services/interrupted-wipe-service";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import type { LocalReminderScheduler } from "../../../services/local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "../../../services/local-reminder-sync-service";
@@ -29,7 +29,7 @@ type DangerActionContext = {
   ) => void;
   syncSecretStore: SyncSecretStore;
   viewData: SettingsViewData;
-  wipeScopeSecretStores: WipeScopeSecretStores;
+  wipeScopeSecretStores: MarkedWipeStores;
 };
 
 export async function runClearAllDataAction(context: DangerActionContext) {

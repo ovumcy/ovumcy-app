@@ -10,6 +10,7 @@ import {
 import { isGuestPartnerAccount } from "../../../services/backup-sync-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
+import { wipeMarkStore } from "../../../sync/app-wipe-scope-secret-stores";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
 import { holdsSessionFor } from "../../../sync/sync-session-token";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
@@ -267,6 +268,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
       deviceKeyStore,
       entitlementTokenStore,
       partnerShareSecretStore,
+      wipeMarkStore,
     };
     let result: DeleteOvumcyAccountResult;
     try {

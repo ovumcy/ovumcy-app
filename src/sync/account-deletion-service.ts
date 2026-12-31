@@ -1,9 +1,7 @@
 import { clearManagedPartnerInviteToken } from "../security/managed-partner-invite-token-buffer";
 import type { SyncSecretStore } from "../security/sync-secret-store";
-import {
-  clearWipeScopeSecrets,
-  type WipeScopeSecretStores,
-} from "../security/wipe-scope-secrets";
+import { clearWipeScopeSecrets } from "../security/wipe-scope-secrets";
+import { runMarkedWipe, type MarkedWipeStores } from "../services/interrupted-wipe-service";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "../services/local-reminder-sync-service";
 import { createPlatformLocalReminderScheduler } from "../services/platform-local-reminder-scheduler";
@@ -40,7 +38,6 @@ import {
   readSessionTokenFor,
   sessionAddressOf,
 } from "./sync-session-token";
-import { runSyncWipe } from "./sync-wipe-epoch";
 
 const UNBILLED_TRIAL_SOURCES: ReadonlySet<string> = new Set(["trial", "manual_admin"]);
 // A failed renewal the store is still retrying (grace period, account hold):
@@ -216,7 +213,7 @@ export function isDeleteOutcomeUnknown(
 export async function deleteOvumcyAccount(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
-  wipeScopeSecretStores: WipeScopeSecretStores,
+  wipeScopeSecretStores: MarkedWipeStores,
   preferences: SyncPreferencesRecord,
   // The password (+ TOTP code) the server re-confirms before erasing. Omitted
   // only for a managed guest-partner session, which has no password; a
@@ -319,14 +316,18 @@ export async function deleteOvumcyAccount(
 export async function finishLocalAccountDeletion(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
-  wipeScopeSecretStores: WipeScopeSecretStores,
+  wipeScopeSecretStores: MarkedWipeStores,
   reminderScheduler: LocalReminderScheduler = createPlatformLocalReminderScheduler(),
 ): Promise<{ ok: true } | { ok: false; errorCode: "generic" }> {
   // Session boundary: same buffer cleared on disconnect and mode-switch
   // must not survive account deletion either. Secrets first, then the local
   // database, which is wiped even when a secret clear failed. Both run as one
-  // wipe, so no sync flow writes into the database between them.
-  const { secretsCleared, localDataCleared } = await runSyncWipe(async () => {
+  // wipe, so no sync flow writes into the database between them; one that is
+  // ended half way is finished at the next start.
+  const {
+    result: { secretsCleared, localDataCleared },
+    markCleared,
+  } = await runMarkedWipe(wipeScopeSecretStores.wipeMarkStore, async () => {
     let secretsOk = true;
     try {
       await clearWipeScopeSecrets(secretStore, wipeScopeSecretStores);
@@ -352,5 +353,5 @@ export async function finishLocalAccountDeletion(
     return { ok: false, errorCode: "generic" };
   }
 
-  return secretsCleared ? { ok: true } : { ok: false, errorCode: "generic" };
+  return secretsCleared && markCleared ? { ok: true } : { ok: false, errorCode: "generic" };
 }

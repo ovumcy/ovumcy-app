@@ -7,6 +7,7 @@ import {
 } from "../../../security/managed-partner-invite-token-buffer";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as accountDeletionService from "../../../sync/account-deletion-service";
+import { wipeMarkStore } from "../../../sync/app-wipe-scope-secret-stores";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import {
@@ -259,6 +260,7 @@ describe("useBackupSyncAccountDeletion", () => {
           deviceKeyStore: core.deviceKeyStore,
           entitlementTokenStore: core.entitlementTokenStore,
           partnerShareSecretStore: core.partnerShareSecretStore,
+          wipeMarkStore,
         },
         core.state!.savedSyncPreferences,
         { currentPassword: PASSWORD },
