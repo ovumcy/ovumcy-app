@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 
 import { getPhraseChangeCopy } from "../../i18n/phrase-change-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../i18n/recovery-key-stepup-copy";
+import { getRestartCopy } from "../../i18n/restart-copy";
 import { getSignedDevicesCopy } from "../../i18n/signed-devices-copy";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
 import { createRecoveryPhrase } from "../../security/sync-crypto";
@@ -490,6 +491,17 @@ describe("a change of the phrase", () => {
     await press("phrase-before-continue");
     await screen.findByTestId("new-phrase");
     expect(mockConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers a start-over once a full list has refused a new phrase", async () => {
+    const refusal = { ok: false, errorCode: "device_list_full" } as const;
+    mockChange.mockResolvedValue({ ...refusal, newPhrase: null, phraseNews: null });
+    await openList();
+    absent("restart-offer");
+    await press("signed-devices-change-phrase");
+    expect(await screen.findByTestId("restart-offer")).toHaveTextContent(
+      escaped(getRestartCopy("en").offer.listFull),
+    );
   });
 
   it.each([

@@ -4,6 +4,7 @@ import { fromByteArray, toByteArray } from "base64-js";
 
 import * as keyDelivery from "../security/protocol-v2-key-delivery";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
+import * as registryRules from "../security/protocol-v2-registry";
 import { hasRecoveryKeys } from "../security/protocol-v2-registry-trust";
 import { createRecoveryPhrase } from "../security/sync-crypto";
 import { keysOf, read } from "../test/epoch-change-fixture";
@@ -50,6 +51,8 @@ import { createFirstState } from "./sync-state-write";
 type Kind = "self_hosted" | "managed";
 const EMPTY = { entries: [], deliveries: [], recoveryPackage: null, blob: null };
 const WAY_COUNT_LIMIT = 6;
+
+afterEach(() => jest.restoreAllMocks());
 
 async function setUpRestart(kind: Kind = "self_hosted") {
   const setup = await setUpPhrase(kind);
@@ -339,6 +342,28 @@ describe("what is there now", () => {
     expect(await setup.restart()).toMatchObject({ ok: true, status: "put_back" });
     expect(setup.server.state.entries).toEqual(entries);
     expect(count(setup.askBeforeRestart)).toBe(1);
+  });
+
+  it("starts over from a whole list that has no place left, once all of it is confirmed", async () => {
+    const setup = await setUpRestart();
+    const { entries } = setup.server.state;
+    const sent = setup.writes().length;
+    jest.replaceProperty(
+      registryRules,
+      "MAX_REGISTRY_ENTRIES",
+      entries.length as never,
+    );
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false });
+    expect(setup.writes()).toHaveLength(sent);
+    expect(setup.server.state.entries).toBe(entries);
+
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    expect(setup.question()).toMatchObject({ way: "start_over", list: "own" });
+    expect(setup.showNewPhrase).toHaveBeenCalledTimes(1);
+    expect(setup.askForCredentials).toHaveBeenCalled();
+    expect(setup.writes().slice(sent)).toMatchObject([{ operation: "start_over" }]);
+    expect(setup.server.state.entries).toHaveLength(1);
   });
 
   it("starts over when the scope takes no further backup", async () => {

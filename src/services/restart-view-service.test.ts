@@ -59,6 +59,8 @@ describe("where the way back is offered", () => {
     ["start_over_waiting", "waiting"],
     // The list takes no further change, and a later version of the app may read the rest.
     ["device_list_full", null],
+    ["join_list_full", null],
+    ["join_list_full_diary_taken", null],
     ["sync_data_from_newer_app", null],
     ["network_failed", null],
     [undefined, null],
