@@ -553,10 +553,13 @@ async function loadKnownList({ keyStore, storage, secretStore }: KnownListStores
   }
   const { device, anchor, pendingEntry } = own;
   const { registry, trust } = anchor;
-  return registry !== null &&
-    isListedWithKeys(registry.newest.body, device.deviceID, device.keys)
-    ? { device, registry, trust, pendingEntry }
-    : null;
+  if (registry === null || !isListedWithKeys(registry.newest.body, device.deviceID, device.keys)) {
+    return null;
+  }
+  const { pending } = trust;
+  // Can still arrive, also where the note of it is lost.
+  const waiting = pending && pendingEntry && resumePendingEntry(registry, pending, pendingEntry);
+  return { state: { device, registry, trust }, waiting };
 }
 
 async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesResult | null> {
@@ -564,15 +567,13 @@ async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesRe
   if (known === null) {
     return null;
   }
-  const { storage } = stores;
-  const { device, registry, trust } = known;
   return {
     ok: true,
-    devices: describeDevices({ registry, trust, device }),
-    hasOpenPhrase: findOpenPhrase({ registry, trust }) !== null,
+    devices: describeDevices(known.state),
+    hasOpenPhrase: findOpenPhrase(known.state) !== null,
     wrongKeyFrom: null,
     waitingRemoval: [],
-    phraseNews: await readPhraseNews({ storage }, { registry, trust, device }, null),
+    phraseNews: await readPhraseNews(stores, known.state, known.waiting),
     hasReturnedPackage: null,
     canSendPackage: false,
     isCurrentList: false,
@@ -586,13 +587,7 @@ async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesRe
 export function readKnownPhraseNews(stores: KnownListStores): Promise<PhraseNews | null> {
   return oneAtATime(async () => {
     const known = await loadKnownList(stores);
-    if (known === null) {
-      return null;
-    }
-    const { device, registry, trust, pendingEntry } = known;
-    const { pending } = trust;
-    const waiting = pending && pendingEntry && resumePendingEntry(registry, pending, pendingEntry);
-    return readPhraseNews(stores, { registry, trust, device }, waiting);
+    return known && readPhraseNews(stores, known.state, known.waiting);
   }).then((news) => (news !== null && "status" in news ? news : null));
 }
 
