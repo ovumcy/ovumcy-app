@@ -889,8 +889,8 @@ describe("PartnerSharedScreen state orchestration", () => {
           state: "regular",
         },
         metrics: {
-          averageCycleLength: 27,
-          averagePeriodLength: 5,
+          averageCycleLength: 29.333333333333332,
+          averagePeriodLength: 4.666666666666667,
           lastCycleLength: 26,
           totalLoggedDays: 12,
         },
@@ -902,6 +902,9 @@ describe("PartnerSharedScreen state orchestration", () => {
     await screen.findByTestId("partner-shared-summary-card");
     expect(screen.getByLabelText("Cycle day. 5.")).toBeTruthy();
     expect(screen.getByLabelText("Last cycle. 26 d.", { exact: false })).toBeTruthy();
+    // Averages are shown in whole days, as on the owner's own screens.
+    expect(screen.getByText("29 d")).toBeTruthy();
+    expect(screen.getByText("5 d")).toBeTruthy();
     expect(screen.getByLabelText("Logged days. 12.", { exact: false })).toBeTruthy();
   });
 

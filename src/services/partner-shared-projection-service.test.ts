@@ -93,6 +93,41 @@ describe("partner-shared-projection-service", () => {
     });
   });
 
+  it("counts no cycle a pregnancy overlaps in the figures and dates of a summary", () => {
+    const starts = ["2024-12-04", "2025-01-01", "2025-01-29", "2025-12-15"];
+    const build = (pregnancySpans: { start: string; end: string }[]) =>
+      buildPartnerSharedProjectionPayload(
+        {
+          accessLevel: "summary",
+          dayLogs: starts.map((date) => ({
+            ...createEmptyDayLogRecord(date),
+            isPeriod: true,
+            cycleStart: true,
+          })),
+          generatedAt: "2025-12-20T09:00:00.000Z",
+          generation: 1,
+          grantID: "grant-1",
+          ownerAccountID: "owner-1",
+          profile: { ...createDefaultProfileRecord(), lastPeriodStart: "2025-12-15" },
+          symptomRecords: [],
+        },
+        { pregnancySpans },
+      ).summarySnapshot;
+
+    // Without the interval the 320 days between the last two starts count.
+    expect(build([])?.metrics.lastCycleLength).toBe(320);
+
+    const snapshot = build([{ start: "2025-02-12", end: "2025-11-05" }]);
+    expect(snapshot?.metrics).toEqual({
+      averageCycleLength: 28,
+      averagePeriodLength: 1,
+      lastCycleLength: 28,
+      totalLoggedDays: 4,
+    });
+    expect(snapshot?.cycleStatus.nextPeriodDate).toBe("2026-01-12");
+    expect(JSON.stringify(snapshot)).not.toMatch(/2025-02-12|2025-11-05|pregnan/i);
+  });
+
   it("omits the summary snapshot at full access", () => {
     const payload = buildPartnerSharedProjectionPayload({
       accessLevel: "full",

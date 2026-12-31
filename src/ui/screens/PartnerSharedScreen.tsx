@@ -372,7 +372,7 @@ function MetricItem({ label, value }: { label: string; value: string }) {
 }
 
 function formatMetricDays(value: number, daysShort: string): string {
-  return value > 0 ? `${value} ${daysShort}` : "—";
+  return value > 0 ? `${Math.round(value)} ${daysShort}` : "—";
 }
 
 function formatHistoryDate(value: string, locale: string): string {

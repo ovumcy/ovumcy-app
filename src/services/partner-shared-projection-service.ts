@@ -199,7 +199,8 @@ export function buildPartnerSharedProjectionPayload(
   // renders and ships only that. No per-day date, no date-valued profile
   // field and no symptom record leaves the device; the snapshot is derived
   // from the same redacted logs and shared profile a full-level partner
-  // would recompute from.
+  // would recompute from, less the cycles a pregnancy overlaps: counted, their
+  // length alone would name the pregnancy.
   payload.summarySnapshot = buildSummarySnapshot(
     {
       ...createDefaultProfileRecord(),
@@ -209,6 +210,7 @@ export function buildPartnerSharedProjectionPayload(
     sharedDayLogs,
     ownerNow,
     suppressPredictions,
+    options.pregnancySpans,
   );
   return payload;
 }
@@ -272,11 +274,13 @@ function buildSummarySnapshot(
   sharedDayLogs: readonly DayLogRecord[],
   ownerNow: Date,
   suppressPredictions: boolean,
+  pregnancySpans: readonly PregnancySpan[] | undefined,
 ): PartnerSharedSummarySnapshot {
   const { history, projection, state, explanationKind } = resolvePartnerCycleStatus(
     profile,
     [...sharedDayLogs],
     ownerNow,
+    pregnancySpans,
   );
   const metrics = {
     averageCycleLength: history.averageCycleLength,
@@ -332,8 +336,10 @@ function resolvePartnerCycleStatus(
   profile: ProfileRecord,
   dayLogs: DayLogRecord[],
   now: Date,
+  // Known on the owner's device only; the partner's recomputation has none.
+  pregnancySpans?: readonly PregnancySpan[],
 ) {
-  const history = buildCycleHistorySummary(profile, dayLogs, now);
+  const history = buildCycleHistorySummary(profile, dayLogs, now, pregnancySpans);
   const projection = buildCurrentCycleProjection(profile, history, dayLogs, now);
   const state: PartnerSharedReadState["cycleStatus"]["state"] = profile.unpredictableCycle
     ? "facts_only"
