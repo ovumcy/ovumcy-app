@@ -508,15 +508,15 @@ describe("a change of the phrase", () => {
     expect(mockConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("leads an account without a list to its first backup", async () => {
-    mockChange.mockResolvedValue({
-      ok: false,
-      errorCode: "first_backup_needed",
-      newPhrase: null,
-      phraseNews: null,
-    });
+  it.each([
+    ["the change", "settings-sync-prepare-button"],
+    ["the list", "backup-sync-signed-devices-button"],
+  ])("leads an account without a list to its first backup from %s", async (_name, button) => {
+    const needed = { ok: false, errorCode: "first_backup_needed" } as const;
+    mockChange.mockResolvedValue({ ...needed, newPhrase: null, phraseNews: null });
+    mockRead.mockResolvedValue(needed);
     await openScreen();
-    await press("settings-sync-prepare-button");
+    await press(button);
     expect(await screen.findByText(account.stateRun.errors.first_backup_needed)).toBeOnTheScreen();
     expect(byID("sync-first-phrase")).toBeOnTheScreen();
     absent("signed-devices-list");
@@ -566,6 +566,21 @@ describe("a phrase that is on the screen", () => {
       escaped(said.shownNotInUse),
     );
   });
+
+  it.each(["phrase-statement-read", "signed-devices-back"])(
+    "is not spoken of any more after %s, with nothing to store",
+    async (leave) => {
+      changeAsks();
+      await openList();
+      await press("signed-devices-change-phrase");
+      await press("new-phrase-cancel");
+      await screen.findByTestId("phrase-statement");
+      await press(leave);
+      await waitFor(() => absent("phrase-statement"));
+      absent("backup-sync-phrase-notice");
+      expect(mockTold).not.toHaveBeenCalled();
+    },
+  );
 
   it("cannot be left once the change is on its way", async () => {
     let finish: (value: StatePhraseChangeResult) => void = () => {};
