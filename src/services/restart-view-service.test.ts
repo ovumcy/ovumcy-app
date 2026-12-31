@@ -223,12 +223,19 @@ describe("what stands above the password", () => {
 describe("how it ended", () => {
   const done = (change: Partial<RestartOutcome>) =>
     buildRestartOutcomeLines(
-      { status: "put_back", hasOtherBackup: false, needsPhraseChange: false, ...change } as RestartOutcome,
+      {
+        status: "put_back",
+        hasOtherBackup: false,
+        needsPhraseChange: false,
+        newPhrase: null,
+        ...change,
+      } as RestartOutcome,
       restart,
     );
 
   it.each<[Partial<RestartOutcome>, string[]]>([
     [{}, [result.done.put_back, result.ownBackup, result.keptPhrase]],
+    [{ newPhrase: "not_in_force" }, [result.done.put_back, result.ownBackup]],
     [{ hasOtherBackup: true }, [result.done.put_back, result.keptPhrase]],
     [{ status: "whole_list" }, [result.done.whole_list, result.ownBackup, result.keptPhrase]],
     [{ status: "start_over" }, [result.done.start_over, result.ownBackup, result.newPhrase]],

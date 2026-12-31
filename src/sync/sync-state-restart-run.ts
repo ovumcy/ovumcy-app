@@ -276,6 +276,7 @@ async function restart(
         needsNewPhrase: isWaitingOfOther,
         removes: [],
         leavesUnfinished: waiting !== null,
+        way,
         problem,
       });
       if (!given) {

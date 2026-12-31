@@ -178,8 +178,8 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   const openingRef = useRef<object | null>(null);
   // The run that may still ask. Leaving the screen before an answer ends it; after one
   // it goes on.
-  const runRef = useRef<{ isWorking: boolean } | null>(null);
-  const questionRef = useRef<{ answer: (given: unknown) => void } | null>(null);
+  const runRef = useRef<{ isWorking: boolean; isLeft: boolean } | null>(null);
+  const questionRef = useRef<{ asked: RunStage; answer: (given: unknown) => void } | null>(null);
   const isFocusedRef = useRef(true);
 
   const isOffered = state !== null && offersBackupSyncDeviceCode(state);
@@ -212,6 +212,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       return;
     }
     if (questionRef.current === null) {
+      run.isLeft = true;
       runRef.current = null;
     }
     setStage(null);
@@ -360,13 +361,16 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     await read(signedDevices(state), opening);
   }
 
-  function signedDevices(forState: NonNullable<typeof state>): BackupSyncSignedDevices {
-    return openBackupSyncSignedDevices(storage, syncSecretStore, forState, isScreenOpen);
+  function signedDevices(
+    forState: NonNullable<typeof state>,
+    isWanted = isScreenOpen,
+  ): BackupSyncSignedDevices {
+    return openBackupSyncSignedDevices(storage, syncSecretStore, forState, isWanted);
   }
 
   /** What every run shares: one question at a time, and nothing once it is not wanted. */
   function startRun(forState: NonNullable<typeof state>, kind: RunKind, isWorking = false) {
-    const run = { isWorking };
+    const run = { isWorking, isLeft: false };
     runRef.current = run;
     setMessage("");
     setRefusedCode(null);
@@ -375,7 +379,12 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     clearAnswers();
     setRunKind(kind);
     setStage({ kind: isWorking ? "working" : "reading" });
-    const devices = signedDevices(forState);
+    // A restart can send without a question, so one that was left sends nothing more. A
+    // removal or a change that was agreed to earlier is still finished then.
+    const devices = signedDevices(
+      forState,
+      kind === "restart" ? () => isScreenOpen() && !run.isLeft : isScreenOpen,
+    );
     const isWanted = () => runRef.current === run && isFocusedRef.current;
     let hasShownPhrase = false;
     let declinedCopy: CopyQuestion | null = null;
@@ -387,6 +396,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
         ? null
         : new Promise((resolve) => {
             questionRef.current = {
+              asked,
               answer: (given) => {
                 run.isWorking = given !== null;
                 resolve(given as T | null);
@@ -659,12 +669,16 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     }
   }
 
+  /** Only to the question that was on the screen when the button was pressed. */
   function giveAnswer(given: unknown) {
     const waiting = questionRef.current;
+    if (waiting === null || waiting.asked !== stage) {
+      return;
+    }
     questionRef.current = null;
     setNotice("");
     setStage({ kind: "working" });
-    waiting?.answer(given);
+    waiting.answer(given);
   }
 
   /**
@@ -822,21 +836,22 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
         return;
       }
     }
-    const opening = openingRef.current ?? {};
+    // One of its own on the sync screen: a run that was left there can still end behind it.
+    const opening = (isFromList ? openingRef.current : null) ?? {};
     openingRef.current = opening;
     const run = startRun(state, "restart");
-    let agreed: RestartQuestion | null = null;
+    let agreedWay: RestartQuestion["way"] | null = null;
     const askBeforeRestart: AskBeforeRestart = async (question) => {
       const isAgreedTo = (await run.ask<true>({ kind: "restart", question })) === true;
-      agreed = isAgreedTo ? question : null;
+      agreedWay = isAgreedTo ? question.way : null;
       return isAgreedTo;
     };
     const { showNewPhrase } = run.phraseQuestions;
     const askForCredentials: PhraseQuestions["askForCredentials"] = (question) => {
-      const hasAgreed = (agreed as RestartQuestion | null)?.way === "start_over";
+      const isStartOver = question.way === "start_over";
       return run.askForCredentials(question, {
-        isStartOver: hasAgreed || question.leavesUnfinished,
-        isUnasked: !hasAgreed && question.leavesUnfinished,
+        isStartOver,
+        isUnasked: isStartOver && agreedWay !== "start_over",
       });
     };
     const result = await run.devices
@@ -845,12 +860,18 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
         phraseQuestions: { showNewPhrase, askForCredentials },
       })
       .catch(() => THROWN);
-    const isTold = run.isOfThisAccount() && (await keepRestartTold(run.devices, result));
+    // Told is only what the screen goes on to show.
+    const isTold =
+      openingRef.current === opening &&
+      run.isOfThisAccount() &&
+      (await keepRestartTold(run.devices, result));
     const wasWaitedFor = run.finish();
     let isStillOffered = findRestartOffer(core.errorState?.code) !== null;
+    // A phrase shown for a start-over that was not needed after all is an unused one.
+    const isOfStartOver = !result.ok || result.status === "start_over";
     if (isTold) {
       phraseReport.noteReport(NO_PHRASE_REPORT);
-    } else if (saysStartOverWaits(noteReport(result, run.hasShownPhrase(), true))) {
+    } else if (saysStartOverWaits(noteReport(result, run.hasShownPhrase(), isOfStartOver))) {
       isStillOffered = true;
     }
     if (result.ok && run.isOfThisAccount()) {

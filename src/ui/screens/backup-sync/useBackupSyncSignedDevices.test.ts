@@ -507,6 +507,80 @@ describe("bringing the backup back", () => {
     },
   );
 
+  const START_OVER = {
+    way: "start_over",
+    isAgain: false,
+    list: "none",
+    devices: [],
+    devicesAfter: 1,
+    backup: null,
+    hasEarlierPackage: false,
+    hasRecords: true,
+    lacksKnownBackup: false,
+    otherDeviceMayHelp: true,
+    finishesEarlier: false,
+  } as const;
+
+  it("sends nothing more once it was left while the server was read", async () => {
+    const run = held<StateRestartResult>();
+    devices.restart.mockReturnValue(run.promise);
+    const { result } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    // What the engine asks before each request.
+    const isWanted = jest.mocked(screenService.openBackupSyncSignedDevices).mock.lastCall![3];
+    expect(isWanted()).toBe(true);
+    await act(() => result.current.cancel());
+    expect(isWanted()).toBe(false);
+    await run.finish({ ...REFUSED, errorCode: "sync_not_prepared" } as StateRestartResult);
+    expect(result.current).toMatchObject({ view: null, stage: null, restartMessage: "" });
+  });
+
+  it("shows the end of the next one also when the one left before ends behind it", async () => {
+    const left = held<StateRestartResult>();
+    const next = held<StateRestartResult>();
+    devices.keepPhraseNewsTold.mockResolvedValueOnce(true);
+    devices.restart.mockReturnValueOnce(left.promise).mockReturnValueOnce(next.promise);
+    const { result } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    await act(() => result.current.cancel());
+    await act(async () => void result.current.restart());
+    await left.finish({ ...REFUSED, errorCode: "restart_declined" });
+    expect(result.current.stage).not.toBeNull();
+    await next.finish(STARTED_OVER);
+    expect(result.current.restarted).toMatchObject({ status: "start_over" });
+    expect(devices.keepPhraseNewsTold).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the news of one whose end no screen shows", async () => {
+    const run = held<StateRestartResult>();
+    devices.restart.mockReturnValue(run.promise);
+    const { result } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    await act(() => result.current.close());
+    await run.finish(STARTED_OVER);
+    expect(devices.keepPhraseNewsTold).not.toHaveBeenCalled();
+    expect(result.current.statement).toMatchObject({ isStartOver: true, isUndecided: false });
+  });
+
+  it("takes no answer that was pressed for another question", async () => {
+    const answers: unknown[] = [];
+    devices.restart.mockImplementation(async (_now, { askBeforeRestart, phraseQuestions }) => {
+      answers.push(await phraseQuestions.showNewPhrase("shown"));
+      answers.push(await askBeforeRestart(START_OVER));
+      return { ...REFUSED, errorCode: "restart_declined" };
+    });
+    const { result } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    const { handleWrittenDown } = result.current;
+    await act(async () => handleWrittenDown());
+    expect(result.current.stage?.kind).toBe("restart");
+    await act(async () => handleWrittenDown());
+    expect(result.current.stage?.kind).toBe("restart");
+    expect(answers).toEqual([true]);
+    await act(() => result.current.cancel());
+    expect(answers).toEqual([true, false]);
+  });
+
   /** A newer sign-in takes the place of the account without a signed-out screen between. */
   function signInToAnother(core: BackupSyncSessionCore) {
     const state = core.state!;
