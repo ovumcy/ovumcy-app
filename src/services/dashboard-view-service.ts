@@ -193,6 +193,7 @@ export type DashboardViewData = {
   // record — see resolveDaySaveMessage. loadDashboardScreenState swaps in the
   // plain saved label while the journal card edits yesterday.
   daySaveMessage: string;
+  daySaveTone: "success" | "info";
 };
 
 export type DaySaveMessageKey =
@@ -276,26 +277,22 @@ export function resolveDaySaveMessageKey(
   return "neutral";
 }
 
-export function resolveDaySaveMessage(
-  day: string,
-  profile: ProfileRecord,
-  projection: ReturnType<typeof buildCurrentCycleProjection>,
-  locale = "en",
-  hasActivePregnancy = false,
-  pausedTestConcluded = false,
-  postpartumAwaitingCycle = false,
-): string {
+// The three pregnancy texts say when to seek medical care, so they are shown as
+// a note that stays; the banner takes a success away after a moment.
+export function resolveDaySaveTone(key: DaySaveMessageKey): "success" | "info" {
+  switch (key) {
+    case "pregnancy_active":
+    case "pregnancy_paused":
+    case "pregnancy_concluded":
+      return "info";
+    default:
+      return "success";
+  }
+}
+
+export function resolveDaySaveMessage(key: DaySaveMessageKey, locale = "en"): string {
   const dashboardCopy = getDashboardCopy(locale);
-  switch (
-    resolveDaySaveMessageKey(
-      day,
-      profile,
-      projection,
-      hasActivePregnancy,
-      pausedTestConcluded,
-      postpartumAwaitingCycle,
-    )
-  ) {
+  switch (key) {
     case "pregnancy_active":
       return dashboardCopy.saveMessagePregnancyActive;
     case "pregnancy_paused":
@@ -523,7 +520,11 @@ export async function loadDashboardScreenState(
     viewData:
       entryDay === "today"
         ? viewData
-        : { ...viewData, daySaveMessage: editorViewData.actions.savedLabel },
+        : {
+            ...viewData,
+            daySaveMessage: editorViewData.actions.savedLabel,
+            daySaveTone: "success",
+          },
     editorViewData,
   };
 }
@@ -655,6 +656,15 @@ export function buildDashboardViewData(
         suppressPredictions,
       });
 
+  const daySaveKey = resolveDaySaveMessageKey(
+    formatLocalDate(now),
+    profile,
+    projectedCycle,
+    hasActivePregnancy,
+    pausedTestConcluded,
+    postpartumAwaitingCycle,
+  );
+
   return {
     mode: pregnancySection.mode,
     ...(pregnancySection.pregnancyEntryCard
@@ -725,15 +735,8 @@ export function buildDashboardViewData(
     journal: {
       title: dashboardCopy.todayEditor,
     },
-    daySaveMessage: resolveDaySaveMessage(
-      formatLocalDate(now),
-      profile,
-      projectedCycle,
-      locale,
-      hasActivePregnancy,
-      pausedTestConcluded,
-      postpartumAwaitingCycle,
-    ),
+    daySaveMessage: resolveDaySaveMessage(daySaveKey, locale),
+    daySaveTone: resolveDaySaveTone(daySaveKey),
   };
 }
 

@@ -231,7 +231,7 @@ export function DashboardScreen({
         // Contextual day-save feedback (ovumcy-web day-feedback policy): the
         // generic "Saved" is replaced by the phase-aware message, including the
         // pregnancy-pause red-flag. Only a load made after the save knows it.
-        onLoaded: (loadedState) => answer(loadedState.viewData.daySaveMessage),
+        onLoaded: ({ viewData }) => answer(viewData.daySaveMessage, viewData.daySaveTone),
         syncReminders: true,
       });
       await syncManagedPartnerSharedProjections(
@@ -276,6 +276,14 @@ export function DashboardScreen({
       </ScreenScaffold>
     );
   }
+
+  // The pause note stays on the screen, but not past the pause it speaks of,
+  // which a change in the calendar can end.
+  const isOutdatedNote =
+    autosaveStatus?.tone === "info" &&
+    autosaveStatus.message !== state.editorViewData.actions.savingLabel &&
+    autosaveStatus.message !== state.viewData.daySaveMessage;
+  const shownStatus = status ?? (isOutdatedNote ? null : autosaveStatus);
 
   const manualCycleStart = buildManualCycleStartViewData(
     state.profile,
@@ -526,8 +534,8 @@ export function DashboardScreen({
       onToggleTheme={toggleTheme}
       record={state.entry}
       showsSaveAction={hasSaveError}
-      statusMessage={status?.message ?? autosaveStatus?.message ?? ""}
-      statusTone={status?.tone ?? autosaveStatus?.tone}
+      statusMessage={shownStatus?.message ?? ""}
+      statusTone={shownStatus?.tone}
       noticeMessage={noticeMessage ?? ""}
       onDismissNotice={() => setNoticeMessage(null)}
       manualCycleStart={manualCycleStart}

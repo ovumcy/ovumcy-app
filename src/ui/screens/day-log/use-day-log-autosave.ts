@@ -22,9 +22,11 @@ type UseDayLogAutosaveOptions = {
   // `answer` replaces savedLabel for this save, with a text that depends on the
   // days as stored now.
   onSaved?:
-    | ((record: DayLogRecord, answer: (message: string) => void) => Promise<void> | void)
+    | ((record: DayLogRecord, answer: AnswerToSave) => Promise<void> | void)
     | undefined;
 };
+
+type AnswerToSave = (message: string, tone?: "info" | "success") => void;
 
 type AutosaveStatusState = {
   message: string;
@@ -92,13 +94,16 @@ export function useDayLogAutosave({
       followUpRecordRef.current = record;
       followUpRef.current ??= (async () => {
         let savedLabel: string | undefined;
-        const answer = (message: string) => {
+        let savedTone: "info" | "success" = "success";
+        const answer: AnswerToSave = (message, tone = "success") => {
           savedLabel = message;
+          savedTone = tone;
         };
         while (followUpRecordRef.current) {
           const next = followUpRecordRef.current;
           followUpRecordRef.current = null;
           savedLabel = latestLabelsRef.current?.savedLabel;
+          savedTone = "success";
           try {
             await latestSavedCallbackRef.current?.(next, answer);
           } catch {
@@ -111,7 +116,7 @@ export function useDayLogAutosave({
         }
         setIsAutosaving(false);
         if (savedLabel !== undefined && !draft.hasUnsaved()) {
-          setStatus({ message: savedLabel, tone: "success" });
+          setStatus({ message: savedLabel, tone: savedTone });
         }
       })();
     },

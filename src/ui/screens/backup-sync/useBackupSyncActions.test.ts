@@ -667,6 +667,7 @@ describe("useBackupSyncActions", () => {
       expect(core.reloadPartnerAccess).toHaveBeenCalledWith(restoredState);
       expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
         core.viewData.account.status.restored,
+        "success",
       );
       expect(result.current.isRestoringSync).toBe(false);
     });
@@ -686,6 +687,7 @@ describe("useBackupSyncActions", () => {
 
       expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
         "Encrypted backup copy restored from the sync server. Damaged entries left out: 3",
+        "info",
       );
     });
 
@@ -735,6 +737,7 @@ describe("useBackupSyncActions", () => {
       expect(core.setState).toHaveBeenCalledWith(core.state);
       expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
         core.viewData.account.status.restored,
+        "success",
       );
       expect(result.current.isRestoringSync).toBe(false);
     });

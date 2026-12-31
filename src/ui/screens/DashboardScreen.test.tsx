@@ -37,11 +37,20 @@ import { DashboardScreen } from "./DashboardScreen";
 
 const mockUseEffect = React.useEffect;
 const mockPush = jest.fn();
+// The focus effects of the mounted screen; running them again is a return to it.
+const mockFocusEffects = new Set<() => void | (() => void)>();
 
 jest.mock("expo-router", () => {
   return {
     useFocusEffect: (effect: () => void | (() => void)) => {
-      mockUseEffect(effect, [effect]);
+      mockUseEffect(() => {
+        mockFocusEffects.add(effect);
+        const leave = effect();
+        return () => {
+          mockFocusEffects.delete(effect);
+          leave?.();
+        };
+      }, [effect]);
     },
     useRouter: () => ({ push: mockPush, replace: jest.fn() }),
   };
@@ -1181,6 +1190,34 @@ describe("DashboardScreen", () => {
       await fireEvent.press(screen.getByTestId("day-log-pregnancy-positive"));
       expect(await screen.findByText(copy.saveMessagePregnancyPaused)).toBeTruthy();
       expect(screen.queryByText(copy.saveMessageFertile)).toBeNull();
+    });
+
+    // The banner takes only a success ("Done") away by itself.
+    it("stays on the screen, unlike an ordinary saved message", async () => {
+      await renderFertileDay();
+      await fireEvent.press(screen.getByTestId("day-log-mood-4"));
+      await screen.findByText(copy.saveMessageFertile);
+      const banner = () => within(screen.getByTestId("day-log-status-banner"));
+      expect(banner().getByText("Done")).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId("day-log-pregnancy-positive"));
+      await screen.findByText(copy.saveMessagePregnancyPaused);
+      expect(banner().queryByText("Done")).toBeNull();
+      expect(banner().getByText("Info")).toBeTruthy();
+    });
+
+    it("goes once the test was taken back in the calendar", async () => {
+      const storage = await renderFertileDay();
+      await fireEvent.press(screen.getByTestId("day-log-pregnancy-positive"));
+      await screen.findByText(copy.saveMessagePregnancyPaused);
+
+      await storage.writeDayLogRecord(createEmptyDayLogRecord("2026-03-21"));
+      await act(async () => {
+        mockFocusEffects.forEach((effect) => effect());
+      });
+      await waitFor(() =>
+        expect(screen.queryByText(copy.saveMessagePregnancyPaused)).toBeNull(),
+      );
     });
 
     it("says only that the day is saved when the reload after the save fails", async () => {

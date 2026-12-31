@@ -1922,7 +1922,7 @@ function buildImportLeftOutLines(
 }
 
 // Whether the file holds something the device neither has nor gets.
-function isPartOfBackupLeftOut(outcome: ImportOutcome): boolean {
+export function isPartOfBackupLeftOut(outcome: ImportOutcome): boolean {
   return (
     outcome.dayLogsRejected > 0 ||
     outcome.dayLogsUnrecognized > 0 ||

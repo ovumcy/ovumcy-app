@@ -630,7 +630,7 @@ describe("useBackupSyncSessionCore", () => {
 
       expect(result.current.state).toBeNull();
       expect(result.current.errorState).toBeNull();
-      expect(result.current.accountStatusMessage).toBe("");
+      expect(result.current.accountStatus.message).toBe("");
 
       await act(async () => {
         deferred.resolve(true);

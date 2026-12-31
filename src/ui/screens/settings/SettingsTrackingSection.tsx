@@ -22,6 +22,7 @@ type SettingsTrackingSectionProps = {
   state: LoadedSettingsState;
   styles: SettingsFlowStyles;
   trackingStatusMessage: string;
+  trackingStatusTone: "success" | "error";
   viewData: SettingsViewData;
 };
 
@@ -38,6 +39,7 @@ export function SettingsTrackingSection({
   state,
   styles,
   trackingStatusMessage,
+  trackingStatusTone,
   viewData,
 }: SettingsTrackingSectionProps) {
   return (
@@ -153,7 +155,7 @@ export function SettingsTrackingSection({
         <StatusBanner
           message={trackingStatusMessage}
           testID="settings-tracking-status-banner"
-          tone="success"
+          tone={trackingStatusTone}
         />
       ) : null}
     </FeatureCard>

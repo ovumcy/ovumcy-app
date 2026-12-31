@@ -12,6 +12,7 @@ import { rebuildLocalReminderScheduleFromStorage } from "../../../services/local
 import { refreshSettingsStateAfterImport } from "../../../services/settings-screen-service";
 import {
   buildSettingsImportResultMessage,
+  isPartOfBackupLeftOut,
   type LoadedSettingsState,
   type SettingsViewData,
 } from "../../../services/settings-view-service";
@@ -44,6 +45,7 @@ type ImportActionContext = {
   resetImportMessages: () => void;
   setImportErrorMessage: (value: string) => void;
   setImportStatusMessage: (value: string) => void;
+  setImportStatusTone: (value: "success" | "info") => void;
   setIsImporting: (value: boolean) => void;
   setPendingImportPreview: (value: PendingImportPreview | null) => void;
   setState: (value: LoadedSettingsState) => void;
@@ -121,6 +123,7 @@ export async function runConfirmImportAction(
     resetImportMessages,
     setImportErrorMessage,
     setImportStatusMessage,
+    setImportStatusTone,
     setIsImporting,
     setPendingImportPreview,
     setState,
@@ -167,6 +170,7 @@ export async function runConfirmImportAction(
     setImportStatusMessage(
       buildSettingsImportResultMessage(outcome, viewData.import),
     );
+    setImportStatusTone(isPartOfBackupLeftOut(outcome) ? "info" : "success");
   } catch {
     setImportErrorMessage(
       applying
