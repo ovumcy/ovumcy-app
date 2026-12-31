@@ -32,6 +32,10 @@ export type SignedDevicesCopy = {
     // Above the button that shows the code of this device.
     addTitle: string;
     addBody: string;
+    // In the place of `addBody` where the list takes no further change. The button leads
+    // to what a start-over would mean.
+    addFull: string;
+    addFullLabel: string;
     removeLabel: string;
     // For a screen reader, where every button would sound the same.
     removeNumberedLabel: string;
@@ -119,6 +123,8 @@ export type SignedDevicesCopy = {
     sessionsEnded: string;
     sessionsNeedCredentials: string;
     sessionsUnknown: string;
+    // On the sync screen, where the list was closed before the end. It has no "ask again".
+    sessionsLeftOpen: string;
     askAgainLabel: string;
     stepUpExplanation: string;
     openPhrase: string;
@@ -181,6 +187,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Add another device",
       addBody:
         "On the other device, open “Backup & sync”, sign in to this account and enter the recovery phrase. That device then asks for the codes of the devices that stay. One whose code is not entered there is left out, this one too. The button shows the code of this device.",
+      addFull:
+        "The list has taken as many changes as it can hold, so no device can be added. The devices in it keep their backup.",
+      addFullLabel: "See what can be done",
       removeLabel: "Remove",
       removeNumberedLabel: "Remove device %d",
       refreshLabel: "Read the list again",
@@ -293,6 +302,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "The server asks for your password and a code before it ends the sign-in of a removed device. Until then that device can stay signed in, but it cannot open new backups.",
       sessionsUnknown:
         "The server did not say whether a removed device is still signed in. Ask again when you are online.",
+      sessionsLeftOpen:
+        "A removed device may still be signed in, but it cannot open new backups. Under “Devices” on this screen you can see who is signed in, and end a sign-in.",
       askAgainLabel: "Ask the server again",
       stepUpExplanation:
         "Enter your account password and a current code to end the sign-in of the removed device.",
@@ -363,6 +374,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Добавить другое устройство",
       addBody:
         "На другом устройстве откройте «Резервная копия и синхронизация», войдите в этот аккаунт и введите фразу восстановления. Затем то устройство спросит коды устройств, которые остаются. То, чей код там не введут, в аккаунте не останется, в том числе и это. Кнопка показывает код этого устройства.",
+      addFull:
+        "Список больше не вмещает изменений, поэтому добавить устройство нельзя. У устройств из списка резервная копия сохраняется.",
+      addFullLabel: "Что можно сделать",
       removeLabel: "Убрать",
       removeNumberedLabel: "Убрать устройство %d",
       refreshLabel: "Прочитать список снова",
@@ -476,6 +490,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Чтобы завершить вход убранного устройства, сервер просит ваш пароль и код. До этого оно может оставаться в аккаунте, но новые резервные копии открыть не сможет.",
       sessionsUnknown:
         "Сервер не сообщил, выполнен ли ещё вход на убранном устройстве. Спросите снова, когда будет связь.",
+      sessionsLeftOpen:
+        "На убранном устройстве вход, возможно, ещё выполнен, но новые резервные копии оно открыть не может. На этом экране, в разделе «Устройства», видно, где выполнен вход, и его можно завершить.",
       askAgainLabel: "Спросить сервер снова",
       stepUpExplanation:
         "Введите пароль аккаунта и текущий код, чтобы завершить вход убранного устройства.",
@@ -546,6 +562,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Añadir otro dispositivo",
       addBody:
         "En el otro dispositivo, abre «Copia y sync», inicia sesión en esta cuenta e introduce la frase de recuperación. Ese dispositivo pide entonces los códigos de los dispositivos que se quedan. El dispositivo cuyo código no se introduzca allí queda fuera, también este. El botón muestra el código de este dispositivo.",
+      addFull:
+        "La lista ya no admite más cambios, así que no se puede añadir ningún dispositivo. Los dispositivos de la lista conservan su copia.",
+      addFullLabel: "Ver qué se puede hacer",
       removeLabel: "Quitar",
       removeNumberedLabel: "Quitar el dispositivo %d",
       refreshLabel: "Leer la lista de nuevo",
@@ -660,6 +679,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "El servidor pide tu contraseña y un código antes de cerrar la sesión de un dispositivo quitado. Hasta entonces ese dispositivo puede seguir con la sesión iniciada, pero no puede abrir copias nuevas.",
       sessionsUnknown:
         "El servidor no indicó si un dispositivo quitado sigue con la sesión iniciada. Vuelve a preguntar cuando tengas conexión.",
+      sessionsLeftOpen:
+        "Un dispositivo quitado puede seguir con la sesión iniciada, pero no puede abrir copias nuevas. En «Dispositivos», en esta pantalla, puedes ver dónde hay una sesión iniciada y cerrarla.",
       askAgainLabel: "Preguntar otra vez al servidor",
       stepUpExplanation:
         "Introduce la contraseña de tu cuenta y un código actual para cerrar la sesión del dispositivo quitado.",
@@ -731,6 +752,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Weiteres Gerät hinzufügen",
       addBody:
         "Öffnen Sie auf dem anderen Gerät „Backup & Sync“, melden Sie sich bei diesem Konto an und geben Sie die Wiederherstellungsphrase ein. Das Gerät fragt dann nach den Codes der Geräte, die bleiben. Ein Gerät, dessen Code dort nicht eingegeben wird, fällt weg, auch dieses hier. Die Schaltfläche zeigt den Code dieses Geräts.",
+      addFull:
+        "Die Liste nimmt keine Änderung mehr auf, daher kann kein Gerät hinzugefügt werden. Die Geräte in der Liste behalten ihre Sicherung.",
+      addFullLabel: "Was möglich ist",
       removeLabel: "Entfernen",
       removeNumberedLabel: "Gerät %d entfernen",
       refreshLabel: "Liste erneut lesen",
@@ -850,6 +874,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Der Server verlangt Ihr Passwort und einen Code, bevor er die Anmeldung eines entfernten Geräts beendet. Bis dahin kann das Gerät angemeldet bleiben, neue Sicherungen kann es aber nicht öffnen.",
       sessionsUnknown:
         "Der Server hat nicht mitgeteilt, ob ein entferntes Gerät noch angemeldet ist. Fragen Sie erneut, wenn Sie online sind.",
+      sessionsLeftOpen:
+        "Ein entferntes Gerät ist möglicherweise noch angemeldet, kann aber keine neuen Sicherungen öffnen. Unter „Geräte“ auf diesem Bildschirm sehen Sie, welche Geräte angemeldet sind, und können eine Anmeldung beenden.",
       askAgainLabel: "Server erneut fragen",
       stepUpExplanation:
         "Geben Sie das Passwort Ihres Kontos und einen aktuellen Code ein, um die Anmeldung des entfernten Geräts zu beenden.",
@@ -920,6 +946,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Ajouter un autre appareil",
       addBody:
         "Sur l'autre appareil, ouvrez « Sauvegarde et sync », connectez-vous à ce compte et saisissez la phrase de récupération. Cet autre appareil demande alors les codes des appareils qui restent. Un appareil dont le code n'y est pas saisi est laissé de côté, celui-ci aussi. Le bouton affiche le code de cet appareil.",
+      addFull:
+        "La liste n'accepte plus aucun changement, aucun appareil ne peut donc y être ajouté. Les appareils de la liste gardent leur sauvegarde.",
+      addFullLabel: "Voir ce qui est possible",
       removeLabel: "Retirer",
       removeNumberedLabel: "Retirer l'appareil %d",
       refreshLabel: "Relire la liste",
@@ -1034,6 +1063,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Le serveur demande votre mot de passe et un code avant de mettre fin à la connexion d'un appareil retiré. D'ici là, cet appareil peut rester connecté, mais il ne peut pas ouvrir les nouvelles sauvegardes.",
       sessionsUnknown:
         "Le serveur n'a pas indiqué si un appareil retiré est encore connecté. Redemandez quand vous serez en ligne.",
+      sessionsLeftOpen:
+        "Un appareil retiré est peut-être encore connecté, mais il ne peut pas ouvrir les nouvelles sauvegardes. Sous « Appareils », sur cet écran, vous pouvez voir quels appareils sont connectés et en déconnecter un.",
       askAgainLabel: "Redemander au serveur",
       stepUpExplanation:
         "Saisissez le mot de passe de votre compte et un code actuel pour mettre fin à la connexion de l'appareil retiré.",
@@ -1105,6 +1136,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Aggiungi un altro dispositivo",
       addBody:
         "Sull'altro dispositivo apri «Backup & sync», accedi a questo account e inserisci la frase di recupero. Quel dispositivo chiede poi i codici dei dispositivi che restano. Un dispositivo il cui codice non viene inserito lì resta fuori, anche questo. Il pulsante mostra il codice di questo dispositivo.",
+      addFull:
+        "L'elenco non accetta più modifiche, quindi non si può aggiungere nessun dispositivo. I dispositivi nell'elenco mantengono il loro backup.",
+      addFullLabel: "Vedi che cosa si può fare",
       removeLabel: "Rimuovi",
       removeNumberedLabel: "Rimuovi il dispositivo %d",
       refreshLabel: "Leggi di nuovo l'elenco",
@@ -1219,6 +1253,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Il server chiede la tua password e un codice prima di chiudere l'accesso di un dispositivo rimosso. Fino ad allora quel dispositivo può restare connesso, ma non può aprire i nuovi backup.",
       sessionsUnknown:
         "Il server non ha detto se un dispositivo rimosso è ancora connesso. Chiedi di nuovo quando hai la connessione.",
+      sessionsLeftOpen:
+        "Un dispositivo rimosso potrebbe essere ancora connesso, ma non può aprire i nuovi backup. In «Dispositivi», in questa schermata, puoi vedere quali dispositivi sono connessi e disconnetterne uno.",
       askAgainLabel: "Chiedi di nuovo al server",
       stepUpExplanation:
         "Inserisci la password del tuo account e un codice attuale per chiudere l'accesso del dispositivo rimosso.",
@@ -1290,6 +1326,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Tilføj en anden enhed",
       addBody:
         "Åbn “Backup og synkronisering” på den anden enhed, log ind på denne konto, og indtast gendannelsesfrasen. Den enhed beder så om koderne for de enheder, der bliver. En enhed, hvis kode ikke indtastes dér, bliver udeladt, også denne. Knappen viser denne enheds kode.",
+      addFull:
+        "Listen tager ikke imod flere ændringer, så der kan ikke tilføjes nogen enhed. Enhederne på listen beholder deres backup.",
+      addFullLabel: "Se, hvad der kan gøres",
       removeLabel: "Fjern",
       removeNumberedLabel: "Fjern enhed %d",
       refreshLabel: "Læs listen igen",
@@ -1403,6 +1442,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Serveren beder om din adgangskode og en kode, før den afslutter en fjernet enheds login. Indtil da kan enheden forblive logget ind, men den kan ikke åbne nye backupper.",
       sessionsUnknown:
         "Serveren sagde ikke, om en fjernet enhed stadig er logget ind. Spørg igen, når du er online.",
+      sessionsLeftOpen:
+        "En fjernet enhed er måske stadig logget ind, men den kan ikke åbne nye backupper. Under “Enheder” på denne skærm kan du se, hvilke enheder der er logget ind, og logge en af dem ud.",
       askAgainLabel: "Spørg serveren igen",
       stepUpExplanation:
         "Indtast adgangskoden til din konto og en aktuel kode for at afslutte den fjernede enheds login.",
@@ -1473,6 +1514,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       addTitle: "Tambah peranti lain",
       addBody:
         "Pada peranti yang satu lagi, buka “Sandaran & segerak”, log masuk ke akaun ini dan masukkan frasa pemulihan. Peranti itu kemudian meminta kod peranti yang kekal. Peranti yang kodnya tidak dimasukkan di sana akan ditinggalkan, termasuk peranti ini. Butang ini menunjukkan kod peranti ini.",
+      addFull:
+        "Senarai itu tidak menerima perubahan lagi, jadi tiada peranti boleh ditambahkan. Peranti dalam senarai mengekalkan sandarannya.",
+      addFullLabel: "Lihat apa yang boleh dilakukan",
       removeLabel: "Buang",
       removeNumberedLabel: "Buang peranti %d",
       refreshLabel: "Baca senarai sekali lagi",
@@ -1589,6 +1633,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Pelayan meminta kata laluan anda dan satu kod sebelum menamatkan log masuk peranti yang dibuang. Sehingga itu, peranti tersebut mungkin kekal dilog masuk, tetapi ia tidak boleh membuka sandaran baharu.",
       sessionsUnknown:
         "Pelayan tidak menyatakan sama ada peranti yang dibuang masih dilog masuk. Tanya sekali lagi apabila anda dalam talian.",
+      sessionsLeftOpen:
+        "Peranti yang dibuang mungkin masih dilog masuk, tetapi ia tidak boleh membuka sandaran baharu. Di bawah “Peranti” pada skrin ini, anda boleh melihat peranti yang dilog masuk dan melog keluar salah satunya.",
       askAgainLabel: "Tanya pelayan sekali lagi",
       stepUpExplanation:
         "Masukkan kata laluan akaun anda dan kod semasa untuk menamatkan log masuk peranti yang dibuang.",

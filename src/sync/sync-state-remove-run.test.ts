@@ -1,3 +1,4 @@
+import * as registryRules from "../security/protocol-v2-registry";
 import { removeDevices, renameDevice } from "../security/protocol-v2-registry-builder";
 import { keysOf, read } from "../test/epoch-change-fixture";
 import { built } from "../test/registry-fixture";
@@ -919,6 +920,21 @@ describe("the list of devices", () => {
       { isThisDevice: true, letIn: { by: null, how: "with_first_phrase" } },
       { isThisDevice: false, letIn: { by: null, how: "with_first_phrase" } },
     ]);
+  });
+
+  it("says that no change goes into it any more, also without the server", async () => {
+    const setup = await setUp();
+    await read(setup.phone);
+    const { length } = setup.server.state.entries;
+    jest.replaceProperty(registryRules, "MAX_REGISTRY_ENTRIES", (length + 1) as never);
+    expect(await runStateDevices(setup.input)).toMatchObject({ isFull: false });
+    jest.replaceProperty(registryRules, "MAX_REGISTRY_ENTRIES", length as never);
+    expect(await runStateDevices(setup.input)).toMatchObject({ isFull: true, isCurrentList: true });
+    setup.server.intercept("getRegistry", lostRequest);
+    expect(await runStateDevices(setup.input)).toMatchObject({
+      isFull: true,
+      isCurrentList: false,
+    });
   });
 
   it("shows nothing from here when the list was lost on this device too", async () => {

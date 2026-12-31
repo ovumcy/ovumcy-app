@@ -113,6 +113,7 @@ const listWith = (change: Partial<List> = {}): List => ({
   phraseNews: null,
   hasReturnedPackage: false,
   canSendPackage: true,
+  isFull: false,
   isCurrentList: true,
   ...change,
 });

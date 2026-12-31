@@ -503,6 +503,8 @@ export type StateDevicesResult =
       hasReturnedPackage: ReadyState["hasReturnedPackage"];
       /** This device holds the key that `runStatePackage` seals. */
       canSendPackage: boolean;
+      /** No change goes into it any more. Backups do. */
+      isFull: boolean;
       /** False without an answer of the server: this is the list as last read. */
       isCurrentList: boolean;
     }
@@ -531,6 +533,7 @@ export function runStateDevices(input: StateRunInput): Promise<StateDevicesResul
         phraseNews: await readPhraseNews(run.context.stores, state, waiting),
         hasReturnedPackage: state.hasReturnedPackage,
         canSendPackage: canSealPackage(state),
+        isFull: isFull(state),
         isCurrentList: true,
       };
     } catch (error) {
@@ -585,8 +588,13 @@ async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesRe
     phraseNews: await readPhraseNews(stores, known.state, known.waiting, { isStored: true }),
     hasReturnedPackage: null,
     canSendPackage: false,
+    isFull: isFull(known.state),
     isCurrentList: false,
   };
+}
+
+function isFull({ registry }: Pick<ReadyState, "registry">): boolean {
+  return registry.entries.length >= MAX_REGISTRY_ENTRIES;
 }
 
 /**
