@@ -144,6 +144,7 @@ async function createOwnPhone(
     ...server.api,
     login: jest.fn(async () => ({ ok: true, auth })),
     attachDevice: jest.fn(async () => ({ ok: true })),
+    listDevices: jest.fn(async () => ({ ok: true, devices: [] })),
     removeDevice: jest.fn(async () => ({ ok: true })),
     getCapabilities: jest.fn(async () => ({ ok: true, capabilities })),
     getRecoveryKey: jest.fn(async () => ({ ok: false, errorCode: "recovery_package_not_found" })),
@@ -401,8 +402,8 @@ describe("a phone that recovers with the password", () => {
     await expectJoined(phone);
   });
 
-  it("leaves out the devices whose codes were not entered", async () => {
-    const { server } = await createAccount();
+  it("leaves out the devices whose codes were not entered, and ends their sessions", async () => {
+    const { server, owner } = await createAccount();
     const tablet = createPhone(server, "tablet");
     await joinWithPhrase(tablet, server, RECOVERY);
     const phone = await createOwnPhone(server);
@@ -410,9 +411,26 @@ describe("a phone that recovers with the password", () => {
       keepCodes: codesOf(server, [tablet.context.deviceID]),
     }));
 
-    expect(await phone.recover()).toMatchObject({ ok: true, joinedAccount: { stillListed: [] } });
+    const { deviceID } = owner.context;
+    phone.client.listDevices.mockResolvedValue({ ok: true, devices: [{ deviceID }] } as never);
+    phone.client.removeDevice.mockResolvedValueOnce({ ok: false, errorCode: "network_failed" });
+
+    expect(await phone.recover()).toMatchObject({
+      ok: true,
+      joinedAccount: { stillListed: [], leftSessions: { sessions: "unknown" } },
+    });
     expect(idsOf(server)).toEqual([tablet.context.deviceID, await phone.ownID()]);
     await expectJoined(phone);
+
+    // The phone is a member by now, and the sign-in ends what is left.
+    expect(await phone.recover()).toMatchObject({
+      ok: true,
+      joinedAccount: { leftSessions: { sessions: "ended", openSessions: [] } },
+    });
+    expect(phone.client.removeDevice.mock.calls.map(([, input]) => input)).toEqual([
+      { deviceID },
+      { deviceID },
+    ]);
   });
 
   it("makes its own diary the first backup where the account has none", async () => {

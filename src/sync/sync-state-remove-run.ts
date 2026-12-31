@@ -57,8 +57,6 @@ import {
   sendRemoval,
 } from "./sync-state-remove";
 import {
-  endRemovedSessions,
-  type EndedSessions,
   oneAtATime,
   openRun,
   type Run,
@@ -67,6 +65,7 @@ import {
   type StateRunInput,
   withOwnKeys,
 } from "./sync-state-run";
+import { endLeftSessions, type LeftSessions } from "./sync-state-sessions";
 import type { ShownBackup } from "./sync-state-write";
 import { readSyncRestoreEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 
@@ -129,16 +128,14 @@ type ListChanged<Status> = {
   status: Status;
   /** Everything this device took out, also with an earlier attempt that arrived now. */
   removed: readonly ListedDevice[];
-  sessions: EndedSessions;
-  /** With `needs_credentials`: removed devices whose sessions are still there. */
-  openSessions: readonly string[];
   /** Whoever set the phrase in force can still open the backup and join again. */
   hasOpenPhrase: boolean;
   /** The diary here has taken the place of the backup. */
   usedOwnDiary: boolean;
   /** The backup is not the one the diary here is based on: offer a restore. */
   hasOtherBackup: boolean;
-} & PhraseReport;
+} & LeftSessions &
+  PhraseReport;
 
 export type StateRemovalResult =
   /**
@@ -321,7 +318,7 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
     const removed = findRemovedBy(registry, context.deviceID, firstOwn);
     const hasAgreed = agreed !== null;
     const finish = async <Status>(status: Status) => {
-      const ended = await endRemovedSessions(run, registry);
+      const ended = await endLeftSessions(run, registry);
       await showToCloud(run);
       const { backup } = state;
       return {

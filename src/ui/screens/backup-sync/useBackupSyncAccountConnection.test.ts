@@ -849,7 +849,12 @@ describe("useBackupSyncAccountConnection", () => {
       mockRecoverBackupSyncAccess.mockResolvedValue({
         ok: true,
         state: joined,
-        joinedAccount: { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false },
+        joinedAccount: {
+          stillListed: [],
+          entriesLeftOut: 0,
+          hasOtherBackup: false,
+          leftSessions: { sessions: "ended", openSessions: [] },
+        },
       });
       const core = createBackupSyncSessionCoreMock({ recoveryPhraseInputValue: "a phrase" });
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));

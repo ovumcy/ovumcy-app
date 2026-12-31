@@ -78,11 +78,20 @@ export async function setUp() {
   await secretStore.writeSyncSecrets(own.record);
 
   const attached = new Set([deviceID, tablet.context.deviceID]);
+  /** The one device id that the session of this phone is bound to. */
+  const session = { boundTo: deviceID };
   const client = {
     ...server.api,
     getCapabilities: async () => ({
       ok: true,
       capabilities: { protocolVersions: [1, 2], maxBlobBytes: MAX_BLOB_BYTES },
+    }),
+    attachDevice: jest.fn(async (_: string, input: { deviceID: string }): Promise<unknown> => {
+      if (session.boundTo !== input.deviceID) {
+        return { ok: false, errorCode: "generic" };
+      }
+      attached.add(input.deviceID);
+      return { ok: true };
     }),
     listDevices: jest.fn(async () => ({
       ok: true,
@@ -129,6 +138,7 @@ export async function setUp() {
     epochKey,
     client,
     attached,
+    session,
     screen,
     input,
     remove,

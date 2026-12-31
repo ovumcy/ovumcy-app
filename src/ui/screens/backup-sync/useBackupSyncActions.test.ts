@@ -1115,7 +1115,12 @@ describe("the current recovery phrase after a refused upload", () => {
   it("shows what a join has put on this device", async () => {
     const base = createLoadedSettingsStateFixture();
     const state = { ...base, profile: { ...base.profile, cycleLength: 35 } };
-    const joinedAccount = { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false };
+    const joinedAccount = {
+      stillListed: [],
+      entriesLeftOut: 0,
+      hasOtherBackup: false,
+      leftSessions: { sessions: "ended" as const, openSessions: [] },
+    };
     const { core } = await submit({ ok: true, state, joinedAccount });
     const [update] = jest.mocked(core.setState).mock.calls.at(-1)!;
     expect((update as (current: typeof base) => unknown)(base)).toMatchObject({

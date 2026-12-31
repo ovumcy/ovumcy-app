@@ -94,7 +94,12 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       );
 
     it("passes the question on, and what the join found", async () => {
-      const joinedAccount = { stillListed: [], entriesLeftOut: 2, hasOtherBackup: false };
+      const joinedAccount = {
+        stillListed: [],
+        entriesLeftOut: 2,
+        hasOtherBackup: false,
+        leftSessions: { sessions: "ended" as const, openSessions: [] },
+      };
       const spy = jest
         .spyOn(syncClientService, "recoverSyncAccess")
         .mockResolvedValue({ ...signedIn, joinedAccount });

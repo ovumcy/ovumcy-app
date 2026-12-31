@@ -1,0 +1,97 @@
+import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2-registry";
+import { findLeftDevices } from "../security/protocol-v2-registry-origins";
+import { requireCurrent } from "./sync-state-read";
+import type { Run } from "./sync-state-run";
+import { wireDeviceLabel } from "./sync-wire-device-label";
+
+/**
+ * The server's sessions of devices that have left the signed list. The list keeps such a
+ * device out of every later backup; this takes its access to the account.
+ */
+
+export type EndedSessions =
+  /** None is left that was bound to such a device. One bound to no device can be. */
+  | "ended"
+  /** The server asks for the password and a code first (`removeSyncDevice`). */
+  | "needs_credentials"
+  /** No answer: offer it again. */
+  | "unknown";
+
+export type LeftSessions = {
+  sessions: EndedSessions;
+  /** With `needs_credentials`: the devices to end with them, one after the other. */
+  openSessions: readonly string[];
+};
+
+/**
+ * Ends the sessions of every device that was in the list and is not any more, whoever
+ * took it out and whenever: by a removal, or when another device joined without it. A
+ * run that met such an entry only after it had landed would else never end them. It
+ * never fails the run.
+ */
+export async function endLeftSessions(
+  { context, client }: Pick<Run, "context" | "client">,
+  registry: VerifiedRegistry,
+): Promise<LeftSessions> {
+  const plain = (sessions: EndedSessions): LeftSessions => ({ sessions, openSessions: [] });
+  try {
+    const left = new Set(findLeftDevices(registry));
+    // Only a member may judge by the list who else is none.
+    if (left.size === 0 || !findListedDevice(registry.newest.body, context.deviceID)) {
+      return plain("ended");
+    }
+    const call = async <R>(send: (token: string) => Promise<R>) => {
+      await requireCurrent(context);
+      return context.callSync(send);
+    };
+    const attached = await call((token) => client.listDevices(token));
+    if (!attached.ok) {
+      return plain("unknown");
+    }
+    const bound = attached.devices
+      .map(({ deviceID }) => deviceID)
+      .filter((deviceID) => left.has(deviceID));
+    if (bound.length === 0) {
+      return plain("ended");
+    }
+
+    // This phone can have been one of them before it joined again on the same session,
+    // which stays bound to the earlier id. The server takes an attach only for the id
+    // that a session is bound to, so its answer tells. The own id goes first: a session
+    // that is bound to none takes it, and not that of a device that has left.
+    const attach = (deviceID: string) =>
+      call((token) => client.attachDevice(token, { deviceID, deviceLabel: wireDeviceLabel("") }));
+    const own = await attach(context.deviceID);
+    if (!own.ok && own.errorCode !== "generic") {
+      return plain("unknown");
+    }
+    // All of them before the first is ended: those that are left go to the person, who
+    // must not be led to end the session of this phone.
+    const others: string[] = [];
+    for (const deviceID of bound) {
+      const probe = own.ok ? null : await attach(deviceID);
+      if (probe && !probe.ok && probe.errorCode !== "generic") {
+        return plain("unknown");
+      }
+      if (!probe?.ok) {
+        others.push(deviceID);
+      }
+    }
+    const notEnded: string[] = [];
+    for (const [index, deviceID] of others.entries()) {
+      const answer = await call((token) => client.removeDevice(token, { deviceID }));
+      if (!answer.ok && answer.errorCode === "invalid_current_password") {
+        return {
+          sessions: "needs_credentials",
+          openSessions: [...notEnded, ...others.slice(index)],
+        };
+      }
+      if (!answer.ok && answer.errorCode !== "device_not_found") {
+        notEnded.push(deviceID);
+      }
+    }
+    return plain(notEnded.length === 0 ? "ended" : "unknown");
+  } catch {
+    return plain("unknown");
+  }
+}

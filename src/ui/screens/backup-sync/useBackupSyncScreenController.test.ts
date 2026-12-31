@@ -570,7 +570,12 @@ describe("useBackupSyncScreenController", () => {
         flowProps: { ownCodeEntry: null, joinResult: null },
       });
 
-      const joinedAccount = { stillListed: [], entriesLeftOut: 3, hasOtherBackup: true };
+      const joinedAccount = {
+        stillListed: [],
+        entriesLeftOut: 3,
+        hasOtherBackup: true,
+        leftSessions: { sessions: "ended" as const, openSessions: [] },
+      };
       mockUseBackupSyncJoin.mockReturnValue(createJoinFixture({ joinedAccount }));
       mockUseBackupSyncDeviceCode.mockReturnValue(createDeviceCodeFixture({ isOffered: true }));
       await rerender(undefined);

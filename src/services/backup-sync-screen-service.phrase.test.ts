@@ -92,7 +92,12 @@ describe("the account's current phrase", () => {
     const joined = {
       ok: true as const,
       preferences,
-      joinedAccount: { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false },
+      joinedAccount: {
+        stillListed: [],
+        entriesLeftOut: 0,
+        hasOtherBackup: false,
+        leftSessions: { sessions: "ended" as const, openSessions: [] },
+      },
     };
     const { run } = await adopt(joined);
     expect(await run()).toMatchObject({ ...joined, state: { profile: imported } });
