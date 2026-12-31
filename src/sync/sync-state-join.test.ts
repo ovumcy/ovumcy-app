@@ -384,6 +384,24 @@ describe("joining", () => {
     );
   });
 
+  it("still knows that sessions beside a list it put there can be open", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const { storage } = tablet.context.stores;
+    const replacing = "ab".repeat(32);
+    const earlier = "cd".repeat(32);
+    const note = { known: earlier, attempt: earlier, follows: earlier, replacing };
+    await storage.writePhraseNote(note, () => true);
+    const account = await open(tablet, phrase);
+    await takeDiary(tablet, account);
+    expect(await storage.readPhraseNote()).toEqual({
+      known: account.registry.newest.hash,
+      attempt: null,
+      follows: null,
+      replacing,
+    });
+  });
+
   it("leaves devices out, advances the epoch and seals the server's backup again", async () => {
     const { server, phone } = await setUp();
     await addTablet(server, phone);
