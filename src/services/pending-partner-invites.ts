@@ -1,7 +1,7 @@
 import type {
   ManagedCloudPartnerAccessOverview,
   ManagedCloudPartnerInvite,
-} from "../../../sync/managed-cloud-api-client";
+} from "../sync/managed-cloud-api-client";
 
 // Only invites still awaiting a response: an accepted invite already shows up as
 // an active grant, and a revoked or expired one can no longer be accepted. An

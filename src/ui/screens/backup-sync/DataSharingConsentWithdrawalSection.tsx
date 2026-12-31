@@ -12,16 +12,20 @@ type DataSharingConsentWithdrawalSectionProps = {
   errorMessage: string;
   hasConsent: boolean;
   isBusy: boolean;
+  needsSignIn: boolean;
+  onSignIn: () => void;
   onWithdraw: () => void | Promise<void>;
   statusMessage: string;
   viewData: DataSharingConsentWithdrawalViewData;
 };
 
-/** Shown while a consent is stored, and afterwards only to confirm the withdrawal. */
+/** Shown while a consent is stored, and afterwards only to say how the withdrawal ended. */
 export function DataSharingConsentWithdrawalSection({
   errorMessage,
   hasConsent,
   isBusy,
+  needsSignIn,
+  onSignIn,
   onWithdraw,
   statusMessage,
   viewData,
@@ -50,6 +54,14 @@ export function DataSharingConsentWithdrawalSection({
             message={errorMessage}
             testID="data-sharing-consent-withdrawal-error"
             tone="error"
+          />
+        ) : null}
+        {needsSignIn ? (
+          <AppButton
+            disabled={isBusy}
+            label={viewData.signInLabel}
+            onPress={onSignIn}
+            testID="data-sharing-consent-sign-in-button"
           />
         ) : null}
         {hasConsent ? (

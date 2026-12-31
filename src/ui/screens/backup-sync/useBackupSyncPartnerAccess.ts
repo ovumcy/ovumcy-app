@@ -27,7 +27,7 @@ import { runDeviceAuthGate } from "../device-auth-gate";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { ManagedCloudPartnerAccessLevel } from "../../../sync/managed-cloud-api-client";
 import { resolvePartnerErrorMessage } from "./backup-sync-partner-errors";
-import { listPendingPartnerInvites } from "./pending-partner-invites";
+import { listPendingPartnerInvites } from "../../../services/pending-partner-invites";
 import { withdrawDataSharingConsent } from "../../../services/data-sharing-consent-service";
 
 function isInviteSecretUsable(inviteToken: string, inviteSecretHex: string): boolean {
