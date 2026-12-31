@@ -30,6 +30,7 @@ import {
   type SyncStateServer,
 } from "../test/sync-state-server";
 import { loadDeviceRegistry } from "./device-registry-state";
+import { updatePhraseNote } from "./phrase-note";
 import type { SyncStateWrite } from "./sync-api-client";
 import type { SyncBlobRecord, ToldPhrase } from "./sync-contract";
 import { readObstacle } from "./sync-state-obstacle";
@@ -573,6 +574,29 @@ describe("a start-over that was interrupted", () => {
     expect(await known()).toMatchObject({ status: "new_in_force", isLastShown: true });
   });
 
+  it("is told of when a first backup goes on with it", async () => {
+    const { setup } = await interrupt(lostRequest, async () => {
+      const begun = await setUpRestart();
+      await loseKeys(begun);
+      begun.server.state = await foreignState();
+      return begun;
+    });
+    setup.server.state = EMPTY;
+    const { hash } = (await loadStored(setup)).trust.pending!;
+    const created = await createFirstState(setup.phone.context, {
+      label: "Phone",
+      recovery: null,
+      phraseFingerprint: PHRASE_FINGERPRINT,
+      agreedEntry: hash,
+      snapshot: utf8ToBytes("diary"),
+      maxBlobBytes: 1 << 20,
+    });
+    expect(created).toMatchObject({ status: "created" });
+    expect(await runStateDevices(setup.input)).toMatchObject({
+      phraseNews: { status: "new_in_force", isLastShown: true },
+    });
+  });
+
   it("is told of also when it arrives after the person heard that it did not", async () => {
     let write: () => Promise<unknown> = async () => undefined;
     const { setup } = await interrupt(async (send) => {
@@ -773,6 +797,23 @@ async function loseKeys({ input }: Pick<RestartSetup, "input">) {
 const digestOf = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
 
 describe("a phone without keys", () => {
+  it.each([null, "ab".repeat(32)])(
+    "takes its first list for no start-over that arrived, with an earlier attempt %s",
+    async (attempt) => {
+      const setup = await setUpRestart();
+      const { stores, wipeEpoch } = setup.phone.context;
+      const note = { known: "cd".repeat(32), attempt, follows: null };
+      expect(await updatePhraseNote(stores, wipeEpoch, () => note)).toBe(true);
+      await loseKeys(setup);
+      setup.server.state = EMPTY;
+      expect(await setup.restart()).toMatchObject({ errorCode: "nothing_to_replace" });
+      const { secretStore } = setup.input;
+      expect(await confirmRecoveryPhrase(secretStore, own.recoveryPhrase)).toBe("confirmed");
+      expect(await setup.upload()).toMatchObject({ ok: true, phraseNews: null });
+      expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
+    },
+  );
+
   it("is told that nothing is there to replace", async () => {
     const setup = await setUpRestart();
     await loseKeys(setup);
