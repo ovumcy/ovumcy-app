@@ -48,6 +48,7 @@ import {
   type SyncSnapshot,
   withOwnKeys,
 } from "./sync-state-run";
+import { endLeftSessions, type LeftSessions } from "./sync-state-sessions";
 
 /**
  * Every path on which a person enters the recovery phrase of an account that is
@@ -120,6 +121,8 @@ export type JoinedAccount = {
   entriesLeftOut: number;
   /** The account's backup is not the one the diary here is based on: offer a restore. */
   hasOtherBackup: boolean;
+  /** What became of the sessions of devices that are not in the list any more. */
+  leftSessions: LeftSessions;
 };
 
 export type StateJoinResult<S extends SignedIn, F extends SignInFailure> =
@@ -147,8 +150,11 @@ export function runStateJoin<S extends SignedIn, F extends SignInFailure>(
       if (isOtherAccount && stored.accountId && input.accountId) {
         throw refuse("phrase_of_other_account");
       }
+      const leftSessions = await endLeftSessions(run, opening.state.registry);
       const signedIn = await input.store(null);
-      return signedIn.ok ? describeMember(signedIn, opening.state) : signedIn;
+      return signedIn.ok
+        ? describeMember(signedIn, opening.state, { stillListed: [], entriesLeftOut: 0, leftSessions })
+        : signedIn;
     }
     if (await hasNothing(run, opening, isOtherAccount)) {
       return { ok: true, status: "no_list" };
@@ -250,6 +256,7 @@ async function replaceAndJoin<S extends SignedIn, F extends SignInFailure>(
         const member = describeMember({ ...signedIn, preferences }, result.state, {
           stillListed: listDevices(result.state, result.stillListed),
           entriesLeftOut: imported?.entriesLeftOut ?? 0,
+          leftSessions: await endLeftSessions(run, result.state.registry),
         });
         // The messages of a missing key say that the diary here was not changed.
         if (!member.ok && imported !== null) {
@@ -327,7 +334,7 @@ function problemOf(refusal: ChoiceRefusal): JoinProblem {
 function describeMember<S extends SignedIn>(
   signedIn: S,
   state: ReadyState,
-  account: Omit<JoinedAccount, "hasOtherBackup"> = { stillListed: [], entriesLeftOut: 0 },
+  account: Omit<JoinedAccount, "hasOtherBackup">,
 ): { ok: true; status: "joined"; signedIn: S; account: JoinedAccount } | (StateRunFailure & { signedIn: S }) {
   if (state.epochKey === null) {
     return { ...refusalOfKey(state).failure, signedIn };

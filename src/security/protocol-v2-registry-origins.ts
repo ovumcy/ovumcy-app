@@ -76,6 +76,12 @@ export function findRemovedBy(
   );
 }
 
+/** The devices that were in the list and are not any more, whoever took them out. */
+export function findLeftDevices({ entries, newest }: VerifiedRegistry): string[] {
+  const ids = entries.flatMap(({ body }) => body.devices.map(({ device_id: deviceID }) => deviceID));
+  return [...new Set(ids)].filter((deviceID) => !findListedDevice(newest.body, deviceID));
+}
+
 /**
  * The listed devices that one of `removed` let in, directly or through another, and
  * those that a device let in which is no longer listed. In the order of the list.

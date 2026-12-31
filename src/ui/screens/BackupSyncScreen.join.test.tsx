@@ -140,7 +140,13 @@ function adoptAsks(
   return answers;
 }
 const joinedWith = (change: Partial<JoinedAccount> = {}) => ({
-  joinedAccount: { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false, ...change },
+  joinedAccount: {
+    stillListed: [],
+    entriesLeftOut: 0,
+    hasOtherBackup: false,
+    leftSessions: { sessions: "ended" as const, openSessions: [] },
+    ...change,
+  },
 });
 
 beforeEach(() => {

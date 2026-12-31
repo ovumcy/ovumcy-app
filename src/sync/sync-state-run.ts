@@ -1,7 +1,5 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
 import type { ListedDevice } from "../security/protocol-v2-device-names";
-import type { VerifiedRegistry } from "../security/protocol-v2-registry";
-import { findRemovedBy } from "../security/protocol-v2-registry-origins";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
@@ -55,6 +53,7 @@ import {
   finishWaitingChange,
   openRemoval,
 } from "./sync-state-remove";
+import { endLeftSessions, type LeftSessions } from "./sync-state-sessions";
 import {
   createFirstState,
   saveNextBackup,
@@ -122,7 +121,7 @@ export type Run = StateRunInput & {
   stored: SyncPreferencesRecord;
   connection: Extract<SyncConnection, { ok: true }>;
   context: WriteContext;
-  client: Pick<SyncAPIClient, "listDevices" | "removeDevice">;
+  client: Pick<SyncAPIClient, "attachDevice" | "listDevices" | "removeDevice">;
   maxBlobBytes: number;
   /** Goes on under the identity that this run itself has just stored. */
   goOnAs: (identity: OwnIdentity) => Promise<void>;
@@ -132,13 +131,17 @@ export type Run = StateRunInput & {
 export type StateNotes = Pick<ReadyState, "hasReturnedPackage"> & {
   /** Null when there is nothing. See `keepStatePhraseNews`. */
   phraseNews: PhraseNews | null;
+  /** What became of the sessions of devices that are not in the list any more. */
+  leftSessions: LeftSessions;
 };
 
-async function notesOf({ context }: Run, state: ReadyState): Promise<StateNotes> {
+async function notesOf(run: Run, state: ReadyState): Promise<StateNotes> {
+  const { context } = run;
   const waiting = await findWaiting(context, state);
   return {
     hasReturnedPackage: state.hasReturnedPackage,
     phraseNews: await readPhraseNews(context.stores, state, waiting),
+    leftSessions: await endLeftSessions(run, state.registry),
   };
 }
 
@@ -467,7 +470,7 @@ async function finishEarlierChange(
   const input = { agreed: null, readSnapshot, maxBlobBytes };
   const finished = await finishWaitingChange(context, { ...opened, waiting }, input);
   if (finished.status === "changed") {
-    await endRemovedSessions(run, finished.state.registry);
+    await endLeftSessions(run, finished.state.registry);
     await showToCloud(run);
   } else if (finished.status === "failed" || finished.status === "stopped") {
     throw refusalOf(finished);
@@ -477,64 +480,6 @@ async function finishEarlierChange(
     throw refusalOfBackup(opened.state);
   }
   return null;
-}
-
-export type EndedSessions =
-  /** None is left that was bound to a removed device. One bound to no device can be. */
-  | "ended"
-  /** The server asks for the password and a code first (`removeSyncDevice`). */
-  | "needs_credentials"
-  /** No answer: offer it again. */
-  | "unknown";
-
-/**
- * Ends the server's sessions of every device that this one has removed, also in an
- * earlier attempt. The list alone keeps those devices out of every later backup;
- * this takes their access to the account. It never fails the run.
- *
- * Not of every device that has left the list: this phone can have been one of them
- * before it joined again, and its session can still be bound to that earlier id.
- */
-export async function endRemovedSessions(
-  { context, client }: Run,
-  registry: VerifiedRegistry,
-): Promise<{
-  sessions: EndedSessions;
-  /** With `needs_credentials`: the devices to end with them, one after the other. */
-  openSessions: readonly string[];
-}> {
-  const plain = (sessions: EndedSessions) => ({ sessions, openSessions: [] });
-  try {
-    const gone = new Set(findRemovedBy(registry, context.deviceID));
-    if (gone.size === 0) {
-      return plain("ended");
-    }
-    await requireCurrent(context);
-    const attached = await context.callSync((token) => client.listDevices(token));
-    if (!attached.ok) {
-      return plain("unknown");
-    }
-    const bound = attached.devices
-      .map(({ deviceID }) => deviceID)
-      .filter((deviceID) => gone.has(deviceID));
-    const notEnded: string[] = [];
-    for (const [index, deviceID] of bound.entries()) {
-      await requireCurrent(context);
-      const answer = await context.callSync((token) => client.removeDevice(token, { deviceID }));
-      if (!answer.ok && answer.errorCode === "invalid_current_password") {
-        return {
-          sessions: "needs_credentials",
-          openSessions: [...notEnded, ...bound.slice(index)],
-        };
-      }
-      if (!answer.ok && answer.errorCode !== "device_not_found") {
-        notEnded.push(deviceID);
-      }
-    }
-    return plain(notEnded.length === 0 ? "ended" : "unknown");
-  } catch {
-    return plain("unknown");
-  }
 }
 
 /**

@@ -37,7 +37,12 @@ const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
 const copy = getJoinAccountCopy("en");
 const PHONE = { deviceID: "id-phone", name: "Old phone" };
 const TABLET = { deviceID: "id-tablet", name: "Tablet" };
-const NOTHING_LEFT: JoinedAccount = { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false };
+const NOTHING_LEFT: JoinedAccount = {
+  stillListed: [],
+  entriesLeftOut: 0,
+  hasOtherBackup: false,
+  leftSessions: { sessions: "ended", openSessions: [] },
+};
 
 const asked = (change: Partial<JoinQuestion> = {}): JoinQuestion => ({
   devices: [PHONE, TABLET],

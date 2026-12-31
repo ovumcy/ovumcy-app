@@ -101,6 +101,7 @@ import type {
   StateRemovalResult,
 } from "./sync-state-remove-run";
 import type { StateRunInput } from "./sync-state-run";
+import type { LeftSessions } from "./sync-state-sessions";
 import { wireDeviceLabel } from "./sync-wire-device-label";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
@@ -3265,6 +3266,7 @@ export async function runSyncUpload(
       /** Only under protocol v2, as `phraseNews`: see `StateDevicesResult`. */
       hasReturnedPackage?: boolean | null;
       phraseNews?: PhraseNews | null;
+      leftSessions?: LeftSessions;
     }
   | {
       ok: false;
@@ -3687,6 +3689,7 @@ export async function runSyncRestore(
       /** Only under protocol v2, as `phraseNews`: see `StateDevicesResult`. */
       hasReturnedPackage?: boolean | null;
       phraseNews?: PhraseNews | null;
+      leftSessions?: LeftSessions;
     }
   | {
       ok: false;
