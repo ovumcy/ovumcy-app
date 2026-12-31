@@ -82,7 +82,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "The diary on this device stays. The account has no backup yet, so this diary becomes the first one, now or with your next upload.",
     },
     leavesOut:
-      "A device you leave out can no longer open the account's backup. Every device whose code you do not enter is left out. The diary on it stays, and the recovery phrase can add the device again.",
+      "The account gets a new key, and a device you leave out cannot open backups made with it. Every device whose code you do not enter is left out. The diary on it stays, and the recovery phrase can add the device again.",
     leavesOldPlace:
       "This device gives up the place it had in an account's list of devices. If that was another account, only that account's recovery phrase opens its backup here again.",
     waitingLeavesOut:
@@ -124,7 +124,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Add this device to the account?",
       replaced:
         "The diary on this device will be lost, with every change since its last upload. The one from the backup takes its place.",
-      leavesOut: "These devices will no longer open the backup:",
+      leavesOut: "These devices will not open backups made with the account's new key:",
       accept: "Add this device",
       acceptReplaced: "Replace the diary",
       deviceAuthPrompt: "Confirm it's you to add this device to the account",
@@ -176,7 +176,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "Дневник на этом устройстве остаётся. Резервной копии у аккаунта ещё нет, поэтому первой станет этот дневник: сейчас или при следующей отправке.",
     },
     leavesOut:
-      "Устройство, которое вы не оставите, больше не сможет открыть резервную копию аккаунта. Не остаётся каждое устройство, код которого вы не ввели. Дневник на нём сохранится, а само устройство можно снова добавить фразой восстановления.",
+      "У аккаунта появится новый ключ, и копии, сделанные с ним, не откроет устройство, которое вы не оставите. Не остаётся каждое устройство, код которого вы не ввели. Дневник на нём сохранится, а само устройство можно снова добавить фразой восстановления.",
     leavesOldPlace:
       "Это устройство отдаёт место, которое занимало в списке устройств аккаунта. Если это был другой аккаунт, его резервную копию здесь снова откроет только фраза восстановления того аккаунта.",
     waitingLeavesOut:
@@ -217,7 +217,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Добавить это устройство к аккаунту?",
       replaced:
         "Дневник на этом устройстве пропадёт вместе со всеми изменениями после последней отправки. Его место займёт дневник из резервной копии.",
-      leavesOut: "Эти устройства больше не смогут открыть резервную копию:",
+      leavesOut: "Эти устройства не откроют копии, для которых взят новый ключ аккаунта:",
       accept: "Добавить устройство",
       acceptReplaced: "Заменить дневник",
       deviceAuthPrompt: "Подтвердите, что это вы, чтобы добавить это устройство к аккаунту",
@@ -269,7 +269,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "El diario de este dispositivo se conserva. La cuenta aún no tiene ninguna copia, así que este diario será la primera, ahora o con tu próxima subida.",
     },
     leavesOut:
-      "Un dispositivo que dejes fuera ya no podrá abrir la copia de la cuenta. Queda fuera todo dispositivo cuyo código no introduzcas. Su diario se conserva en él, y la frase de recuperación puede volver a añadir el dispositivo.",
+      "La cuenta recibe una clave nueva, y un dispositivo que dejes fuera no puede abrir las copias hechas con ella. Queda fuera todo dispositivo cuyo código no introduzcas. Su diario se conserva en él, y la frase de recuperación puede volver a añadir el dispositivo.",
     leavesOldPlace:
       "Este dispositivo deja el lugar que tenía en la lista de dispositivos de una cuenta. Si era otra cuenta, aquí solo la frase de recuperación de esa cuenta volverá a abrir su copia.",
     waitingLeavesOut:
@@ -311,7 +311,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "¿Añadir este dispositivo a la cuenta?",
       replaced:
         "El diario de este dispositivo se perderá, con todos los cambios desde su última subida. Ocupará su lugar el de la copia.",
-      leavesOut: "Estos dispositivos ya no podrán abrir la copia:",
+      leavesOut: "Estos dispositivos no abrirán las copias hechas con la clave nueva de la cuenta:",
       accept: "Añadir dispositivo",
       acceptReplaced: "Reemplazar el diario",
       deviceAuthPrompt: "Confirma que eres tú para añadir este dispositivo a la cuenta",
@@ -363,7 +363,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "Das Tagebuch auf diesem Gerät bleibt erhalten. Das Konto hat noch keine Sicherung, daher wird dieses Tagebuch die erste: jetzt oder mit Ihrem nächsten Hochladen.",
     },
     leavesOut:
-      "Ein Gerät, das Sie nicht behalten, kann die Sicherung des Kontos nicht mehr öffnen. Das gilt für jedes Gerät, dessen Code Sie nicht eingeben. Das Tagebuch darauf bleibt erhalten, und mit der Wiederherstellungsphrase lässt sich das Gerät wieder hinzufügen.",
+      "Das Konto bekommt einen neuen Schlüssel, und ein Gerät, das Sie nicht behalten, kann damit erstellte Sicherungen nicht öffnen. Das gilt für jedes Gerät, dessen Code Sie nicht eingeben. Das Tagebuch darauf bleibt erhalten, und mit der Wiederherstellungsphrase lässt sich das Gerät wieder hinzufügen.",
     leavesOldPlace:
       "Dieses Gerät gibt den Platz auf, den es in der Geräteliste eines Kontos hatte. War das ein anderes Konto, öffnet hier nur dessen Wiederherstellungsphrase wieder seine Sicherung.",
     waitingLeavesOut:
@@ -406,7 +406,8 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Dieses Gerät zum Konto hinzufügen?",
       replaced:
         "Das Tagebuch auf diesem Gerät geht verloren, mit allen Änderungen seit dem letzten Hochladen. An seine Stelle tritt das Tagebuch aus der Sicherung.",
-      leavesOut: "Diese Geräte können die Sicherung nicht mehr öffnen:",
+      leavesOut:
+        "Diese Geräte können Sicherungen mit dem neuen Schlüssel des Kontos nicht öffnen:",
       accept: "Gerät hinzufügen",
       acceptReplaced: "Tagebuch ersetzen",
       deviceAuthPrompt:
@@ -460,7 +461,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "Le journal de cet appareil est conservé. Le compte n'a pas encore de sauvegarde, ce journal devient donc la première, maintenant ou lors de votre prochain envoi.",
     },
     leavesOut:
-      "Un appareil que vous ne gardez pas ne pourra plus ouvrir la sauvegarde du compte. C'est le cas de chaque appareil dont vous ne saisissez pas le code. Son journal y est conservé, et la phrase de récupération peut ajouter l'appareil de nouveau.",
+      "Le compte reçoit une nouvelle clé, et un appareil que vous ne gardez pas ne peut pas ouvrir les sauvegardes faites avec elle. C'est le cas de chaque appareil dont vous ne saisissez pas le code. Son journal y est conservé, et la phrase de récupération peut ajouter l'appareil de nouveau.",
     leavesOldPlace:
       "Cet appareil abandonne la place qu'il avait dans la liste des appareils d'un compte. S'il s'agissait d'un autre compte, seule la phrase de récupération de ce compte rouvrira sa sauvegarde ici.",
     waitingLeavesOut:
@@ -502,7 +503,8 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Ajouter cet appareil au compte ?",
       replaced:
         "Le journal de cet appareil sera perdu, avec tous les changements depuis son dernier envoi. Celui de la sauvegarde prendra sa place.",
-      leavesOut: "Ces appareils ne pourront plus ouvrir la sauvegarde :",
+      leavesOut:
+        "Ces appareils n'ouvriront pas les sauvegardes faites avec la nouvelle clé du compte :",
       accept: "Ajouter l'appareil",
       acceptReplaced: "Remplacer le journal",
       deviceAuthPrompt: "Confirmez qu'il s'agit bien de vous pour ajouter cet appareil au compte",
@@ -554,7 +556,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "Il diario su questo dispositivo resta. L'account non ha ancora un backup, quindi questo diario diventa il primo, ora o con il prossimo caricamento.",
     },
     leavesOut:
-      "Un dispositivo che escludi non può più aprire il backup dell'account. Viene escluso ogni dispositivo di cui non inserisci il codice. Il suo diario resta lì, e la frase di recupero può aggiungere di nuovo il dispositivo.",
+      "L'account riceve una nuova chiave, e un dispositivo che escludi non può aprire i backup creati con quella. Viene escluso ogni dispositivo di cui non inserisci il codice. Il suo diario resta lì, e la frase di recupero può aggiungere di nuovo il dispositivo.",
     leavesOldPlace:
       "Questo dispositivo lascia il posto che aveva nell'elenco dei dispositivi di un account. Se era un altro account, qui solo la frase di recupero di quell'account riaprirà il suo backup.",
     waitingLeavesOut:
@@ -596,7 +598,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Aggiungere questo dispositivo all'account?",
       replaced:
         "Il diario su questo dispositivo andrà perso, con tutte le modifiche dopo l'ultimo caricamento. Al suo posto ci sarà quello del backup.",
-      leavesOut: "Questi dispositivi non potranno più aprire il backup:",
+      leavesOut: "Questi dispositivi non apriranno i backup creati con la nuova chiave dell'account:",
       accept: "Aggiungi dispositivo",
       acceptReplaced: "Sostituisci il diario",
       deviceAuthPrompt: "Conferma che sei tu per aggiungere questo dispositivo all'account",
@@ -648,7 +650,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "Dagbogen på denne enhed bevares. Kontoen har endnu ingen backup, så denne dagbog bliver den første, nu eller ved din næste upload.",
     },
     leavesOut:
-      "En enhed, du ikke beholder, kan ikke længere åbne kontoens backup. Det gælder hver enhed, hvis kode du ikke indtaster. Dagbogen på den bevares, og gendannelsesfrasen kan tilføje enheden igen.",
+      "Kontoen får en ny nøgle, og en enhed, du ikke beholder, kan ikke åbne backupper, der laves med den. Det gælder hver enhed, hvis kode du ikke indtaster. Dagbogen på den bevares, og gendannelsesfrasen kan tilføje enheden igen.",
     leavesOldPlace:
       "Denne enhed opgiver den plads, den havde på listen over en kontos enheder. Var det en anden konto, er det her kun den kontos gendannelsesfrase, der åbner dens backup igen.",
     waitingLeavesOut:
@@ -690,7 +692,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Føj denne enhed til kontoen?",
       replaced:
         "Dagbogen på denne enhed går tabt med alle ændringer siden sidste upload. Dagbogen fra backuppen træder i stedet.",
-      leavesOut: "Disse enheder kan ikke længere åbne backuppen:",
+      leavesOut: "Disse enheder kan ikke åbne backupper, der laves med kontoens nye nøgle:",
       accept: "Tilføj enheden",
       acceptReplaced: "Erstat dagbogen",
       deviceAuthPrompt: "Bekræft, at det er dig, for at føje denne enhed til kontoen",
@@ -742,7 +744,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
         "Diari pada peranti ini kekal. Akaun belum mempunyai sandaran, jadi diari ini menjadi yang pertama, sekarang atau semasa muat naik anda yang seterusnya.",
     },
     leavesOut:
-      "Peranti yang tidak anda kekalkan tidak lagi dapat membuka sandaran akaun. Ini termasuk setiap peranti yang kodnya tidak anda masukkan. Diari padanya kekal, dan frasa pemulihan boleh menambah peranti itu semula.",
+      "Akaun mendapat kunci baharu, dan peranti yang tidak anda kekalkan tidak dapat membuka sandaran yang dibuat dengannya. Ini termasuk setiap peranti yang kodnya tidak anda masukkan. Diari padanya kekal, dan frasa pemulihan boleh menambah peranti itu semula.",
     leavesOldPlace:
       "Peranti ini melepaskan tempatnya dalam senarai peranti sebuah akaun. Jika itu akaun lain, hanya frasa pemulihan akaun itu dapat membuka sandarannya semula di sini.",
     waitingLeavesOut:
@@ -784,7 +786,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
       question: "Tambah peranti ini pada akaun?",
       replaced:
         "Diari pada peranti ini akan hilang, bersama semua perubahan selepas muat naik terakhirnya. Diari daripada sandaran mengambil tempatnya.",
-      leavesOut: "Peranti ini tidak lagi dapat membuka sandaran:",
+      leavesOut: "Peranti ini tidak dapat membuka sandaran yang dibuat dengan kunci baharu akaun:",
       accept: "Tambah peranti ini",
       acceptReplaced: "Gantikan diari",
       deviceAuthPrompt: "Sahkan ini anda untuk menambah peranti ini pada akaun",

@@ -62,6 +62,7 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
 
   it("promise before a removal no more than its result: only the new key shuts a device out", () => {
     const { question, confirm, result } = copy;
+    const join = getJoinAccountCopy(language);
     const newKey = {
       en: /new key/,
       ru: /нов\S+ ключ/,
@@ -72,7 +73,8 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       da: /ny(e)? nøgle/,
       ms: /kunci baharu/,
     }[language];
-    for (const text of [question.effect, confirm.removes, result.openEverywhere]) {
+    const promises = [question.effect, confirm.removes, result.openEverywhere];
+    for (const text of [...promises, join.leavesOut, join.confirm.leavesOut]) {
       expect(text).toMatch(newKey);
     }
   });
