@@ -60,6 +60,23 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
     expect(new Set(meanings).size).toBe(meanings.length);
   });
 
+  it("promise before a removal no more than its result: only the new key shuts a device out", () => {
+    const { question, confirm, result } = copy;
+    const newKey = {
+      en: /new key/,
+      ru: /нов\S+ ключ/,
+      es: /clave nueva/,
+      de: /neuen? Schlüssel/,
+      fr: /nouvelle clé/,
+      it: /nuova chiave/,
+      da: /ny(e)? nøgle/,
+      ms: /kunci baharu/,
+    }[language];
+    for (const text of [question.effect, confirm.removes, result.openEverywhere]) {
+      expect(text).toMatch(newKey);
+    }
+  });
+
   it("are quoted by the messages that lead to them", () => {
     for (const code of [
       "recovery_key_refused",
