@@ -1,7 +1,12 @@
 import { getJoinAccountCopy } from "../i18n/join-account-copy";
+import { getPhraseChangeCopy } from "../i18n/phrase-change-copy";
 import { getSignedDevicesCopy } from "../i18n/signed-devices-copy";
 import { SUPPORTED_INTERFACE_LANGUAGES } from "../models/profile";
-import type { DeviceEntry, RemovalQuestion } from "../sync/sync-state-removal-question";
+import type {
+  DeviceEntry,
+  RemovalAnswer,
+  RemovalQuestion,
+} from "../sync/sync-state-removal-question";
 import type { CopyQuestion } from "../sync/sync-state-remove-run";
 import {
   buildCopyQuestionTexts,
@@ -85,9 +90,69 @@ describe("the answer to a removal", () => {
       setBy: "The recovery phrase in use was set on device 2.",
       choice: null,
       needsPhrase: false,
+      times: [],
+      when: null,
       consequence: "",
     });
+    expect(view.alsoNewPhrase).toBeNull();
     expect(view.answer).toBeNull();
+  });
+
+  it("asks when the phrase is changed, once it cannot stay", () => {
+    const asked = question({ canChangeNow: true });
+    const { phraseLater } = copy.question;
+    expect(choose({ phrase: "own_now" }, asked).phrase?.times).toEqual([]);
+    for (const phrase of ["own_later", "not_own"] as const) {
+      const open = choose({ phrase, stays: BOTH_STAY }, asked);
+      expect(open).toMatchObject({
+        phrase: { times: ["now", "later"], when: null, consequence: "" },
+        alsoNewPhrase: null,
+        answer: null,
+      });
+      expect(choose({ phrase, stays: BOTH_STAY, when: "now" }, asked)).toMatchObject({
+        phrase: { when: "now", consequence: "" },
+        answer: { phrase: "change_now" },
+      });
+      expect(choose({ phrase, stays: BOTH_STAY, when: "later" }, asked)).toMatchObject({
+        phrase: { when: "later", consequence: phraseLater },
+        answer: { phrase: "change_later" },
+      });
+    }
+  });
+
+  it("leaves only the change now where there is no place for it later", () => {
+    const full = question({
+      canChangeNow: true,
+      phrase: { setBy: null, onlyWithoutDeviceID: null, canChangeLater: false },
+    });
+    const open = choose({ phrase: "not_own", stays: BOTH_STAY }, full);
+    expect(open).toMatchObject({
+      phrase: { times: ["now"], consequence: copy.question.phraseNoPlace },
+      answer: null,
+    });
+    // Chosen while it was still possible.
+    const late = choose({ phrase: "not_own", stays: BOTH_STAY, when: "later" }, full);
+    expect(late.answer).toBeNull();
+    const now = choose({ phrase: "not_own", stays: BOTH_STAY, when: "now" }, full);
+    expect(now).toMatchObject({ phrase: { consequence: "" }, answer: { phrase: "change_now" } });
+  });
+
+  it("offers a new phrase with any removal, and none is taken for granted", () => {
+    const asked = question({ canChangeNow: true, phrase: null });
+    expect(choose({ stays: BOTH_STAY }, asked)).toMatchObject({
+      alsoNewPhrase: false,
+      answer: { phrase: null },
+    });
+    expect(choose({ stays: BOTH_STAY, alsoNewPhrase: true }, asked)).toMatchObject({
+      alsoNewPhrase: true,
+      answer: { phrase: "change_now" },
+    });
+    // The question about the phrase takes its place.
+    const both = question({ canChangeNow: true });
+    expect(choose({ stays: BOTH_STAY, alsoNewPhrase: true }, both)).toMatchObject({
+      alsoNewPhrase: null,
+      answer: null,
+    });
   });
 
   it("needs a word about every device and about the phrase", () => {
@@ -157,7 +222,10 @@ it.each(SUPPORTED_INTERFACE_LANGUAGES)("the last confirm names who leaves, in %s
   const own = { copy: getSignedDevicesCopy(language), names: getJoinAccountCopy(language) };
   const { confirm } = own.copy;
   const stays = { "let-in": false, further: true };
-  const message = buildRemovalConfirmation(question(), { stays, phrase: "change_later" }, own);
+  const { confirmsNew } = getPhraseChangeCopy(language).removal;
+  const confirmationOf = (phrase: RemovalAnswer["phrase"]) =>
+    buildRemovalConfirmation(question(), { stays, phrase }, own, confirmsNew);
+  const message = confirmationOf("change_later");
   const [who, ...rest] = message.split("\n\n");
   expect(who!.split("\n")).toEqual([
     confirm.removes,
@@ -166,9 +234,8 @@ it.each(SUPPORTED_INTERFACE_LANGUAGES)("the last confirm names who leaves, in %s
   ]);
   expect(rest).toEqual([confirm.phraseStays, confirm.question]);
   expect(message).not.toContain("Laptop");
-  expect(buildRemovalConfirmation(question(), { stays, phrase: null }, own)).toBe(
-    [who, confirm.question].join("\n\n"),
-  );
+  expect(confirmationOf(null)).toBe([who, confirm.question].join("\n\n"));
+  expect(confirmationOf("change_now")).toBe([who, confirmsNew, confirm.question].join("\n\n"));
 });
 
 describe("the question about the backup", () => {
@@ -209,6 +276,15 @@ describe("the question about the backup", () => {
       own.kept,
       own.cancelWaits,
     ]);
+  });
+
+  it("speaks of a change of the phrase where that is what waits", () => {
+    const { earlierChange: earlier, cancelWaits } = getPhraseChangeCopy("en").copyQuestion;
+    const waiting = { earlier, cancelWaits };
+    const detailsOf = (finishesEarlierRemoval: boolean) =>
+      buildCopyQuestionTexts({ ...asked, finishesEarlierRemoval }, true, texts, waiting).details;
+    expect(detailsOf(true)).toEqual([earlier, own.unusable, own.kept, cancelWaits]);
+    expect(detailsOf(false)).toEqual([own.unusable, own.kept, own.cancelKeeps]);
   });
 
   it("keeps nothing where the server has none any more", () => {

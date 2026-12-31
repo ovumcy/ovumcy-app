@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
+import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import { getSignedDevicesCopy } from "../../../i18n/signed-devices-copy";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import {
@@ -17,6 +18,11 @@ import {
 } from "../../../services/backup-sync-view-service";
 import { resolveSyncConsentPurpose } from "../../../services/data-sharing-consent-service";
 import {
+  buildBeforeChangeView,
+  describePhraseChangeFailure,
+  describePhraseReport,
+} from "../../../services/phrase-change-view-service";
+import {
   buildCopyQuestionTexts,
   buildRemovalChoiceView,
   buildRemovalConfirmation,
@@ -24,26 +30,42 @@ import {
   NO_REMOVAL_CHOICE,
   type RemovalChoice,
 } from "../../../services/signed-devices-view-service";
+import { acknowledgeAccountChangeRecoveryPhrase } from "../../../sync/account-change-recovery-phrase";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
+import type {
+  ChangeCredentials,
+  CredentialQuestion,
+  PhraseQuestions,
+  PhraseReport,
+} from "../../../sync/sync-state-phrase-run";
 import type {
   AskAboutCopy,
   AskAboutRemoval,
+  AskBeforePhraseChange,
   CopyQuestion,
   StateDevicesResult,
+  StatePhraseChangeResult,
   StateRemovalResult,
 } from "../../../sync/sync-state-remove-run";
-import type { RemovalQuestion } from "../../../sync/sync-state-removal-question";
+import type { StaysAnswer } from "../../../sync/sync-state-removal-question";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { PHRASE_KEY_CHALLENGE } from "../device-auth-gate";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
 import { resolveStepUpPrompt } from "./useBackupSyncDeviceManagement";
 import type { BackupSyncJoin } from "./useBackupSyncJoin";
+import { isStepUpCodeNeeded } from "./useBackupSyncRecoveryMaterials";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
+import { usePhraseReport } from "./usePhraseReport";
 
 type DeviceList = Extract<StateDevicesResult, { ok: true }>;
-export type RemovalOutcome = Extract<StateRemovalResult, { ok: true }> & {
-  /** A device that left: running it again is safe, and asks the server for its sessions. */
-  deviceID: string;
+type ListChange = Extract<StateRemovalResult | StatePhraseChangeResult, { ok: true }>;
+export type RemovalOutcome = ListChange & {
+  /**
+   * A device that left: running it again is safe, and asks the server for its sessions.
+   * Null where a change of the phrase took none out.
+   */
+  deviceID: string | null;
+  isPhraseChange: boolean;
 };
 
 export type SignedDevicesView =
@@ -51,12 +73,18 @@ export type SignedDevicesView =
   | { status: "failed"; message: string }
   | { status: "shown"; list: DeviceList };
 
-/** What stands in place of the list while a removal runs. */
-type RemovalStage =
+/** What the run in place of the list does. */
+type RunKind = "removal" | "change" | "first_phrase";
+
+/** What stands in place of the list while one runs. */
+type RunStage =
   | { kind: "reading" }
   | { kind: "working" }
-  | { kind: "removal"; question: RemovalQuestion }
-  | { kind: "copy"; question: CopyQuestion; hasEntries: boolean };
+  | { kind: "removal"; question: Parameters<AskAboutRemoval>[0] }
+  | { kind: "copy"; question: CopyQuestion; hasEntries: boolean }
+  | { kind: "before_change"; question: Parameters<AskBeforePhraseChange>[0] }
+  | { kind: "phrase"; recoveryPhrase: string }
+  | { kind: "credentials"; question: CredentialQuestion; codeRequired: boolean };
 
 type OpenPhraseForm = { setItMyself: boolean | null; typedPhrase: string; message: string };
 const EMPTY_PHRASE_FORM: OpenPhraseForm = { setItMyself: null, typedPhrase: "", message: "" };
@@ -69,22 +97,28 @@ type Refusal = {
 const THROWN = { ok: false, errorCode: "generic" } as const;
 
 /**
- * Signed-devices concern under protocol v2: the list, the removal of a device with its
- * questions, and the answer for a phrase that a removed device had set. An answer goes
- * to the run only after the confirm and the device check; Cancel, Back, a dismissed
- * confirm, a failed check and leaving the screen answer null, and with null nothing is
- * sent. A typed phrase lives here, in memory, until its question is over.
+ * Signed-devices concern under protocol v2: the list, the removal of a device, the change
+ * of the recovery phrase, each with its questions, and the answer for a phrase that a
+ * removed device had set. A yes to a removal or to another backup goes to the run only
+ * after the confirm and the device check, and a change of the phrase starts only after
+ * both. Cancel, Back, a dismissed confirm, a failed check and leaving the screen answer
+ * null, and with null nothing is sent. A new phrase and a typed one live here, in memory,
+ * until their question is over.
  */
 export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: BackupSyncJoin) {
   const { language, state, storage, syncSecretStore, viewData } = core;
   const copy = getSignedDevicesCopy(language);
   const names = getJoinAccountCopy(language);
-  const texts = { copy, names };
+  const phraseCopy = getPhraseChangeCopy(language);
+  const texts = { copy, names, phrase: phraseCopy };
   const { isScreenOpen } = join;
 
   const [view, setView] = useState<SignedDevicesView | null>(null);
-  const [stage, setStage] = useState<RemovalStage | null>(null);
+  const [runKind, setRunKind] = useState<RunKind>("removal");
+  const [stage, setStage] = useState<RunStage | null>(null);
   const [choice, setChoice] = useState<RemovalChoice>(NO_REMOVAL_CHOICE);
+  const [stays, setStays] = useState<StaysAnswer>({});
+  const [typedNewPhrase, setTypedNewPhrase] = useState("");
   const [notice, setNotice] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
   const isConfirmingRef = useRef(false);
@@ -93,6 +127,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   const [phraseForm, setPhraseForm] = useState(EMPTY_PHRASE_FORM);
   const [phraseSettled, setPhraseSettled] = useState(false);
   const [hasReturnedKey, setHasReturnedKey] = useState(false);
+  const [firstPhraseMessage, setFirstPhraseMessage] = useState("");
   const [newsAccount, setNewsAccount] = useState<string | null>(null);
   const [keySent, setKeySent] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -101,31 +136,45 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
 
   // The opening that the screen waits for. Closing the list leaves none.
   const openingRef = useRef<object | null>(null);
-  // The removal that may still ask. Leaving the screen before an answer ends it; after
-  // one it goes on.
-  const removalRef = useRef<{ isWorking: boolean } | null>(null);
+  // The run that may still ask. Leaving the screen before an answer ends it; after one
+  // it goes on.
+  const runRef = useRef<{ isWorking: boolean } | null>(null);
   const questionRef = useRef<{ answer: (given: unknown) => void } | null>(null);
   const isFocusedRef = useRef(true);
+
+  const isOffered = state !== null && offersBackupSyncDeviceCode(state);
+  // A newer sign-in can take the place of this one without a signed-out screen between.
+  const account = isOffered
+    ? `${state.savedSyncPreferences.normalizedEndpoint} ${state.savedSyncPreferences.accountId}`
+    : null;
+  const phraseReport = usePhraseReport(storage, account);
 
   const decline = useCallback(() => {
     const open = questionRef.current;
     questionRef.current = null;
     open?.answer(null);
   }, []);
-  /** Ends a removal that nobody has said yes to yet. */
-  const cancelRemoval = useCallback(() => {
-    const removal = removalRef.current;
-    if (removal === null || removal.isWorking) {
+  const clearAnswers = useCallback(() => {
+    setChoice(NO_REMOVAL_CHOICE);
+    setStays({});
+    setTypedNewPhrase("");
+    setNotice("");
+  }, [setChoice, setNotice, setStays, setTypedNewPhrase]);
+  /** Ends a run that nobody has said yes to yet, or that waits for an answer. */
+  const cancelRun = useCallback(() => {
+    const run = runRef.current;
+    if (run === null || run.isWorking) {
       return;
     }
     if (questionRef.current === null) {
-      removalRef.current = null;
+      runRef.current = null;
     }
     setStage(null);
-    setChoice(NO_REMOVAL_CHOICE);
-    setNotice("");
+    clearAnswers();
     decline();
-  }, [decline, setChoice, setNotice, setStage]);
+  }, [clearAnswers, decline]);
+  const listed = view?.status === "shown" ? view.list.devices : [];
+  const statement = describePhraseReport(phraseReport.report, listed, texts);
   function close() {
     openingRef.current = null;
     setView(null);
@@ -135,12 +184,15 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     setPhraseSettled(false);
     setKeySent(false);
     setStepUpPrompt(null);
+    if (statement && !statement.isUndecided && statement.told === null) {
+      phraseReport.clear();
+    }
   }
 
   useEffect(
     () => () => {
       openingRef.current = null;
-      removalRef.current = null;
+      runRef.current = null;
       decline();
     },
     [decline],
@@ -150,13 +202,12 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       isFocusedRef.current = true;
       return () => {
         isFocusedRef.current = false;
-        cancelRemoval();
+        cancelRun();
         setPhraseForm(EMPTY_PHRASE_FORM);
       };
-    }, [cancelRemoval, setPhraseForm]),
+    }, [cancelRun, setPhraseForm]),
   );
 
-  const isOffered = state !== null && offersBackupSyncDeviceCode(state);
   // It is about the account that was signed in.
   if (view && !isOffered && stage === null) {
     setView(null);
@@ -167,13 +218,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     setPhraseSettled(false);
     setKeySent(false);
   }
-  // A newer sign-in can take the place of this one without a signed-out screen between.
-  const account = isOffered
-    ? `${state.savedSyncPreferences.normalizedEndpoint} ${state.savedSyncPreferences.accountId}`
-    : null;
   if (newsAccount !== account) {
     setNewsAccount(account);
     setHasReturnedKey(false);
+    setFirstPhraseMessage("");
   }
   useEffect(() => {
     if (!isOffered) {
@@ -200,6 +248,12 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     }
   }
 
+  /** The sync screen says it, where the first backup is made. */
+  function leadToFirstBackup() {
+    close();
+    core.setErrorState({ code: "first_backup_needed", scope: "sync" });
+  }
+
   async function read(devices: BackupSyncSignedDevices, opening: object) {
     const result = await devices.read().catch(() => THROWN);
     if (openingRef.current !== opening) {
@@ -207,6 +261,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     }
     if (result.ok) {
       noteReturnedKey(result.hasReturnedPackage);
+      phraseReport.noteNews(result.phraseNews);
+    } else if (result.errorCode === "first_backup_needed") {
+      leadToFirstBackup();
+      return;
     }
     setView(
       result.ok
@@ -218,19 +276,22 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     );
   }
 
+  /**
+   * These runs send the backup again. The consent is asked over the sync screen, which
+   * the list hides.
+   */
+  function ensureConsent(forState: NonNullable<typeof state>): Promise<boolean> {
+    return core.ensureDataSharingConsent(
+      resolveSyncConsentPurpose(forState.savedSyncPreferences.mode),
+    );
+  }
+
   /** The list, read from the server. Also behind the button that reads it again. */
   async function open() {
     if (!state || !isOffered || view?.status === "reading" || stage !== null) {
       return;
     }
-    // A removal sends the backup again. The consent is asked over the sync screen, which
-    // the list hides.
-    if (
-      view === null &&
-      !(await core.ensureDataSharingConsent(
-        resolveSyncConsentPurpose(state.savedSyncPreferences.mode),
-      ))
-    ) {
+    if (view === null && !(await ensureConsent(state))) {
       return;
     }
     const opening = {};
@@ -245,95 +306,198 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     return openBackupSyncSignedDevices(storage, syncSecretStore, forState, isScreenOpen);
   }
 
+  /** What every run shares: one question at a time, and nothing once it is not wanted. */
+  function startRun(forState: NonNullable<typeof state>, kind: RunKind, isWorking = false) {
+    const run = { isWorking };
+    runRef.current = run;
+    setMessage("");
+    setFirstPhraseMessage("");
+    clearAnswers();
+    setRunKind(kind);
+    setStage({ kind: isWorking ? "working" : "reading" });
+    const devices = signedDevices(forState);
+    const isWanted = () => runRef.current === run && isFocusedRef.current;
+    let hasShownPhrase = false;
+    let declinedCopy: CopyQuestion | null = null;
+    let isCodeNeeded: Promise<boolean> | null = null;
+
+    /** Null at once where nobody waits for the question any more. */
+    const ask = async <T,>(asked: RunStage): Promise<T | null> =>
+      !isWanted()
+        ? null
+        : new Promise((resolve) => {
+            questionRef.current = {
+              answer: (given) => {
+                run.isWorking = given !== null;
+                resolve(given as T | null);
+              },
+            };
+            run.isWorking = false;
+            setNotice("");
+            setStage(asked);
+          });
+    const showNewPhrase: PhraseQuestions["showNewPhrase"] = async (recoveryPhrase) => {
+      hasShownPhrase ||= isWanted();
+      return (await ask<true>({ kind: "phrase", recoveryPhrase })) === true;
+    };
+    const askForCredentials: PhraseQuestions["askForCredentials"] = async (question) => {
+      isCodeNeeded ??= isStepUpCodeNeeded(syncSecretStore, forState.savedSyncPreferences);
+      const codeRequired =
+        (await isCodeNeeded) ||
+        question.problem === "totp_invalid_code" ||
+        question.problem === "totp_replayed";
+      return ask<ChangeCredentials>({ kind: "credentials", question, codeRequired });
+    };
+    const askAboutCopy: AskAboutCopy = async (question) => {
+      const hasEntries = await devices.hasEntries();
+      const isAgreedTo = (await ask<true>({ kind: "copy", question, hasEntries })) === true;
+      declinedCopy = isAgreedTo ? null : question;
+      return isAgreedTo;
+    };
+
+    return {
+      devices,
+      ask,
+      askAboutCopy,
+      phraseQuestions: { showNewPhrase, askForCredentials },
+      hasShownPhrase: () => hasShownPhrase,
+      readDeclinedCopy: () => declinedCopy,
+      /** Whether nobody has left it. The stage of a run that was left is gone already. */
+      finish: (): boolean => {
+        if (runRef.current !== run) {
+          return false;
+        }
+        runRef.current = null;
+        setStage(null);
+        clearAnswers();
+        return true;
+      },
+    };
+  }
+
+  /**
+   * Notes what the run says about the phrase. One that was never on the screen is not
+   * spoken of, and one that was is undecided where the run could not say how it ended.
+   */
+  function noteReport(
+    result: { ok: boolean } & Partial<PhraseReport>,
+    hasShownPhrase: boolean,
+  ): void {
+    const { newPhrase, phraseNews } = result;
+    if (newPhrase !== undefined && phraseNews !== undefined) {
+      phraseReport.noteReport({ newPhrase: hasShownPhrase ? newPhrase : null, phraseNews });
+    } else if (hasShownPhrase) {
+      phraseReport.noteReport({ newPhrase: "unknown", phraseNews: null });
+    }
+  }
+
+  /** An offer to reveal an earlier phrase, or one still on the screen, is out of date. */
+  function dropEarlierPhrase() {
+    core.setErrorState(null);
+    core.setGeneratedRecoveryPhrase("");
+    core.setAccountChangeRecoveryPhrase("none");
+    void acknowledgeAccountChangeRecoveryPhrase(syncSecretStore).catch(() => undefined);
+  }
+
+  function describeEnd(
+    result: Refusal & Partial<PhraseReport>,
+    kind: RunKind,
+    declinedCopy: CopyQuestion | null,
+  ): string {
+    // The card about the phrase says what waits, and how it is finished.
+    const isUndecided = result.phraseNews?.status === "undecided";
+    if (
+      result.errorCode === "removal_declined" ||
+      result.errorCode === "phrase_change_declined"
+    ) {
+      if (declinedCopy === null) {
+        return "";
+      }
+      if (!declinedCopy.finishesEarlierRemoval) {
+        return copy.failure.copyDeclined;
+      }
+      return isUndecided ? "" : copy.failure.copyDeclinedWaiting;
+    }
+    return (
+      (kind === "change" || isUndecided
+        ? describePhraseChangeFailure(result.errorCode, phraseCopy)
+        : describeRemovalFailure(result.errorCode, copy)) ?? describeRefusal(result)
+    );
+  }
+
   /**
    * Removes a device. For one of an unfinished removal nothing is asked first: that one
    * was agreed to, and goes out as it is.
    */
   async function remove(deviceID: string, { isAgreed = false } = {}) {
     const opening = openingRef.current;
-    if (!state || opening === null || removalRef.current !== null || isBusyRef.current) {
+    if (!state || opening === null || runRef.current !== null || isBusyRef.current) {
       return;
     }
-    const removal = { isWorking: isAgreed };
-    const isWanted = () => removalRef.current === removal && isFocusedRef.current;
-    removalRef.current = removal;
-    setMessage("");
-    setNotice("");
-    setChoice(NO_REMOVAL_CHOICE);
-    setStage({ kind: isAgreed ? "working" : "reading" });
-    const devices = signedDevices(state);
-    let declined: CopyQuestion | null = null;
-
-    const ask = <T,>(asked: RemovalStage): Promise<T | null> =>
-      new Promise((resolve) => {
-        questionRef.current = {
-          answer: (given) => {
-            removal.isWorking = given !== null;
-            resolve(given as T | null);
-          },
-        };
-        removal.isWorking = false;
-        setNotice("");
-        setStage(asked);
-      });
+    const run = startRun(state, "removal", isAgreed);
     const askAboutRemoval: AskAboutRemoval = async (question) => {
-      if (!isWanted()) {
-        return null;
-      }
       if (question.problem === "list_changed") {
         setChoice(NO_REMOVAL_CHOICE);
       }
-      return ask({ kind: "removal", question });
+      return run.ask({ kind: "removal", question });
     };
-    const askAboutCopy: AskAboutCopy = async (question) => {
-      const hasEntries = await devices.hasEntries();
-      const isAgreedTo =
-        isWanted() && (await ask<true>({ kind: "copy", question, hasEntries })) === true;
-      declined = isAgreedTo ? null : question;
-      return isAgreedTo;
-    };
-
+    const { devices, askAboutCopy, phraseQuestions } = run;
     const result = await devices
-      .remove(deviceID, core.readCurrentTime(), { askAboutRemoval, askAboutCopy })
+      .remove(deviceID, core.readCurrentTime(), {
+        askAboutRemoval,
+        askAboutCopy,
+        phraseQuestions,
+      })
       .catch(() => THROWN);
-    if (removalRef.current === removal) {
-      removalRef.current = null;
-      setStage(null);
-      setChoice(NO_REMOVAL_CHOICE);
-      if (openingRef.current !== opening) {
+    await endListRun(run, opening, "removal", result, deviceID);
+  }
+
+  /** `chosenID`: null for a change of the phrase. */
+  async function endListRun(
+    run: ReturnType<typeof startRun>,
+    opening: object,
+    kind: "removal" | "change",
+    result: ListChange | (Refusal & { ok: false } & Partial<PhraseReport>),
+    chosenID: string | null,
+  ) {
+    const wasWaitedFor = run.finish();
+    noteReport(result, run.hasShownPhrase());
+    if (openingRef.current !== opening) {
+      if (wasWaitedFor) {
         close();
-        return;
       }
-    } else if (!result.ok || openingRef.current !== opening) {
       return;
     }
-    // Left while it was being read, it can still have finished an earlier removal.
+    // Left while it was being read, it can still have finished an earlier change.
     if (result.ok) {
-      showOutcome(result, deviceID);
-    } else if (result.errorCode !== "removal_declined") {
-      setMessage(describeRemovalFailure(result.errorCode, copy) ?? describeRefusal(result));
-    } else {
-      setMessage(describeDeclinedCopy(declined));
+      showOutcome(result, chosenID);
+      if (result.newPhrase === "in_force" || result.status === "phrase_changed") {
+        dropEarlierPhrase();
+      }
+    } else if (result.errorCode === "first_backup_needed") {
+      leadToFirstBackup();
+      return;
+    } else if (wasWaitedFor) {
+      setMessage(describeEnd(result, kind, run.readDeclinedCopy()));
+    } else if (kind === "removal") {
+      return;
     }
-    await read(devices, opening);
+    // A change that was begun on the sync screen has not read the list yet.
+    await read(run.devices, opening);
   }
 
-  function describeDeclinedCopy(declined: CopyQuestion | null): string {
-    if (declined === null) {
-      return "";
-    }
-    return declined.finishesEarlierRemoval
-      ? copy.failure.copyDeclinedWaiting
-      : copy.failure.copyDeclined;
-  }
-
-  function showOutcome(result: Extract<StateRemovalResult, { ok: true }>, chosenID: string) {
+  function showOutcome(result: ListChange, chosenID: string | null) {
+    const isPhraseChange = chosenID === null;
     // One that stays must not be what "ask the server again" runs a removal for.
-    const deviceID = result.status === "kept" ? result.removed[0]!.deviceID : chosenID;
+    const leftID =
+      isPhraseChange || result.status === "kept"
+        ? (result.removed[0]?.deviceID ?? null)
+        : chosenID;
     // Another result, or the server's new answer about its sessions, must not forget what
     // a card that is still open says was removed.
     setOutcome((before) => {
       const known = before?.removed ?? [];
+      const deviceID = leftID ?? before?.deviceID ?? null;
       return {
         ...result,
         deviceID,
@@ -343,33 +507,69 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
             (one) => !known.some((other) => other.deviceID === one.deviceID),
           ),
         ],
-        status: before?.deviceID === deviceID ? before.status : result.status,
+        ...(!isPhraseChange && before?.deviceID === deviceID
+          ? { status: before.status, isPhraseChange: before.isPhraseChange }
+          : { isPhraseChange }),
         // No longer true once another device has uploaded.
         usedOwnDiary:
           result.usedOwnDiary || (before?.usedOwnDiary === true && !result.hasOtherBackup),
-      };
+      } as RemovalOutcome;
     });
     setStepUpPrompt(
       result.sessions === "needs_credentials" ? { codeRequired: true, errorCode: null } : null,
     );
-    join.settleStillListed([deviceID, ...result.removed.map((one) => one.deviceID)]);
+    join.settleStillListed([
+      ...(leftID === null ? [] : [leftID]),
+      ...result.removed.map((one) => one.deviceID),
+    ]);
     if (result.usedOwnDiary) {
       join.settleOtherBackup();
     }
   }
 
-  /** Null when it is passed, else what to say about it: nothing where it was cancelled. */
-  async function checkDevice(prompt: string): Promise<string | null> {
+  /** Null when it is passed. */
+  async function challengeDevice(
+    prompt: string,
+  ): Promise<null | "cancelled" | "deviceAuthUnavailable" | "deviceAuthFailed"> {
     const challenge = await requestSensitiveActionChallenge(prompt, PHRASE_KEY_CHALLENGE);
     if (challenge.ok) {
       return null;
     }
     return challenge.reason === "cancelled"
-      ? ""
-      : resolveBackupSyncErrorMessage(
-          challenge.reason === "unavailable" ? "deviceAuthUnavailable" : "deviceAuthFailed",
-          viewData.account,
-        );
+      ? "cancelled"
+      : challenge.reason === "unavailable"
+        ? "deviceAuthUnavailable"
+        : "deviceAuthFailed";
+  }
+
+  /** Null when it is passed, else what to say about it: nothing where it was cancelled. */
+  async function checkDevice(prompt: string): Promise<string | null> {
+    const refusal = await challengeDevice(prompt);
+    return refusal === null || refusal === "cancelled"
+      ? refusal && ""
+      : resolveBackupSyncErrorMessage(refusal, viewData.account);
+  }
+
+  async function whileConfirming(run: () => Promise<void>) {
+    if (isConfirmingRef.current) {
+      return;
+    }
+    isConfirmingRef.current = true;
+    setIsConfirming(true);
+    try {
+      await run();
+    } finally {
+      isConfirmingRef.current = false;
+      setIsConfirming(false);
+    }
+  }
+
+  function giveAnswer(given: unknown) {
+    const waiting = questionRef.current;
+    questionRef.current = null;
+    setNotice("");
+    setStage({ kind: "working" });
+    waiting?.answer(given);
   }
 
   /** Confirm, device check, and only then the answer that the run waits for. */
@@ -378,49 +578,175 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     question: { message: string; accept: string; deviceAuthPrompt: string },
   ) {
     const waiting = questionRef.current;
-    if (!waiting || isConfirmingRef.current) {
+    if (!waiting) {
       return;
     }
-    isConfirmingRef.current = true;
-    setIsConfirming(true);
-    setNotice("");
-    try {
-      const { message: asked, accept, deviceAuthPrompt } = question;
-      if (!(await openConfirmation(asked, accept, viewData.common.cancelAction))) {
+    await whileConfirming(async () => {
+      setNotice("");
+      try {
+        const { message: asked, accept, deviceAuthPrompt } = question;
+        if (!(await openConfirmation(asked, accept, viewData.common.cancelAction))) {
+          return;
+        }
+        if (questionRef.current !== waiting) {
+          return;
+        }
+        const refusal = await checkDevice(deviceAuthPrompt);
+        // The question can have been closed behind the check.
+        if (questionRef.current !== waiting) {
+          return;
+        }
+        if (refusal !== null) {
+          setNotice(refusal);
+          return;
+        }
+        giveAnswer(given);
+      } catch {
+        setNotice(copy.confirm.failed);
+      }
+    });
+  }
+
+  /**
+   * Confirm and device check before a phrase is made. Null when both are passed and the
+   * screen is still the one that was asked on.
+   */
+  async function passStartGate(gate: {
+    prompt: string;
+    accept: string;
+    deviceAuthPrompt: string;
+  }): Promise<null | "cancelled" | "deviceAuthUnavailable" | "deviceAuthFailed"> {
+    const opening = openingRef.current;
+    if (!(await openConfirmation(gate.prompt, gate.accept, viewData.common.cancelAction))) {
+      return "cancelled";
+    }
+    const refusal = await challengeDevice(gate.deviceAuthPrompt).catch(
+      () => "deviceAuthFailed" as const,
+    );
+    return !isFocusedRef.current || openingRef.current !== opening || runRef.current !== null
+      ? "cancelled"
+      : refusal;
+  }
+
+  /**
+   * Sets another recovery phrase, or finishes a change of it that waits. From the sync
+   * screen it opens the list too: how it ended is said there.
+   */
+  async function changePhrase() {
+    if (
+      !state ||
+      !isOffered ||
+      runRef.current !== null ||
+      isBusyRef.current ||
+      view?.status === "reading"
+    ) {
+      return;
+    }
+    const isFromList = view !== null;
+    let isPassed = false;
+    await whileConfirming(async () => {
+      if (!isFromList) {
+        core.resetFeedbackMessages();
+        if (!(await ensureConsent(state))) {
+          return;
+        }
+      }
+      const { waiting, start } = phraseCopy;
+      const refusal = await passStartGate(
+        statement?.isUndecided ? { ...waiting, accept: waiting.finishLabel } : start,
+      );
+      isPassed = refusal === null;
+      if (refusal === null || refusal === "cancelled") {
         return;
       }
-      if (questionRef.current !== waiting) {
-        return;
+      if (isFromList) {
+        setMessage(resolveBackupSyncErrorMessage(refusal, viewData.account));
+      } else {
+        core.setErrorState({ code: refusal, scope: "local" });
       }
-      const refusal = await checkDevice(deviceAuthPrompt);
-      // The question can have been closed behind the check.
-      if (questionRef.current !== waiting) {
-        return;
+    });
+    if (!isPassed) {
+      return;
+    }
+    const opening = openingRef.current ?? {};
+    openingRef.current = opening;
+    if (!isFromList) {
+      setKeySent(false);
+      setView({ status: "reading" });
+    }
+    const run = startRun(state, "change");
+    const askBeforePhraseChange: AskBeforePhraseChange = async (question) => {
+      if (question.problem === "list_changed") {
+        setStays({});
       }
-      if (refusal !== null) {
-        setNotice(refusal);
-        return;
+      return run.ask({ kind: "before_change", question });
+    };
+    const { devices, askAboutCopy, phraseQuestions } = run;
+    const result = await devices
+      .changePhrase(core.readCurrentTime(), {
+        askBeforePhraseChange,
+        askAboutCopy,
+        phraseQuestions,
+      })
+      .catch(() => THROWN);
+    await endListRun(run, opening, "change", result, null);
+  }
+
+  /** Another phrase before the first backup, for one that nobody has written down. */
+  async function makeFirstPhrase() {
+    if (!state || !isOffered || view !== null || runRef.current !== null) {
+      return;
+    }
+    let isPassed = false;
+    await whileConfirming(async () => {
+      setFirstPhraseMessage("");
+      const refusal = await passStartGate(phraseCopy.first);
+      isPassed = refusal === null;
+      if (refusal !== null && refusal !== "cancelled") {
+        setFirstPhraseMessage(resolveBackupSyncErrorMessage(refusal, viewData.account));
       }
-      questionRef.current = null;
-      setStage({ kind: "working" });
-      waiting.answer(given);
-    } catch {
-      setNotice(copy.confirm.failed);
-    } finally {
-      isConfirmingRef.current = false;
-      setIsConfirming(false);
+    });
+    if (!isPassed) {
+      return;
+    }
+    const run = startRun(state, "first_phrase");
+    const result = await run.devices
+      .makeFirstPhrase(run.phraseQuestions.showNewPhrase)
+      .catch(() => THROWN);
+    run.finish();
+    if (result.ok) {
+      dropEarlierPhrase();
+      core.setAccountStatusMessage(phraseCopy.first.stored);
+      return;
+    }
+    const { errorCode } = result;
+    const { declined, failed } = phraseCopy.first;
+    if (!run.hasShownPhrase()) {
+      setFirstPhraseMessage(errorCode === "first_phrase_declined" ? "" : describeRefusal(result));
+    } else if (errorCode === "generic" || errorCode === "sync_not_prepared") {
+      setFirstPhraseMessage(failed);
+    } else {
+      // What was written down must not be taken for the phrase of the first backup.
+      setFirstPhraseMessage(
+        errorCode === "first_phrase_declined" ? declined : `${declined} ${describeRefusal(result)}`,
+      );
     }
   }
 
-  const choiceView =
-    stage?.kind === "removal" ? buildRemovalChoiceView(stage.question, choice, texts) : null;
+  const removalQuestion = stage?.kind === "removal" ? stage.question : null;
+  const choiceView = removalQuestion && buildRemovalChoiceView(removalQuestion, choice, texts);
 
   async function handleContinueRemoval() {
-    if (stage?.kind !== "removal" || !choiceView?.answer) {
+    if (!removalQuestion || !choiceView?.answer) {
       return;
     }
     await confirmAndAnswer(choiceView.answer, {
-      message: buildRemovalConfirmation(stage.question, choiceView.answer, texts),
+      message: buildRemovalConfirmation(
+        removalQuestion,
+        choiceView.answer,
+        texts,
+        phraseCopy.removal.confirmsNew,
+      ),
       accept: copy.confirm.accept,
       deviceAuthPrompt: copy.confirm.deviceAuthPrompt,
     });
@@ -428,7 +754,17 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
 
   const copyTexts =
     stage?.kind === "copy"
-      ? buildCopyQuestionTexts(stage.question, stage.hasEntries, texts)
+      ? buildCopyQuestionTexts(
+          stage.question,
+          stage.hasEntries,
+          texts,
+          statement?.isUndecided
+            ? {
+                earlier: phraseCopy.copyQuestion.earlierChange,
+                cancelWaits: phraseCopy.copyQuestion.cancelWaits,
+              }
+            : undefined,
+        )
       : null;
 
   async function handleContinueCopy() {
@@ -442,8 +778,67 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     });
   }
 
+  const changeQuestion = stage?.kind === "before_change" ? stage.question : null;
+  const beforeChangeView = changeQuestion && buildBeforeChangeView(changeQuestion, stays, texts);
+
+  async function handleContinueChange() {
+    if (!beforeChangeView?.answer) {
+      return;
+    }
+    const { answer, confirmation } = beforeChangeView;
+    if (confirmation === null) {
+      giveAnswer(answer);
+      return;
+    }
+    await confirmAndAnswer(answer, {
+      message: confirmation,
+      accept: phraseCopy.before.accept,
+      deviceAuthPrompt: phraseCopy.start.deviceAuthPrompt,
+    });
+  }
+
+  function handleWrittenDown() {
+    if (stage?.kind === "phrase" && !isConfirmingRef.current) {
+      giveAnswer(true);
+    }
+  }
+
+  // The password and code live only in the card's own field state and in this answer;
+  // they are never stored, logged or put in route params.
+  function handleSubmitCredentials({ currentPassword, code }: SyncRecoveryKeyStepUp) {
+    if (stage?.kind !== "credentials") {
+      return;
+    }
+    const trimmed = code?.trim();
+    giveAnswer({
+      currentPassword,
+      ...(trimmed ? { code: trimmed } : {}),
+      ...(stage.question.needsNewPhrase ? { recoveryPhrase: typedNewPhrase } : {}),
+    } satisfies ChangeCredentials);
+  }
+
+  /** Back and Cancel. A phrase on the screen is shown only once, so that one asks. */
+  async function cancel() {
+    if (stage?.kind !== "phrase") {
+      cancelRun();
+      return;
+    }
+    const waiting = questionRef.current;
+    const { leavePrompt, firstLeavePrompt, leaveAccept, leaveCancel } = phraseCopy.shown;
+    await whileConfirming(async () => {
+      const isLeaving = await openConfirmation(
+        runKind === "first_phrase" ? firstLeavePrompt : leavePrompt,
+        leaveAccept,
+        leaveCancel,
+      );
+      if (isLeaving && questionRef.current === waiting) {
+        cancelRun();
+      }
+    });
+  }
+
   async function runBusy(run: () => Promise<void>) {
-    if (isBusyRef.current || removalRef.current !== null) {
+    if (isBusyRef.current || runRef.current !== null) {
       return;
     }
     isBusyRef.current = true;
@@ -454,6 +849,26 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       isBusyRef.current = false;
       setIsBusy(false);
     }
+  }
+
+  /** The person has read what is said about the phrase: it is not said again. */
+  async function acknowledgePhraseNews() {
+    if (!state || !statement || statement.isUndecided) {
+      return;
+    }
+    const { told } = statement;
+    if (told === null) {
+      phraseReport.clear();
+      return;
+    }
+    await runBusy(async () => {
+      setMessage("");
+      if (await signedDevices(state).keepPhraseNewsTold(told).catch(() => false)) {
+        phraseReport.clear();
+      } else {
+        setMessage(phraseCopy.failure.notStored);
+      }
+    });
   }
 
   async function handleSubmitOpenPhrase() {
@@ -575,20 +990,37 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     });
   }
 
+  const asksWithNews = removalQuestion ?? changeQuestion;
   return {
     copy,
     names,
+    phraseCopy,
     isOffered,
     view,
+    runKind,
     stage,
     choice,
     choiceView,
     copyTexts,
+    beforeChangeView,
+    /** What the question that is open has to say about the phrase first. */
+    questionNews: asksWithNews
+      ? (describePhraseReport(
+          { newPhrase: null, phraseNews: asksWithNews.news },
+          asksWithNews.devices,
+          texts,
+        )?.lines ?? [])
+      : [],
+    typedNewPhrase,
     notice,
     isConfirming,
     isBusy,
     outcome,
     message,
+    statement,
+    notePhraseNews: phraseReport.noteNews,
+    acknowledgePhraseNews,
+    firstPhraseMessage,
     phraseForm,
     phraseSettled,
     hasReturnedKey,
@@ -599,7 +1031,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     open,
     close,
     remove,
-    cancelRemoval,
+    changePhrase,
+    makeFirstPhrase,
+    cancel,
     dismissOutcome: () => {
       setOutcome(null);
       setStepUpPrompt(null);
@@ -608,6 +1042,12 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       setChoice((current) => ({ ...current, ...change })),
     handleContinueRemoval,
     handleContinueCopy,
+    handleChangeStays: (deviceID: string, isStaying: boolean) =>
+      setStays((current) => ({ ...current, [deviceID]: isStaying })),
+    handleContinueChange,
+    handleWrittenDown,
+    handleChangeNewPhrase: setTypedNewPhrase,
+    handleSubmitCredentials,
     handleChangePhraseForm: (change: Partial<OpenPhraseForm>) =>
       setPhraseForm((current) => ({ ...current, message: "", ...change })),
     handleSubmitOpenPhrase,

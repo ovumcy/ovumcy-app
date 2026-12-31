@@ -34,7 +34,11 @@ const devices = {
   sendPhraseKey: jest.fn(),
   endSession: jest.fn(),
   hasEntries: jest.fn(),
+  changePhrase: jest.fn(),
+  makeFirstPhrase: jest.fn(),
+  keepPhraseNewsTold: jest.fn(),
 };
+const mockLocalNews = jest.spyOn(screenService, "readBackupSyncPhraseNews");
 jest
   .spyOn(screenService, "openBackupSyncSignedDevices")
   .mockReturnValue(devices as unknown as screenService.BackupSyncSignedDevices);
@@ -68,12 +72,13 @@ const REMOVED: Extract<StateRemovalResult, { ok: true }> = {
   newPhrase: null,
   phraseNews: null,
 };
-const QUESTION: RemovalQuestion = {
+const QUESTION: RemovalQuestion & { news: null } = {
   device: TABLET,
   devices: [TABLET],
   letIn: [],
   phrase: null,
   canChangeNow: false,
+  news: null,
   problem: null,
 };
 const join = {
@@ -106,6 +111,7 @@ beforeEach(() => {
   mockOffers.mockReturnValue(true);
   mockConfirm.mockResolvedValue(true);
   mockChallenge.mockResolvedValue({ ok: true });
+  mockLocalNews.mockResolvedValue(null);
   devices.read.mockResolvedValue(LIST);
   devices.remove.mockResolvedValue(REMOVED);
 });
@@ -222,7 +228,7 @@ it("asks for the consent once, and reads nothing again while a removal runs", as
 });
 
 it("goes on with no question that is not answered", async () => {
-  const asked: RemovalQuestion = { ...QUESTION, letIn: [{ ...TABLET, deviceID: "id-other" }] };
+  const asked = { ...QUESTION, letIn: [{ ...TABLET, deviceID: "id-other" }] };
   devices.remove.mockImplementation(async (_deviceID, _now, { askAboutRemoval }) => {
     await askAboutRemoval(asked);
     return REMOVED;
@@ -231,7 +237,7 @@ it("goes on with no question that is not answered", async () => {
   await act(async () => void result.current.remove(TABLET.deviceID));
   await act(() => result.current.handleContinueRemoval());
   expect(mockConfirm).not.toHaveBeenCalled();
-  await act(async () => result.current.cancelRemoval());
+  await act(async () => result.current.cancel());
 });
 
 it("sends no phrase that the person did not call their own", async () => {
@@ -274,7 +280,7 @@ it("shows nothing of a removal that was left, with the list closed after it", as
   devices.remove.mockReturnValue(removal.promise);
   const { result } = await openList();
   await act(async () => void result.current.remove("id-other"));
-  await act(async () => result.current.cancelRemoval());
+  await act(async () => result.current.cancel());
   await act(async () => result.current.close());
   await removal.finish({ ...REMOVED, status: "kept" as const });
   expect(result.current).toMatchObject({ view: null, outcome: null, stepUpPrompt: null });
@@ -291,7 +297,7 @@ it("does not go back to waiting when the question was closed behind the device c
   const { result } = await openList();
   await act(async () => void result.current.remove(TABLET.deviceID));
   await act(async () => void result.current.handleContinueRemoval());
-  await act(async () => result.current.cancelRemoval());
+  await act(async () => result.current.cancel());
   await challenge.finish({ ok: true });
   expect(result.current.stage).toBeNull();
   await ending.finish({ ok: false, errorCode: "removal_declined" });
@@ -341,7 +347,7 @@ it.each([
   devices.remove.mockReturnValue(removal.promise);
   const { result } = await openList();
   await act(async () => void result.current.remove("id-other"));
-  await act(async () => result.current.cancelRemoval());
+  await act(async () => result.current.cancel());
   expect(result.current.stage).toBeNull();
   const isKept = end === "kept";
   await removal.finish(

@@ -84,9 +84,12 @@ import { settleRestoreWithoutBackup } from "./sync-missing-backup";
 import type { ListedDevice } from "../security/protocol-v2-device-names";
 import type { DeviceCodeResult } from "./sync-state-code-run";
 import type { AskToJoin, JoinedAccount } from "./sync-state-join-run";
+import type { FirstPhraseResult } from "./sync-state-first-phrase";
 import type { PhraseNews } from "./sync-state-phrase-news";
+import type { PhraseQuestions } from "./sync-state-phrase-run";
 import {
   loadStateCodeRun,
+  loadStateFirstPhrase,
   loadStateJoinRun,
   loadStateRemoveRun,
   loadStateRun,
@@ -274,6 +277,8 @@ export type SyncStateRunErrorCode =
   | "phrase_changed_elsewhere"
   // The list keeps its last places for removals: the phrase changes only with one.
   | "phrase_needs_removal"
+  // No first backup has made a list yet, so there is no phrase in use to change.
+  | "first_backup_needed"
   // The list, or the keys on this phone, are of a version this build cannot read.
   | "sync_data_from_newer_app"
   // The keys or the list on this phone cannot be read or stored.
@@ -3188,6 +3193,36 @@ export async function changeSignedRecoveryPhrase(
   const { runStatePhraseChange } = await loadStateRemoveRun();
   const questions = { askBeforePhraseChange, askAboutCopy, phraseQuestions };
   return runStatePhraseChange({ ...deviceRunInput(source), now, ...questions });
+}
+
+/**
+ * Another phrase before the first backup, for a person who does not have the one that
+ * this device was set up with. Only while the server holds nothing, and only under
+ * protocol v2.
+ */
+export async function makeFirstRecoveryPhrase(
+  source: DeviceRunSource & Pick<PhraseQuestions, "showNewPhrase">,
+): Promise<FirstPhraseResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return NOT_AVAILABLE;
+  }
+  const { runStateFirstPhrase } = await loadStateFirstPhrase();
+  return runStateFirstPhrase({ ...deviceRunInput(source), showNewPhrase: source.showNewPhrase });
+}
+
+/** The news of the last run that the person has not seen yet. It asks no server. */
+export async function readUntoldPhraseNews({
+  storage,
+  stateRun,
+}: Pick<DeviceRunSource, "storage" | "stateRun">): Promise<PhraseNews | null> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return null;
+  }
+  const { readKnownPhraseNews } = await loadStateRemoveRun();
+  return readKnownPhraseNews({
+    keyStore: stateRun?.deviceKeyStore ?? defaultDeviceKeyStore,
+    storage,
+  });
 }
 
 /** Stores that the person has seen `PhraseNews.told`, so that it does not come again. */

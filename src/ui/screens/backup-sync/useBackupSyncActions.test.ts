@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
+import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import { getSyncStateRunCopy } from "../../../i18n/sync-state-run-copy";
 import {
   clearManagedPartnerInviteToken,
@@ -15,6 +16,7 @@ import {
 } from "../../../test/create-backup-sync-session-core-mock";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
+import type { PhraseNews } from "../../../sync/sync-state-phrase-news";
 import { useBackupSyncActions as useActionsBesideJoin } from "./useBackupSyncActions";
 import { useBackupSyncJoin } from "./useBackupSyncJoin";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
@@ -27,8 +29,9 @@ jest.mock("expo-router", () => ({
 }));
 
 const noteReturnedKey = jest.fn();
+const notePhraseNews = jest.fn();
 function useBackupSyncActions(core: BackupSyncSessionCore) {
-  return useActionsBesideJoin(core, useBackupSyncJoin(core), noteReturnedKey);
+  return useActionsBesideJoin(core, useBackupSyncJoin(core), noteReturnedKey, notePhraseNews);
 }
 
 jest.mock("../../confirm/open-confirmation", () => ({
@@ -135,6 +138,60 @@ describe("useBackupSyncActions", () => {
       await act(() => result.current.handleRestoreSync());
       expect(noteReturnedKey.mock.calls).toEqual([[noted], [noted]]);
     });
+
+    it.each<[string, PhraseNews | null | undefined]>([
+      ["a change that arrived", { status: "undecided" }],
+      ["no news", null],
+      ["a run that did not look", undefined],
+    ])("tells the device list about the phrase: %s", async (_title, phraseNews) => {
+      const core = createBackupSyncSessionCoreMock();
+      const news = phraseNews === undefined ? {} : { phraseNews };
+      mockUploadBackupSyncSnapshot.mockResolvedValue({ ok: true, state: core.state!, ...news });
+      mockRestoreBackupSyncSnapshot.mockResolvedValue({
+        ok: true,
+        state: core.state!,
+        entriesLeftOut: 0,
+        ...news,
+      });
+      mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+      await act(() => result.current.handleSyncNow());
+      await act(() => result.current.handleRestoreSync());
+      expect(notePhraseNews.mock.calls).toEqual([[phraseNews], [phraseNews]]);
+    });
+
+    it.each([true, false])(
+      "gives a change of the phrase up only after it was asked (a yes: %s)",
+      async (isAgreedTo) => {
+        const core = createBackupSyncSessionCoreMock();
+        const answers: unknown[] = [];
+        mockUploadBackupSyncSnapshot.mockImplementation(async (...args) => {
+          answers.push(
+            await args[4]?.confirmGivingUpPhraseChange?.({
+              removes: [{ deviceID: "tablet", name: "Old tablet" }],
+            }),
+          );
+          return { ok: false, errorCode: "phrase_change_waiting" } as never;
+        });
+        mockOpenConfirmation.mockResolvedValue(isAgreedTo);
+        const { result } = await renderHook(() => useBackupSyncActions(core));
+        await act(() => result.current.handleSyncNow());
+        const { giveUp } = getPhraseChangeCopy("en");
+        expect(mockOpenConfirmation.mock.calls).toEqual([
+          [
+            expect.stringMatching(/Old tablet/),
+            giveUp.accept,
+            core.viewData.common.cancelAction,
+          ],
+        ]);
+        expect(mockOpenConfirmation.mock.calls[0]![0]).toContain(giveUp.prompt);
+        expect(answers).toEqual([isAgreedTo]);
+        expect(core.setErrorState).toHaveBeenLastCalledWith(
+          expect.objectContaining({ code: "phrase_change_waiting", scope: "sync" }),
+        );
+      },
+    );
 
     it("uploads with the time of the tap, not the screen's mount-time clock", async () => {
       const tapTime = new Date("2026-03-20T08:04:00.000Z");

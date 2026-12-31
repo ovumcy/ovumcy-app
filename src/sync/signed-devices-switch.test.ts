@@ -11,7 +11,9 @@ import {
   answerForOpenPhrase,
   changeSignedRecoveryPhrase,
   keepPhraseNewsTold,
+  makeFirstRecoveryPhrase,
   readSignedDevices,
+  readUntoldPhraseNews,
   removeSignedDevice,
   sendOwnRecoveryPackage,
 } from "./sync-client-service";
@@ -32,9 +34,15 @@ const mockRun = {
   runStatePackage: jest.fn(async (_: unknown) => "package"),
   runStatePhraseChange: jest.fn(async (_: unknown) => "phrase"),
   keepStatePhraseNews: jest.fn(async (..._: unknown[]) => true),
+  readKnownPhraseNews: jest.fn(async (_: unknown) => ({ status: "undecided" })),
 };
+const mockFirstRun = { runStateFirstPhrase: jest.fn(async (_: unknown) => "first") };
 const mockLoad = jest.fn(async () => mockRun);
-jest.mock("./sync-state-load", () => ({ loadStateRemoveRun: () => mockLoad() }));
+const mockLoadFirst = jest.fn(async () => mockFirstRun);
+jest.mock("./sync-state-load", () => ({
+  loadStateRemoveRun: () => mockLoad(),
+  loadStateFirstPhrase: () => mockLoadFirst(),
+}));
 
 const told = { known: "ab".repeat(32), attempt: null };
 
@@ -68,6 +76,7 @@ function setUp() {
     await answerForOpenPhrase({ ...source, ...answer }),
     await sendOwnRecoveryPackage(source),
     await changeSignedRecoveryPhrase({ ...source, ...change }),
+    await makeFirstRecoveryPhrase({ ...source, showNewPhrase: phraseQuestions.showNewPhrase }),
   ];
   return { storage, secretStore, createClient, source, removal, change, answer, callAll };
 }
@@ -81,12 +90,14 @@ it("does nothing about the signed list while protocol v2 is off", async () => {
   expect(jest.requireActual("./protocol-v2-switch")).toEqual({ PROTOCOL_V2_ENABLED: false });
   const { source, storage, secretStore, createClient, removal, change, callAll } = setUp();
   expect(await callAll()).toEqual(
-    Array(5).fill({ ok: false, errorCode: "sync_not_available_yet" }),
+    Array(6).fill({ ok: false, errorCode: "sync_not_available_yet" }),
   );
   expect(await keepPhraseNewsTold(source, told)).toBe(false);
+  expect(await readUntoldPhraseNews(source)).toBeNull();
   const { askAboutRemoval, askAboutCopy, phraseQuestions } = removal;
   const calls = [
     mockLoad,
+    mockLoadFirst,
     askAboutRemoval,
     askAboutCopy,
     change.askBeforePhraseChange,
@@ -104,7 +115,7 @@ it("does nothing about the signed list while protocol v2 is off", async () => {
 it("hands each run the screen's own answers, questions and stores while it is on", async () => {
   mockSwitch.PROTOCOL_V2_ENABLED = true;
   const { source, removal, change, answer, callAll } = setUp();
-  expect(await callAll()).toEqual(["devices", "removal", "answer", "package", "phrase"]);
+  expect(await callAll()).toEqual(["devices", "removal", "answer", "package", "phrase", "first"]);
   const { storage, secretStore, preferences, stateRun } = source;
   const place = {
     storage,
@@ -121,11 +132,14 @@ it("hands each run the screen's own answers, questions and stores while it is on
   expect(mockRun.runStatePhraseAnswer.mock.calls).toEqual([[{ ...place, ...answer }]]);
   expect(mockRun.runStatePackage.mock.calls).toEqual([[place]]);
   expect(mockRun.runStatePhraseChange.mock.calls).toEqual([[{ ...place, ...change }]]);
+  const { showNewPhrase } = change.phraseQuestions;
+  expect(mockFirstRun.runStateFirstPhrase.mock.calls).toEqual([[{ ...place, showNewPhrase }]]);
 
+  const own = { keyStore: stateRun.deviceKeyStore, storage };
   expect(await keepPhraseNewsTold(source, told)).toBe(true);
-  expect(mockRun.keepStatePhraseNews.mock.calls).toEqual([
-    [{ keyStore: stateRun.deviceKeyStore, storage }, told],
-  ]);
+  expect(mockRun.keepStatePhraseNews.mock.calls).toEqual([[own, told]]);
+  expect(await readUntoldPhraseNews(source)).toEqual({ status: "undecided" });
+  expect(mockRun.readKnownPhraseNews.mock.calls).toEqual([[own]]);
 });
 
 it("uses the clients of the app where the caller brings none", async () => {
@@ -138,6 +152,10 @@ it("uses the clients of the app where the caller brings none", async () => {
   await keepPhraseNewsTold({ storage }, told);
   expect(mockRun.keepStatePhraseNews.mock.calls).toEqual([
     [{ keyStore: expect.any(Object), storage }, told],
+  ]);
+  await readUntoldPhraseNews({ storage });
+  expect(mockRun.readKnownPhraseNews.mock.calls).toEqual([
+    [{ keyStore: expect.any(Object), storage }],
   ]);
 });
 

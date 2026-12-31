@@ -230,7 +230,7 @@ A wider run of "a removal can go first", with removals by M and three changes, w
 
 ### Duties of the screens and their code
 
-The registry accepts every entry that these rules are about, so nothing but the app can keep them. The model relies on it. The duties 1 to 11 are in the app's code with their screens. The change of the phrase that 7 speaks of, with its questions, and what 12 has to say are in the code without screens. No build has any of it switched on.
+The registry accepts every entry that these rules are about, so nothing but the app can keep them. The model relies on it. All twelve are in the app's code with their screens. No build has any of it switched on.
 
 **Joining**
 

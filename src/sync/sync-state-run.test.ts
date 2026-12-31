@@ -28,7 +28,11 @@ import { loadDeviceRegistry } from "./device-registry-state";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient, SyncStateWrite } from "./sync-api-client";
 import {
+  changeSignedRecoveryPhrase,
   connectSyncAccount,
+  makeFirstRecoveryPhrase,
+  readSignedDevices,
+  readUntoldPhraseNews,
   runSyncRestore,
   runSyncUpload,
   type UploadOverBackupGuard,
@@ -42,12 +46,14 @@ import { prepareSyncSetup } from "./sync-setup-service";
 import * as snapshotService from "./sync-snapshot-service";
 import { buildSyncSnapshot, encodeSyncSnapshot } from "./sync-snapshot-service";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
-import { saveNextBackup } from "./sync-state-write";
+import { createFirstState, saveNextBackup } from "./sync-state-write";
 import { readSyncWipeEpoch, runSyncRestoreWrite, runSyncWipe } from "./sync-wipe-epoch";
 
 jest.mock("./protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: true }));
 jest.mock("./sync-state-load", () => ({
   loadStateRun: async () => jest.requireActual("./sync-state-run"),
+  loadStateRemoveRun: async () => jest.requireActual("./sync-state-remove-run"),
+  loadStateFirstPhrase: async () => jest.requireActual("./sync-state-first-phrase"),
 }));
 
 const mockDeviceKeys = createDeviceKeyStore(createInMemorySecureStoreBackend());
@@ -330,6 +336,142 @@ describe("the first backup", () => {
     expect(
       await loadDeviceRegistry({ keyStore: mockDeviceKeys, storage: phone.storage }),
     ).toMatchObject({ device: { deviceID: device.deviceID } });
+  });
+});
+
+describe("another phrase before the first backup", () => {
+  /** After a restart nobody has the phrase that the keys were made with. */
+  async function restarted(mode?: SyncMode) {
+    const phone = await signUp(mode);
+    await phone.keep("2026-03-01");
+    dropConfirmedPhraseKeys();
+    const { storage, secretStore, preferences, client, cloud, isScreenOpen } = phone;
+    const shown: string[] = [];
+    const showNewPhrase = jest.fn(async (recoveryPhrase: string) => {
+      shown.push(recoveryPhrase);
+      return true;
+    });
+    const source = {
+      storage,
+      secretStore,
+      preferences,
+      apiClientFactory: () => client,
+      managedClientFactory: () => cloud,
+      stateRun: { isScreenOpen, deviceKeyStore: mockDeviceKeys },
+    };
+    const another = () => makeFirstRecoveryPhrase({ ...source, showNewPhrase });
+    return { ...phone, source, shown, showNewPhrase, another };
+  }
+  const opens = (phone: SignedUp, recoveryPhrase: string) =>
+    acceptRegistryWithPhrase(phone.server.state.entries, deriveRecoveryKeys(recoveryPhrase)).ok;
+
+  it.each(["self_hosted", "managed"] as const)(
+    "opens the first backup, and the one from the sign-up nothing, %s",
+    async (mode) => {
+      const phone = await restarted(mode);
+      expect(await phone.upload()).toEqual(refusal("recovery_phrase_needed"));
+      const before = (await phone.secretStore.readSyncSecrets())!;
+
+      expect(await phone.another()).toEqual({ ok: true });
+      expect(writes(phone)).toEqual([]);
+      const after = (await phone.secretStore.readSyncSecrets())!;
+      expect({ ...after, wrappedKey: null }).toEqual({ ...before, wrappedKey: null });
+      expect(JSON.stringify(after)).not.toContain(phone.shown[0]!);
+
+      // Confirmed with its showing, so that the backup does not ask for it.
+      expect(await phone.upload()).toMatchObject({ ok: true });
+      expect(opens(phone, phone.shown[0]!)).toBe(true);
+      expect(opens(phone, phone.recoveryPhrase)).toBe(false);
+    },
+  );
+
+  it.each(["self_hosted", "managed"] as const)(
+    "is what the list and a change of the phrase lead to, %s",
+    async (mode) => {
+      const { source, showNewPhrase, server } = await restarted(mode);
+      const ask = jest.fn();
+      const change = {
+        ...source,
+        now: NOW,
+        askBeforePhraseChange: ask,
+        askAboutCopy: ask,
+        phraseQuestions: { showNewPhrase, askForCredentials: ask },
+      };
+      const needed = { ok: false, errorCode: "first_backup_needed" };
+      expect(await readSignedDevices(source)).toMatchObject(needed);
+      expect(await changeSignedRecoveryPhrase(change)).toMatchObject(needed);
+      expect(await readUntoldPhraseNews(source)).toBeNull();
+      expect(ask).not.toHaveBeenCalled();
+      expect(showNewPhrase).not.toHaveBeenCalled();
+      expect(server.state.entries).toEqual([]);
+    },
+  );
+
+  it("changes nothing after a no, or an app that ends while it is shown", async () => {
+    const phone = await restarted();
+    const before = JSON.stringify(await phone.secretStore.readSyncSecrets());
+    phone.showNewPhrase.mockImplementationOnce(async () => {
+      expect(JSON.stringify(await phone.secretStore.readSyncSecrets())).toBe(before);
+      return false;
+    });
+    expect(await phone.another()).toEqual({ ok: false, errorCode: "first_phrase_declined" });
+    expect(JSON.stringify(await phone.secretStore.readSyncSecrets())).toBe(before);
+    expect(await phone.confirmPhrase()).toBe("confirmed");
+    expect(await phone.upload()).toMatchObject({ ok: true });
+    expect(opens(phone, phone.recoveryPhrase)).toBe(true);
+  });
+
+  it("is refused once there is a backup, also one that came while it was shown", async () => {
+    const phone = await restarted();
+    const before = JSON.stringify(await phone.secretStore.readSyncSecrets());
+    phone.showNewPhrase.mockImplementationOnce(async () => {
+      const other = createPhone(phone.server, "tablet");
+      const created = await createFirstState(other.context, {
+        label: "Tablet",
+        recovery: deriveRecoveryKeys(OTHER_PHRASE),
+        phraseFingerprint: "ab".repeat(32),
+        snapshot: new Uint8Array(8),
+        maxBlobBytes: 1 << 20,
+      });
+      expect(created).toMatchObject({ status: "created" });
+      return true;
+    });
+    expect(await phone.another()).toMatchObject({ ok: false });
+    expect(JSON.stringify(await phone.secretStore.readSyncSecrets())).toBe(before);
+    phone.showNewPhrase.mockClear();
+    expect(await phone.another()).toMatchObject({ ok: false });
+    expect(phone.showNewPhrase).not.toHaveBeenCalled();
+  });
+
+  it("is refused while the first backup can still arrive under the earlier one", async () => {
+    const phone = await restarted();
+    await phone.confirmPhrase();
+    phone.server.intercept("writeState", lostRequest);
+    phone.server.intercept("writeState", lostRequest);
+    expect(await phone.upload()).toEqual(refusal("network_failed"));
+    expect(await phone.another()).toEqual(refusal("other_recovery_phrase_valid"));
+    expect(phone.showNewPhrase).not.toHaveBeenCalled();
+  });
+
+  it("is refused where the cloud knows the phrase of the account already", async () => {
+    const phone = await restarted("managed");
+    const minted = await phone.cloud.createSyncSession("cloud-1");
+    phone.cloud.createSyncSession.mockResolvedValue({
+      ...minted,
+      recoveryPhraseFingerprintHex: "ab".repeat(32),
+    } as typeof minted);
+    expect(await phone.another()).toEqual(refusal("recovery_phrase_needed"));
+    expect(phone.showNewPhrase).not.toHaveBeenCalled();
+  });
+
+  it("is not stored over keys that were wiped while it was shown", async () => {
+    const phone = await restarted();
+    phone.showNewPhrase.mockImplementationOnce(async () => {
+      await runSyncWipe(() => phone.secretStore.clearSyncSecrets());
+      return true;
+    });
+    expect(await phone.another()).toMatchObject({ ok: false });
+    expect(await phone.secretStore.readSyncSecrets()).toBeNull();
   });
 });
 

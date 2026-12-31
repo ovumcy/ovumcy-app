@@ -3,7 +3,8 @@ import type { SyncStateRunErrorCode } from "../sync/sync-client-service";
 
 /** What the sync screen says about backup and restore under protocol v2. */
 export type SyncStateRunCopy = {
-  errors: Record<SyncStateRunErrorCode, string>;
+  // The second one refuses keys of its own to a device that follows a list.
+  errors: Record<SyncStateRunErrorCode | "phrase_set_by_device_list", string>;
   // The backup on the server is not the one the diary here is based on.
   otherPhonePrompt: string;
   // The first backup, not confirmed yet, opens with another phrase than this device has now.
@@ -67,9 +68,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "A removal that you confirmed earlier is not finished, and no backup is uploaded before it is. Open “Devices in this account” on this screen and finish the removal there.",
       phrase_change_waiting:
-        "A change of the recovery phrase that was started on this device is not finished, and no backup is uploaded before that is decided. Until then keep both phrases: the earlier one and the new one.",
+        "A change of the recovery phrase that was started on this device is not finished, and no backup is uploaded before that is decided. Until then keep both phrases: the earlier one and the new one. To finish the change, open “Devices in this account”. To give it up, upload again and confirm that.",
       phrase_changed_elsewhere:
-        "Another device of this account has set a new recovery phrase first. The backup opens with that one. If a new phrase was shown on this device, it opens nothing, so do not keep it.",
+        "Another device of this account has set a new recovery phrase first. The backup opens with that one. If a new phrase was shown on this device, it is not in use.",
+      first_backup_needed:
+        "The account has no backup yet, so there is no phrase to change and no list of devices. Upload the first backup, then both are there. Nothing was changed.",
+      phrase_set_by_device_list:
+        "The recovery phrase of this account is changed under “Devices in this account”. Nothing was changed.",
       phrase_needs_removal:
         "The list of this account's devices is almost full. From now on the recovery phrase can only be changed together with the removal of a device. Nothing was changed.",
       device_list_full:
@@ -143,9 +148,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "Удаление устройства, которое вы подтвердили раньше, не закончено, и до этого резервная копия не отправляется. Откройте на этом экране «Устройства этого аккаунта» и закончите удаление там.",
       phrase_change_waiting:
-        "Смена фразы восстановления, начатая на этом устройстве, не закончена, и пока это не решено, резервная копия не отправляется. До тех пор храните обе фразы: прежнюю и новую.",
+        "Смена фразы восстановления, начатая на этом устройстве, не закончена, и пока это не решено, резервная копия не отправляется. До тех пор храните обе фразы: прежнюю и новую. Чтобы закончить смену, откройте «Устройства этого аккаунта». Чтобы отказаться от неё, отправьте копию снова и подтвердите это.",
       phrase_changed_elsewhere:
-        "Другое устройство этого аккаунта раньше задало новую фразу восстановления. Резервную копию открывает она. Если новая фраза была показана на этом устройстве, она ничего не открывает, не храните её.",
+        "Другое устройство этого аккаунта раньше задало новую фразу восстановления. Резервную копию открывает она. Если новая фраза была показана на этом устройстве, она не действует.",
+      first_backup_needed:
+        "У аккаунта ещё нет резервной копии, поэтому нет ни фразы, которую можно сменить, ни списка устройств. Отправьте первую копию, и они появятся. Ничего не изменено.",
+      phrase_set_by_device_list:
+        "Фразу восстановления этого аккаунта меняют в разделе «Устройства этого аккаунта». Ничего не изменено.",
       phrase_needs_removal:
         "Список устройств этого аккаунта почти заполнен. Теперь фразу восстановления можно сменить только вместе с удалением устройства. Ничего не изменилось.",
       device_list_full:
@@ -219,9 +228,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "La retirada de un dispositivo que confirmaste antes no ha terminado, y hasta entonces no se sube ninguna copia. Abre «Dispositivos de esta cuenta» en esta pantalla y termina allí la retirada.",
       phrase_change_waiting:
-        "Un cambio de la frase de recuperación iniciado en este dispositivo no ha terminado, y no se sube ninguna copia hasta que se decida. Hasta entonces conserva las dos frases: la anterior y la nueva.",
+        "Un cambio de la frase de recuperación iniciado en este dispositivo no ha terminado, y no se sube ninguna copia hasta que se decida. Hasta entonces conserva las dos frases: la anterior y la nueva. Para terminar el cambio, abre «Dispositivos de esta cuenta». Para renunciar a él, sube la copia otra vez y confírmalo.",
       phrase_changed_elsewhere:
-        "Otro dispositivo de esta cuenta ha puesto antes una nueva frase de recuperación. La copia se abre con esa. Si en este dispositivo se mostró una frase nueva, no abre nada, así que no la conserves.",
+        "Otro dispositivo de esta cuenta ha puesto antes una nueva frase de recuperación. La copia se abre con esa. Si en este dispositivo se mostró una frase nueva, no está en uso.",
+      first_backup_needed:
+        "La cuenta todavía no tiene ninguna copia, así que no hay frase que cambiar ni lista de dispositivos. Sube la primera copia y las dos estarán ahí. No se ha cambiado nada.",
+      phrase_set_by_device_list:
+        "La frase de recuperación de esta cuenta se cambia en «Dispositivos de esta cuenta». No se ha cambiado nada.",
       phrase_needs_removal:
         "La lista de dispositivos de esta cuenta está casi llena. A partir de ahora la frase de recuperación solo se puede cambiar junto con la retirada de un dispositivo. No se ha cambiado nada.",
       device_list_full:
@@ -295,9 +308,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "Die Entfernung eines Geräts, die Sie früher bestätigt haben, ist nicht abgeschlossen. Bis dahin wird keine Sicherung hochgeladen. Öffnen Sie auf diesem Bildschirm „Geräte dieses Kontos“ und schließen Sie die Entfernung dort ab.",
       phrase_change_waiting:
-        "Eine auf diesem Gerät begonnene Änderung der Wiederherstellungsphrase ist nicht abgeschlossen. Bis das entschieden ist, wird keine Sicherung hochgeladen. Bewahren Sie bis dahin beide Phrasen auf: die frühere und die neue.",
+        "Eine auf diesem Gerät begonnene Änderung der Wiederherstellungsphrase ist nicht abgeschlossen. Bis das entschieden ist, wird keine Sicherung hochgeladen. Bewahren Sie bis dahin beide Phrasen auf: die frühere und die neue. Um die Änderung abzuschließen, öffnen Sie „Geräte dieses Kontos“. Um sie aufzugeben, laden Sie die Sicherung noch einmal hoch und bestätigen Sie das.",
       phrase_changed_elsewhere:
-        "Ein anderes Gerät dieses Kontos hat zuerst eine neue Wiederherstellungsphrase festgelegt. Mit dieser öffnet sich die Sicherung. Falls auf diesem Gerät eine neue Phrase angezeigt wurde, öffnet sie nichts, bewahren Sie sie also nicht auf.",
+        "Ein anderes Gerät dieses Kontos hat zuerst eine neue Wiederherstellungsphrase festgelegt. Mit dieser öffnet sich die Sicherung. Falls auf diesem Gerät eine neue Phrase angezeigt wurde, gilt sie nicht.",
+      first_backup_needed:
+        "Das Konto hat noch keine Sicherung, daher gibt es weder eine Phrase zum Ändern noch eine Geräteliste. Laden Sie die erste Sicherung hoch, dann ist beides da. Es wurde nichts geändert.",
+      phrase_set_by_device_list:
+        "Die Wiederherstellungsphrase dieses Kontos wird unter „Geräte dieses Kontos“ geändert. Es wurde nichts geändert.",
       phrase_needs_removal:
         "Die Geräteliste dieses Kontos ist fast voll. Ab jetzt lässt sich die Wiederherstellungsphrase nur noch zusammen mit der Entfernung eines Geräts ändern. Es wurde nichts geändert.",
       device_list_full:
@@ -371,9 +388,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "Le retrait d'un appareil que vous avez confirmé plus tôt n'est pas terminé, et aucune sauvegarde n'est envoyée d'ici là. Ouvrez « Appareils de ce compte » sur cet écran et terminez-y le retrait.",
       phrase_change_waiting:
-        "Un changement de la phrase de récupération commencé sur cet appareil n'est pas terminé, et aucune sauvegarde n'est envoyée tant que ce n'est pas décidé. D'ici là, conservez les deux phrases : la précédente et la nouvelle.",
+        "Un changement de la phrase de récupération commencé sur cet appareil n'est pas terminé, et aucune sauvegarde n'est envoyée tant que ce n'est pas décidé. D'ici là, conservez les deux phrases : la précédente et la nouvelle. Pour terminer le changement, ouvrez « Appareils de ce compte ». Pour y renoncer, envoyez à nouveau la sauvegarde et confirmez-le.",
       phrase_changed_elsewhere:
-        "Un autre appareil de ce compte a défini le premier une nouvelle phrase de récupération. C'est elle qui ouvre la sauvegarde. Si une nouvelle phrase a été affichée sur cet appareil, elle n'ouvre rien, donc ne la conservez pas.",
+        "Un autre appareil de ce compte a défini le premier une nouvelle phrase de récupération. C'est elle qui ouvre la sauvegarde. Si une nouvelle phrase a été affichée sur cet appareil, elle n'est pas en vigueur.",
+      first_backup_needed:
+        "Le compte n'a pas encore de sauvegarde : il n'y a donc ni phrase à changer ni liste d'appareils. Envoyez la première sauvegarde, et les deux seront là. Rien n'a été modifié.",
+      phrase_set_by_device_list:
+        "La phrase de récupération de ce compte se change sous « Appareils de ce compte ». Rien n'a été modifié.",
       phrase_needs_removal:
         "La liste des appareils de ce compte est presque pleine. Désormais, la phrase de récupération ne peut être changée qu'en retirant un appareil en même temps. Rien n'a été modifié.",
       device_list_full:
@@ -447,9 +468,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "La rimozione di un dispositivo che hai confermato prima non è finita, e fino ad allora non viene caricato alcun backup. Apri «Dispositivi di questo account» in questa schermata e finisci lì la rimozione.",
       phrase_change_waiting:
-        "Un cambio della frase di recupero iniziato su questo dispositivo non è finito, e finché non è deciso non viene caricato alcun backup. Fino ad allora conserva entrambe le frasi: quella precedente e quella nuova.",
+        "Un cambio della frase di recupero iniziato su questo dispositivo non è finito, e finché non è deciso non viene caricato alcun backup. Fino ad allora conserva entrambe le frasi: quella precedente e quella nuova. Per finire il cambio, apri «Dispositivi di questo account». Per rinunciarci, carica di nuovo il backup e confermalo.",
       phrase_changed_elsewhere:
-        "Un altro dispositivo di questo account ha impostato per primo una nuova frase di recupero. È quella ad aprire il backup. Se su questo dispositivo è stata mostrata una nuova frase, non apre nulla, quindi non conservarla.",
+        "Un altro dispositivo di questo account ha impostato per primo una nuova frase di recupero. È quella ad aprire il backup. Se su questo dispositivo è stata mostrata una nuova frase, non è in uso.",
+      first_backup_needed:
+        "L'account non ha ancora un backup, quindi non ci sono né una frase da cambiare né un elenco dei dispositivi. Carica il primo backup e ci saranno entrambi. Non è stato modificato nulla.",
+      phrase_set_by_device_list:
+        "La frase di recupero di questo account si cambia in «Dispositivi di questo account». Non è stato modificato nulla.",
       phrase_needs_removal:
         "L'elenco dei dispositivi di questo account è quasi pieno. D'ora in poi la frase di recupero si può cambiare solo insieme alla rimozione di un dispositivo. Non è stato modificato nulla.",
       device_list_full:
@@ -523,9 +548,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "Fjernelsen af en enhed, som du har bekræftet tidligere, er ikke færdig, og indtil da uploades ingen backup. Åbn “Enheder på denne konto” på denne skærm, og gør fjernelsen færdig der.",
       phrase_change_waiting:
-        "En ændring af gendannelsesfrasen, som blev påbegyndt på denne enhed, er ikke færdig, og der uploades ingen backup, før det er afgjort. Gem begge fraser indtil da: den tidligere og den nye.",
+        "En ændring af gendannelsesfrasen, som blev påbegyndt på denne enhed, er ikke færdig, og der uploades ingen backup, før det er afgjort. Gem begge fraser indtil da: den tidligere og den nye. Åbn “Enheder på denne konto” for at gøre ændringen færdig. Hvis du vil opgive den, så upload backuppen igen, og bekræft det.",
       phrase_changed_elsewhere:
-        "En anden enhed på denne konto har først angivet en ny gendannelsesfrase. Det er den, der åbner backuppen. Hvis der blev vist en ny frase på denne enhed, åbner den ingenting, så gem den ikke.",
+        "En anden enhed på denne konto har først angivet en ny gendannelsesfrase. Det er den, der åbner backuppen. Hvis der blev vist en ny frase på denne enhed, gælder den ikke.",
+      first_backup_needed:
+        "Kontoen har ingen backup endnu, så der er hverken en frase at skifte eller en liste over enheder. Upload den første backup, så er begge dele der. Intet blev ændret.",
+      phrase_set_by_device_list:
+        "Gendannelsesfrasen til denne konto skiftes under “Enheder på denne konto”. Intet blev ændret.",
       phrase_needs_removal:
         "Listen over enheder på denne konto er næsten fuld. Fra nu af kan gendannelsesfrasen kun ændres sammen med fjernelsen af en enhed. Intet blev ændret.",
       device_list_full:
@@ -599,9 +628,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       removal_waiting:
         "Pembuangan peranti yang anda sahkan sebelum ini belum selesai, dan sandaran tidak dimuat naik sehingga ia selesai. Buka “Peranti dalam akaun ini” pada skrin ini dan selesaikan pembuangan di sana.",
       phrase_change_waiting:
-        "Penukaran frasa pemulihan yang dimulakan pada peranti ini belum selesai, dan tiada sandaran dimuat naik sehingga perkara itu diputuskan. Sehingga itu simpan kedua-dua frasa: yang terdahulu dan yang baharu.",
+        "Penukaran frasa pemulihan yang dimulakan pada peranti ini belum selesai, dan tiada sandaran dimuat naik sehingga perkara itu diputuskan. Sehingga itu simpan kedua-dua frasa: yang terdahulu dan yang baharu. Untuk menyelesaikan penukaran itu, buka “Peranti dalam akaun ini”. Untuk membatalkannya, muat naik sekali lagi dan sahkannya.",
       phrase_changed_elsewhere:
-        "Peranti lain dalam akaun ini telah menetapkan frasa pemulihan baharu terlebih dahulu. Frasa itulah yang membuka sandaran. Jika frasa baharu dipaparkan pada peranti ini, ia tidak membuka apa-apa, jadi jangan simpannya.",
+        "Peranti lain dalam akaun ini telah menetapkan frasa pemulihan baharu terlebih dahulu. Frasa itulah yang membuka sandaran. Jika frasa baharu dipaparkan pada peranti ini, ia tidak digunakan.",
+      first_backup_needed:
+        "Akaun belum mempunyai sandaran, jadi tiada frasa untuk ditukar dan tiada senarai peranti. Muat naik sandaran pertama, kemudian kedua-duanya akan ada. Tiada apa-apa yang diubah.",
+      phrase_set_by_device_list:
+        "Frasa pemulihan akaun ini ditukar di bawah “Peranti dalam akaun ini”. Tiada apa-apa yang diubah.",
       phrase_needs_removal:
         "Senarai peranti akaun ini hampir penuh. Mulai sekarang frasa pemulihan hanya boleh ditukar bersama pembuangan sebuah peranti. Tiada apa-apa yang diubah.",
       device_list_full:

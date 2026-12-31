@@ -2,6 +2,7 @@ import { usePreventRemove } from "expo-router/react-navigation";
 
 import { getExistingBackupCopy } from "../../../i18n/existing-backup-copy";
 import { getSubscriptionCopy } from "../../../i18n/subscription-copy";
+import { backupSyncDraftClearsStoredSecrets } from "../../../services/backup-sync-screen-service";
 import {
   buildBackupSyncSetupPresentation,
   resolveBackupSyncErrorPresentation,
@@ -75,7 +76,12 @@ export function useBackupSyncScreenController(
   const ownCode = useBackupSyncDeviceCode(core);
   const signed = useBackupSyncSignedDevices(core, join);
   const connection = useBackupSyncAccountConnection(core, join);
-  const actions = useBackupSyncActions(core, join, signed.noteReturnedKey);
+  const actions = useBackupSyncActions(
+    core,
+    join,
+    signed.noteReturnedKey,
+    signed.notePhraseNews,
+  );
   const managedPlan = useBackupSyncManagedPlan(core);
   const partner = useBackupSyncPartnerAccess(core);
   const deletion = useBackupSyncAccountDeletion(core);
@@ -176,7 +182,7 @@ export function useBackupSyncScreenController(
         return;
       }
       if (isRemovalOpen) {
-        signed.cancelRemoval();
+        void signed.cancel();
         return;
       }
       if (isDeviceListOpen) {
@@ -241,6 +247,7 @@ export function useBackupSyncScreenController(
   const deviceRemoval: RemoveDeviceScreenProps | null = signed.stage && {
     cancelLabel: viewData.common.cancelAction,
     concern: signed,
+    stepUpCopy: deviceManagement.deviceRemovalStepUpCopy,
   };
   const signedDevices: SignedDevicesScreenProps | null = signed.view && {
     concern: signed,
@@ -251,6 +258,7 @@ export function useBackupSyncScreenController(
     },
     restoreLabel: viewData.account.restoreLabel,
     stepUpCopy: deviceManagement.deviceRemovalStepUpCopy,
+    uploadLabel: viewData.account.syncNowLabel,
   };
   const inPlace = { joinQuestion, ownDeviceCode, deviceRemoval, signedDevices };
 
@@ -263,6 +271,17 @@ export function useBackupSyncScreenController(
       loadingTitle: shellCopy.loading.backupSyncTitle,
     };
   }
+
+  // A device in a list changes the phrase through it, for every kind of server. Keys of
+  // its own would take it out of the account; only another connection needs them.
+  const changesPhraseByList = signed.isOffered && !backupSyncDraftClearsStoredSecrets(state);
+  function handleNewPhrase() {
+    void (changesPhraseByList ? signed.changePhrase() : recovery.handlePrepareSyncSetup());
+  }
+  const offersFirstPhrase =
+    signed.isOffered &&
+    (errorState?.code === "recovery_phrase_needed" ||
+      errorState?.code === "first_backup_needed");
 
   const subscriptionCountdown = describeSubscriptionCountdown(
     state.managedPremiumAccess.activeSubscription,
@@ -291,20 +310,24 @@ export function useBackupSyncScreenController(
       connection.isDisconnectingSync,
     locale: language,
     managedPlanStatus: state.managedPremiumAccess.planStatus,
-    managedRecoveryRotationLabel: shouldRotateManagedRecoveryPhrase({
-      hasStoredSyncSecrets: state.hasStoredSyncSecrets,
-      hasSyncSession: state.hasSyncSession,
-      preferences: state.savedSyncPreferences,
-    })
-      ? recovery.managedRecoveryRotationCopy.actionLabel
-      : null,
-    managedRecoveryBlockedHint: shouldBlockManagedRecoveryAction({
-      hasStoredSyncSecrets: state.hasStoredSyncSecrets,
-      hasSyncSession: state.hasSyncSession,
-      preferences: state.savedSyncPreferences,
-    })
-      ? recovery.managedRecoveryRotationCopy.noFloorHint
-      : null,
+    managedRecoveryRotationLabel: changesPhraseByList
+      ? signed.phraseCopy.changeLabel
+      : shouldRotateManagedRecoveryPhrase({
+            hasStoredSyncSecrets: state.hasStoredSyncSecrets,
+            hasSyncSession: state.hasSyncSession,
+            preferences: state.savedSyncPreferences,
+          })
+        ? recovery.managedRecoveryRotationCopy.actionLabel
+        : null,
+    managedRecoveryBlockedHint:
+      !changesPhraseByList &&
+      shouldBlockManagedRecoveryAction({
+        hasStoredSyncSecrets: state.hasStoredSyncSecrets,
+        hasSyncSession: state.hasSyncSession,
+        preferences: state.savedSyncPreferences,
+      })
+        ? recovery.managedRecoveryRotationCopy.noFloorHint
+        : null,
     notSetLabel: viewData.common.notSet,
     preferences: state.syncPreferences,
     subscriptionCountdownMessage,
@@ -368,8 +391,22 @@ export function useBackupSyncScreenController(
             isDisabled: presentation.accountActionsDisabled,
             label: signed.copy.openLabel,
             notice: signed.hasReturnedKey ? signed.copy.phraseKey.notice : "",
+            phraseNotice: signed.statement
+              ? [...signed.statement.summary, signed.phraseCopy.result.details].join("\n\n")
+              : "",
             onOpen: () => {
               void signed.open();
+            },
+          }
+        : null,
+      firstPhraseEntry: offersFirstPhrase
+        ? {
+            hint: signed.phraseCopy.first.hint,
+            isDisabled: presentation.accountActionsDisabled || signed.isConfirming,
+            label: signed.phraseCopy.first.label,
+            message: signed.firstPhraseMessage,
+            onCreate: () => {
+              void signed.makeFirstPhrase();
             },
           }
         : null,
@@ -517,9 +554,7 @@ export function useBackupSyncScreenController(
       onPartnerRevokeInvite: (inviteID) => {
         void partner.handleRevokePartnerInvite(inviteID);
       },
-      onPrepare: () => {
-        void recovery.handlePrepareSyncSetup();
-      },
+      onPrepare: handleNewPhrase,
       onRecoverAccess: () => {
         void connection.handleRecoverSync();
       },
@@ -616,9 +651,7 @@ export function useBackupSyncScreenController(
         onReveal: () => {
           void recovery.handleRevealAccountChangeRecoveryPhrase();
         },
-        onReplace: () => {
-          void recovery.handlePrepareSyncSetup();
-        },
+        onReplace: handleNewPhrase,
       },
       onSubmitManagedRecoveryRotationStepUp:
         recovery.handleSubmitManagedRecoveryRotationStepUp,

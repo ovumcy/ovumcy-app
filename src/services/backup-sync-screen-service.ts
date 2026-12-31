@@ -4,14 +4,18 @@ import { readManagedEstablishCount } from "../sync/managed-session-refresh-servi
 import {
   adoptCurrentRecoveryPhrase,
   answerForOpenPhrase,
+  changeSignedRecoveryPhrase,
   clearLocalSyncSessionSince,
   connectSyncAccount,
   disconnectSyncAccount,
   finalizeSyncRecoveryAfterTOTP,
   finalizeSyncSessionAfterTOTP,
+  keepPhraseNewsTold,
+  makeFirstRecoveryPhrase,
   persistGuestPartnerSession,
   readSignedDevices,
   readSyncDeviceCode,
+  readUntoldPhraseNews,
   recoverSyncAccess,
   removeSignedDevice,
   removeSyncDevice,
@@ -33,7 +37,13 @@ import {
 import type { DeviceCodeResult } from "../sync/sync-state-code-run";
 import { isGuestPartnerAccount } from "./backup-sync-view-service";
 import type { JoinedAccount } from "../sync/sync-state-join-run";
-import type { AskAboutCopy, AskAboutRemoval } from "../sync/sync-state-remove-run";
+import type { PhraseNews } from "../sync/sync-state-phrase-news";
+import type { PhraseQuestions } from "../sync/sync-state-phrase-run";
+import type {
+  AskAboutCopy,
+  AskAboutRemoval,
+  AskBeforePhraseChange,
+} from "../sync/sync-state-remove-run";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
 import { countConfirmedPhraseDrops } from "../sync/confirmed-phrase-keys";
 import { PROTOCOL_V2_ENABLED } from "../sync/protocol-v2-switch";
@@ -43,6 +53,7 @@ import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import type {
   SyncCapabilityDocument,
   SyncPreferencesRecord,
+  ToldPhrase,
 } from "../sync/sync-contract";
 import type {
   ManagedCloudAPIErrorCode,
@@ -935,8 +946,26 @@ export function openBackupSyncSignedDevices(
     remove: (
       deviceID: string,
       now: Date,
-      questions: { askAboutRemoval: AskAboutRemoval; askAboutCopy: AskAboutCopy },
+      questions: {
+        askAboutRemoval: AskAboutRemoval;
+        askAboutCopy: AskAboutCopy;
+        phraseQuestions: PhraseQuestions;
+      },
     ) => removeSignedDevice({ ...source, deviceID, now, ...questions }),
+    /** Sets another recovery phrase, or finishes a change of it that still waits. */
+    changePhrase: (
+      now: Date,
+      questions: {
+        askBeforePhraseChange: AskBeforePhraseChange;
+        askAboutCopy: AskAboutCopy;
+        phraseQuestions: PhraseQuestions;
+      },
+    ) => changeSignedRecoveryPhrase({ ...source, now, ...questions }),
+    /** Another phrase while the account has no backup: nothing is sent. */
+    makeFirstPhrase: (showNewPhrase: PhraseQuestions["showNewPhrase"]) =>
+      makeFirstRecoveryPhrase({ ...source, showNewPhrase }),
+    /** Only once the person has read it. */
+    keepPhraseNewsTold: (told: ToldPhrase) => keepPhraseNewsTold(source, told),
     answerForPhrase: (recoveryPhrase: string, setItMyself: boolean) =>
       answerForOpenPhrase({ ...source, recoveryPhrase, setItMyself }),
     /** Sends the key by which the phrase opens the backup from this device, once. */
@@ -951,6 +980,11 @@ export function openBackupSyncSignedDevices(
 }
 
 export type BackupSyncSignedDevices = ReturnType<typeof openBackupSyncSignedDevices>;
+
+/** What this device knows of its recovery phrase and has not told yet. No server is asked. */
+export function readBackupSyncPhraseNews(storage: LocalAppStorage): Promise<PhraseNews | null> {
+  return readUntoldPhraseNews({ storage });
+}
 
 function buildRecoveredSettingsState(
   currentState: LoadedSettingsState,
@@ -988,6 +1022,7 @@ export async function uploadBackupSyncSnapshot(
       ok: true;
       state: LoadedSettingsState;
       hasReturnedPackage?: boolean | null | undefined;
+      phraseNews?: PhraseNews | null | undefined;
     }
   | {
       ok: false;
@@ -1031,6 +1066,7 @@ export async function uploadBackupSyncSnapshot(
   return {
     ok: true,
     hasReturnedPackage: result.hasReturnedPackage,
+    phraseNews: result.phraseNews,
     state: createLoadedSettingsState(
       currentState.profile,
       result.preferences,
@@ -1058,6 +1094,7 @@ export async function restoreBackupSyncSnapshot(
       state: LoadedSettingsState;
       entriesLeftOut: number;
       hasReturnedPackage?: boolean | null | undefined;
+      phraseNews?: PhraseNews | null | undefined;
     }
   | {
       ok: false;
@@ -1088,6 +1125,7 @@ export async function restoreBackupSyncSnapshot(
     ok: true,
     entriesLeftOut: result.entriesLeftOut,
     hasReturnedPackage: result.hasReturnedPackage,
+    phraseNews: result.phraseNews,
     state: createLoadedSettingsState(
       profile,
       result.preferences,

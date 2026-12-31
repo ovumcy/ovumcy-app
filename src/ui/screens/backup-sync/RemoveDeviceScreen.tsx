@@ -1,11 +1,14 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import type { RecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-copy";
 import type {
   PhraseChoice,
+  PhraseTime,
   RemovalChoiceView,
 } from "../../../services/signed-devices-view-service";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
+import { BinaryToggleCard } from "../../components/BinaryToggleCard";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
 import { FeatureCard } from "../../components/FeatureCard";
 import { InlineBackButton } from "../../components/InlineBackButton";
@@ -15,19 +18,39 @@ import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
+import {
+  BeforeChangeScreen,
+  NewPhraseScreen,
+  PhraseCredentialsScreen,
+  PhraseNewsCard,
+} from "./ChangePhraseScreen";
 import { SignedDeviceText } from "./SignedDevicesScreen";
 import type { BackupSyncSignedDevicesConcern } from "./useBackupSyncSignedDevices";
 
 export type RemoveDeviceScreenProps = {
   cancelLabel: string;
   concern: BackupSyncSignedDevicesConcern;
+  stepUpCopy: RecoveryKeyStepUpCopy;
 };
 
-/** The two questions of a removal, and the wait before, between and after them. */
-export function RemoveDeviceScreen(props: RemoveDeviceScreenProps) {
-  const { choiceView, copyTexts } = props.concern;
+/**
+ * The questions of a removal and of a change of the phrase, and the wait before, between
+ * and after them.
+ */
+export function RemoveDeviceScreen({ stepUpCopy, ...props }: RemoveDeviceScreenProps) {
+  const { beforeChangeView, choiceView, copyTexts, stage } = props.concern;
   if (choiceView) {
     return <RemovalQuestionScreen {...props} view={choiceView} />;
+  }
+  if (beforeChangeView) {
+    return <BeforeChangeScreen {...props} view={beforeChangeView} />;
+  }
+  if (stage?.kind === "phrase") {
+    return <NewPhraseScreen {...props} recoveryPhrase={stage.recoveryPhrase} />;
+  }
+  if (stage?.kind === "credentials") {
+    const { codeRequired, question } = stage;
+    return <PhraseCredentialsScreen {...props} {...{ codeRequired, question, stepUpCopy }} />;
   }
   return copyTexts ? (
     <CopyQuestionScreen {...props} texts={copyTexts} />
@@ -36,14 +59,24 @@ export function RemoveDeviceScreen(props: RemoveDeviceScreenProps) {
   );
 }
 
-function WaitScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
+type QuestionProps = Omit<RemoveDeviceScreenProps, "stepUpCopy">;
+
+function WaitScreen({ cancelLabel, concern }: QuestionProps) {
   const styles = useThemedStyles(createStyles);
-  const { copy, stage } = concern;
+  const { copy, phraseCopy, runKind, stage } = concern;
   const isWorking = stage?.kind === "working";
-  const text = isWorking ? copy.question.working : copy.list.reading;
+  const isRemoval = runKind === "removal";
+  const text = !isWorking
+    ? copy.list.reading
+    : isRemoval
+      ? copy.question.working
+      : phraseCopy.working;
 
   return (
-    <ScreenScaffold description={text} title={copy.openLabel}>
+    <ScreenScaffold
+      description={text}
+      title={isRemoval ? copy.openLabel : phraseCopy.card.title}
+    >
       <View style={styles.working} testID={isWorking ? "removal-working" : "removal-reading"}>
         <ActivityIndicator
           accessibilityLabel={text}
@@ -54,7 +87,9 @@ function WaitScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
       {isWorking ? null : (
         <AppButton
           label={cancelLabel}
-          onPress={concern.cancelRemoval}
+          onPress={() => {
+            void concern.cancel();
+          }}
           testID="removal-reading-cancel"
           variant="secondary"
         />
@@ -67,11 +102,12 @@ function WaitScreen({ cancelLabel, concern }: RemoveDeviceScreenProps) {
 function RemovalQuestionScreen({
   cancelLabel,
   concern,
-  view: { answer, device, letIn, phrase, problem },
-}: RemoveDeviceScreenProps & { view: RemovalChoiceView }) {
+  view: { alsoNewPhrase, answer, device, letIn, phrase, problem },
+}: QuestionProps & { view: RemovalChoiceView }) {
   const styles = useThemedStyles(createStyles);
-  const { choice, handleChangeChoice, isConfirming } = concern;
+  const { choice, handleChangeChoice, isConfirming, phraseCopy, questionNews } = concern;
   const { question: copy } = concern.copy;
+  const { removal } = phraseCopy;
 
   return (
     <ScreenScaffold
@@ -80,7 +116,9 @@ function RemovalQuestionScreen({
       topAccessory={
         <InlineBackButton
           label={cancelLabel}
-          onPress={concern.cancelRemoval}
+          onPress={() => {
+            void concern.cancel();
+          }}
           testID="removal-back"
         />
       }
@@ -92,6 +130,7 @@ function RemovalQuestionScreen({
           tone="error"
         />
       ) : null}
+      <PhraseNewsCard lines={questionNews} title={phraseCopy.result.title} />
 
       <FeatureCard testID="removal-device" title={copy.deviceTitle}>
         <SignedDeviceText concern={concern} device={device} />
@@ -160,6 +199,28 @@ function RemovalQuestionScreen({
               />
             </>
           ) : null}
+          {phrase.times.length > 0 ? (
+            <>
+              <Text style={styles.important}>{removal.whenQuestion}</Text>
+              <ChoiceGroup<PhraseTime>
+                appearance="radio"
+                groupLabel={removal.whenQuestion}
+                onSelect={(value) => handleChangeChoice({ when: value })}
+                options={phrase.times.map((value) => ({ value, label: removal[value] }))}
+                selectedValue={phrase.when ?? undefined}
+                testIDPrefix="removal-phrase-when"
+              />
+              {phrase.when === "now" ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={styles.body}
+                  testID="removal-phrase-now-hint"
+                >
+                  {removal.nowHint}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
           {phrase.consequence ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -171,6 +232,19 @@ function RemovalQuestionScreen({
           ) : null}
         </FeatureCard>
       ) : null}
+      {alsoNewPhrase === null ? null : (
+        <FeatureCard testID="removal-also-phrase" title={copy.phraseTitle}>
+          <Text style={styles.body}>{removal.alsoHint}</Text>
+          <BinaryToggleCard
+            compact
+            label={removal.alsoLabel}
+            onValueChange={(value) => handleChangeChoice({ alsoNewPhrase: value })}
+            testID="removal-also-phrase-toggle"
+            value={alsoNewPhrase}
+          />
+          {alsoNewPhrase ? <Text style={styles.body}>{removal.nowHint}</Text> : null}
+        </FeatureCard>
+      )}
 
       {answer === null ? (
         <Text style={styles.warning} testID="removal-open-answers">
@@ -192,7 +266,7 @@ function CopyQuestionScreen({
   cancelLabel,
   concern,
   texts,
-}: RemoveDeviceScreenProps & {
+}: QuestionProps & {
   texts: NonNullable<BackupSyncSignedDevicesConcern["copyTexts"]>;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -205,7 +279,9 @@ function CopyQuestionScreen({
       topAccessory={
         <InlineBackButton
           label={cancelLabel}
-          onPress={concern.cancelRemoval}
+          onPress={() => {
+            void concern.cancel();
+          }}
           testID="removal-copy-back"
         />
       }
@@ -235,11 +311,11 @@ function CopyQuestionScreen({
 
 function Answers({
   cancelLabel,
-  concern: { cancelRemoval, isConfirming, notice },
+  concern: { cancel, isConfirming, notice },
   isReady,
   label,
   onContinue,
-}: RemoveDeviceScreenProps & {
+}: QuestionProps & {
   isReady: boolean;
   label: string;
   onContinue: () => Promise<void>;
@@ -259,7 +335,9 @@ function Answers({
       <AppButton
         disabled={isConfirming}
         label={cancelLabel}
-        onPress={cancelRemoval}
+        onPress={() => {
+          void cancel();
+        }}
         testID="removal-cancel"
         variant="secondary"
       />

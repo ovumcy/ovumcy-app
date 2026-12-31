@@ -112,6 +112,16 @@ export function refusalOf(result: Refused): StateRunError {
   }
 }
 
+/**
+ * For a run about the list itself. The server holds nothing, and this device knows of
+ * nothing that was there: no first backup has made a list yet.
+ */
+export function refusalOfList(state: Refused): StateRunError {
+  return state.status === "no_list" && state.leftBehind === null
+    ? refuse("first_backup_needed")
+    : refusalOf(state);
+}
+
 /** A device follows the list before it joins, and nothing has removed it then. */
 function refusalOfUnlisted({ registry, device }: ReadyState): StateRunError {
   const wasListed = registry.entries.some(({ body }) => findListedDevice(body, device.deviceID));

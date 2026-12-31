@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 
 import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../../i18n/current-phrase-copy";
+import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
+import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import {
   adoptBackupSyncRecoveryPhrase,
   clearUnauthorizedBackupSyncSession,
@@ -16,6 +18,8 @@ import {
   withDeviceName,
 } from "../../../services/backup-sync-view-service";
 import { resolveSyncConsentPurpose } from "../../../services/data-sharing-consent-service";
+import { buildGiveUpPrompt } from "../../../services/phrase-change-view-service";
+import type { PhraseNews } from "../../../sync/sync-state-phrase-news";
 import { formatRestoredStatus } from "../../../services/settings-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
@@ -62,6 +66,7 @@ export function useBackupSyncActions(
   core: BackupSyncSessionCore,
   join: BackupSyncJoin,
   noteReturnedKey: (hasReturnedKey: boolean | null | undefined) => void,
+  notePhraseNews: (news: PhraseNews | null | undefined) => void,
 ) {
   const {
     errorState,
@@ -401,6 +406,15 @@ export function useBackupSyncActions(
           confirmedProbe = accepted ? probeKey : null;
           return accepted;
         },
+        // A dismissal gives nothing up, and nothing is uploaded.
+        confirmGivingUpPhraseChange: async ({ removes }) => {
+          const phrase = getPhraseChangeCopy(language);
+          return openConfirmation(
+            buildGiveUpPrompt(removes, { phrase, names: getJoinAccountCopy(language) }),
+            phrase.giveUp.accept,
+            viewData.common.cancelAction,
+          );
+        },
       },
       stepUp,
       isScreenOpen,
@@ -450,6 +464,7 @@ export function useBackupSyncActions(
     setState(result.state);
     join.settleOtherBackup();
     noteReturnedKey(result.hasReturnedPackage);
+    notePhraseNews(result.phraseNews);
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(viewData.account.status.uploaded);
     setIsSyncingNow(false);
@@ -588,6 +603,7 @@ export function useBackupSyncActions(
     setState(result.state);
     join.settleOtherBackup();
     noteReturnedKey(result.hasReturnedPackage);
+    notePhraseNews(result.phraseNews);
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(
       formatRestoredStatus(viewData.account.status, result.entriesLeftOut),

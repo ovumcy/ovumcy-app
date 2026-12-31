@@ -42,6 +42,8 @@ export type CredentialQuestion = {
   needsNewPhrase: boolean;
   /** The devices that the earlier change still takes out. */
   removes: readonly ListedDevice[];
+  /** A no leaves a change open that can still arrive: both phrases are kept then. */
+  leavesUnfinished: boolean;
   /** Why it is asked again. Nothing was changed. */
   problem: CredentialProblem | null;
 };
@@ -114,7 +116,9 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
   ): Promise<boolean> => {
     for (;;) {
       const needsNewPhrase = held === null;
-      const given = await askForCredentials({ needsNewPhrase, removes, problem });
+      const leavesUnfinished = waiting !== null;
+      const question = { needsNewPhrase, removes, leavesUnfinished, problem };
+      const given = await askForCredentials(question);
       if (!given) {
         return false;
       }
