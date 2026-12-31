@@ -303,7 +303,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "The server did not say whether a removed device is still signed in. Ask again when you are online.",
       sessionsLeftOpen:
-        "A removed device may still be signed in, but it cannot open new backups. Under “Devices” on this screen you can see who is signed in, and end a sign-in.",
+        "A removed device may still be signed in, but it cannot open new backups. Under “Devices” on this screen you can see which devices have signed in, and remove one.",
       askAgainLabel: "Ask the server again",
       stepUpExplanation:
         "Enter your account password and a current code to end the sign-in of the removed device.",
@@ -491,7 +491,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "Сервер не сообщил, выполнен ли ещё вход на убранном устройстве. Спросите снова, когда будет связь.",
       sessionsLeftOpen:
-        "На убранном устройстве вход, возможно, ещё выполнен, но новые резервные копии оно открыть не может. На этом экране, в разделе «Устройства», видно, где выполнен вход, и его можно завершить.",
+        "На убранном устройстве вход, возможно, ещё выполнен, но новые резервные копии оно открыть не может. На этом экране, в разделе «Устройства», видно, с каких устройств входили, и любое из них можно убрать.",
       askAgainLabel: "Спросить сервер снова",
       stepUpExplanation:
         "Введите пароль аккаунта и текущий код, чтобы завершить вход убранного устройства.",
@@ -680,7 +680,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "El servidor no indicó si un dispositivo quitado sigue con la sesión iniciada. Vuelve a preguntar cuando tengas conexión.",
       sessionsLeftOpen:
-        "Un dispositivo quitado puede seguir con la sesión iniciada, pero no puede abrir copias nuevas. En «Dispositivos», en esta pantalla, puedes ver dónde hay una sesión iniciada y cerrarla.",
+        "Un dispositivo quitado puede seguir con la sesión iniciada, pero no puede abrir copias nuevas. En «Dispositivos», en esta pantalla, puedes ver qué dispositivos han iniciado sesión y quitar uno.",
       askAgainLabel: "Preguntar otra vez al servidor",
       stepUpExplanation:
         "Introduce la contraseña de tu cuenta y un código actual para cerrar la sesión del dispositivo quitado.",
@@ -875,7 +875,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "Der Server hat nicht mitgeteilt, ob ein entferntes Gerät noch angemeldet ist. Fragen Sie erneut, wenn Sie online sind.",
       sessionsLeftOpen:
-        "Ein entferntes Gerät ist möglicherweise noch angemeldet, kann aber keine neuen Sicherungen öffnen. Unter „Geräte“ auf diesem Bildschirm sehen Sie, welche Geräte angemeldet sind, und können eine Anmeldung beenden.",
+        "Ein entferntes Gerät ist möglicherweise noch angemeldet, kann aber keine neuen Sicherungen öffnen. Unter „Geräte“ auf diesem Bildschirm sehen Sie, welche Geräte sich angemeldet haben, und können eines entfernen.",
       askAgainLabel: "Server erneut fragen",
       stepUpExplanation:
         "Geben Sie das Passwort Ihres Kontos und einen aktuellen Code ein, um die Anmeldung des entfernten Geräts zu beenden.",
@@ -1064,7 +1064,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "Le serveur n'a pas indiqué si un appareil retiré est encore connecté. Redemandez quand vous serez en ligne.",
       sessionsLeftOpen:
-        "Un appareil retiré est peut-être encore connecté, mais il ne peut pas ouvrir les nouvelles sauvegardes. Sous « Appareils », sur cet écran, vous pouvez voir quels appareils sont connectés et en déconnecter un.",
+        "Un appareil retiré est peut-être encore connecté, mais il ne peut pas ouvrir les nouvelles sauvegardes. Sous « Appareils », sur cet écran, vous pouvez voir quels appareils se sont connectés et en retirer un.",
       askAgainLabel: "Redemander au serveur",
       stepUpExplanation:
         "Saisissez le mot de passe de votre compte et un code actuel pour mettre fin à la connexion de l'appareil retiré.",
@@ -1254,7 +1254,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "Il server non ha detto se un dispositivo rimosso è ancora connesso. Chiedi di nuovo quando hai la connessione.",
       sessionsLeftOpen:
-        "Un dispositivo rimosso potrebbe essere ancora connesso, ma non può aprire i nuovi backup. In «Dispositivi», in questa schermata, puoi vedere quali dispositivi sono connessi e disconnetterne uno.",
+        "Un dispositivo rimosso potrebbe essere ancora connesso, ma non può aprire i nuovi backup. In «Dispositivi», in questa schermata, puoi vedere quali dispositivi hanno eseguito l'accesso e rimuoverne uno.",
       askAgainLabel: "Chiedi di nuovo al server",
       stepUpExplanation:
         "Inserisci la password del tuo account e un codice attuale per chiudere l'accesso del dispositivo rimosso.",
@@ -1443,7 +1443,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "Serveren sagde ikke, om en fjernet enhed stadig er logget ind. Spørg igen, når du er online.",
       sessionsLeftOpen:
-        "En fjernet enhed er måske stadig logget ind, men den kan ikke åbne nye backupper. Under “Enheder” på denne skærm kan du se, hvilke enheder der er logget ind, og logge en af dem ud.",
+        "En fjernet enhed er måske stadig logget ind, men den kan ikke åbne nye backupper. Under “Enheder” på denne skærm kan du se, hvilke enheder der har logget ind, og fjerne en af dem.",
       askAgainLabel: "Spørg serveren igen",
       stepUpExplanation:
         "Indtast adgangskoden til din konto og en aktuel kode for at afslutte den fjernede enheds login.",
@@ -1634,7 +1634,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsUnknown:
         "Pelayan tidak menyatakan sama ada peranti yang dibuang masih dilog masuk. Tanya sekali lagi apabila anda dalam talian.",
       sessionsLeftOpen:
-        "Peranti yang dibuang mungkin masih dilog masuk, tetapi ia tidak boleh membuka sandaran baharu. Di bawah “Peranti” pada skrin ini, anda boleh melihat peranti yang dilog masuk dan melog keluar salah satunya.",
+        "Peranti yang dibuang mungkin masih dilog masuk, tetapi ia tidak boleh membuka sandaran baharu. Di bawah “Peranti” pada skrin ini, anda boleh melihat peranti yang pernah melog masuk dan membuang salah satunya.",
       askAgainLabel: "Tanya pelayan sekali lagi",
       stepUpExplanation:
         "Masukkan kata laluan akaun anda dan kod semasa untuk menamatkan log masuk peranti yang dibuang.",
