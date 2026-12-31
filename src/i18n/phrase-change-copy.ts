@@ -125,7 +125,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "To finish it, you need the new phrase that was shown for it and your account password. If you do not have the new phrase, press “%s” on the sync screen and give the change up there.",
       finishLabel: "Finish the change",
       prompt:
-        "Finish the change of the recovery phrase? You need the new phrase that was shown for it and your account password.",
+        "Finish the change of the recovery phrase? You need the new phrase that was shown for it and your account password. If nothing is left to finish, the app can make another new phrase and shows it to you.",
       deviceAuthPrompt: "Confirm it's you to finish the change of the recovery phrase",
     },
     before: {
@@ -260,7 +260,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Чтобы её закончить, нужны новая фраза, которую для неё показали, и пароль аккаунта. Если новой фразы у вас нет, нажмите «%s» на экране синхронизации и откажитесь там от смены.",
       finishLabel: "Закончить смену",
       prompt:
-        "Закончить смену фразы восстановления? Понадобятся новая фраза, которую для неё показали, и пароль аккаунта.",
+        "Закончить смену фразы восстановления? Понадобятся новая фраза, которую для неё показали, и пароль аккаунта. Если заканчивать уже нечего, приложение может создать ещё одну новую фразу и покажет её.",
       deviceAuthPrompt: "Подтвердите, что это вы, чтобы закончить смену фразы восстановления",
     },
     before: {
@@ -395,7 +395,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Para terminarlo necesitas la frase nueva que se mostró para él y la contraseña de la cuenta. Si no tienes la frase nueva, pulsa «%s» en la pantalla de sincronización y renuncia allí al cambio.",
       finishLabel: "Terminar el cambio",
       prompt:
-        "¿Terminar el cambio de la frase de recuperación? Necesitas la frase nueva que se mostró para él y la contraseña de la cuenta.",
+        "¿Terminar el cambio de la frase de recuperación? Necesitas la frase nueva que se mostró para él y la contraseña de la cuenta. Si ya no queda nada que terminar, la aplicación puede crear otra frase nueva y te la mostrará.",
       deviceAuthPrompt: "Confirma que eres tú para terminar el cambio de la frase de recuperación",
     },
     before: {
@@ -530,7 +530,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Um sie abzuschließen, brauchen Sie die neue Phrase, die dafür angezeigt wurde, und Ihr Kontopasswort. Wenn Sie die neue Phrase nicht haben, tippen Sie auf dem Sync-Bildschirm auf „%s“ und geben Sie die Änderung dort auf.",
       finishLabel: "Änderung abschließen",
       prompt:
-        "Die Änderung der Wiederherstellungsphrase abschließen? Sie brauchen die neue Phrase, die dafür angezeigt wurde, und Ihr Kontopasswort.",
+        "Die Änderung der Wiederherstellungsphrase abschließen? Sie brauchen die neue Phrase, die dafür angezeigt wurde, und Ihr Kontopasswort. Falls es nichts mehr abzuschließen gibt, kann die App eine weitere neue Phrase erstellen und zeigt sie Ihnen.",
       deviceAuthPrompt:
         "Bestätigen Sie, dass Sie es sind, um die Änderung der Wiederherstellungsphrase abzuschließen",
     },
@@ -671,7 +671,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Pour le terminer, il vous faut la nouvelle phrase affichée à cette occasion et le mot de passe du compte. Si vous n'avez pas la nouvelle phrase, appuyez sur « %s » sur l'écran de synchronisation et abandonnez-y le changement.",
       finishLabel: "Terminer le changement",
       prompt:
-        "Terminer le changement de la phrase de récupération ? Il vous faut la nouvelle phrase affichée à cette occasion et le mot de passe du compte.",
+        "Terminer le changement de la phrase de récupération ? Il vous faut la nouvelle phrase affichée à cette occasion et le mot de passe du compte. S'il n'y a plus rien à terminer, l'application peut créer une autre nouvelle phrase et vous l'affichera.",
       deviceAuthPrompt:
         "Confirmez votre identité pour terminer le changement de la phrase de récupération",
     },
@@ -812,7 +812,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Per finirlo ti servono la nuova frase mostrata per questo cambio e la password dell'account. Se non hai la nuova frase, premi «%s» nella schermata di sincronizzazione e rinuncia lì al cambio.",
       finishLabel: "Finisci il cambio",
       prompt:
-        "Finire il cambio della frase di recupero? Ti servono la nuova frase mostrata per questo cambio e la password dell'account.",
+        "Finire il cambio della frase di recupero? Ti servono la nuova frase mostrata per questo cambio e la password dell'account. Se non c'è più nulla da finire, l'app può creare un'altra frase nuova e te la mostrerà.",
       deviceAuthPrompt: "Conferma la tua identità per finire il cambio della frase di recupero",
     },
     before: {
@@ -948,7 +948,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "For at gøre det færdigt skal du bruge den nye frase, der blev vist til det, og adgangskoden til kontoen. Hvis du ikke har den nye frase, så tryk på “%s” på synkroniseringsskærmen, og opgiv skiftet der.",
       finishLabel: "Gør skiftet færdigt",
       prompt:
-        "Vil du gøre skiftet af gendannelsesfrasen færdigt? Du skal bruge den nye frase, der blev vist til det, og adgangskoden til kontoen.",
+        "Vil du gøre skiftet af gendannelsesfrasen færdigt? Du skal bruge den nye frase, der blev vist til det, og adgangskoden til kontoen. Hvis der ikke længere er noget at gøre færdigt, kan appen lave endnu en ny frase og viser dig den.",
       deviceAuthPrompt: "Bekræft, at det er dig, for at gøre skiftet af gendannelsesfrasen færdigt",
     },
     before: {
@@ -1083,7 +1083,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Untuk menyelesaikannya, anda memerlukan frasa baharu yang dipaparkan untuknya dan kata laluan akaun. Jika frasa baharu tiada pada anda, tekan “%s” pada skrin segerak dan batalkan penukaran itu di sana.",
       finishLabel: "Selesaikan penukaran",
       prompt:
-        "Selesaikan penukaran frasa pemulihan? Anda memerlukan frasa baharu yang dipaparkan untuknya dan kata laluan akaun.",
+        "Selesaikan penukaran frasa pemulihan? Anda memerlukan frasa baharu yang dipaparkan untuknya dan kata laluan akaun. Jika tiada apa-apa lagi untuk diselesaikan, aplikasi boleh membuat satu lagi frasa baharu dan akan memaparkannya.",
       deviceAuthPrompt: "Sahkan bahawa ini anda untuk menyelesaikan penukaran frasa pemulihan",
     },
     before: {

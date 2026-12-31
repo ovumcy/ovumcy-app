@@ -61,10 +61,12 @@ export function usePhraseReport(
     };
   }, [account, noteNews, secretStore, storage]);
 
+  const report = (account !== null && reports[account]) || NO_PHRASE_REPORT;
   return {
-    report: (account !== null && reports[account]) || NO_PHRASE_REPORT,
+    report,
     noteNews,
-    noteReport: (report: PhraseReport) => update(() => report),
-    clear: () => update(() => NO_PHRASE_REPORT),
+    noteReport: (next: PhraseReport) => update(() => next),
+    /** Takes away what is on the screen, and never what a run has noted since. */
+    clear: () => update((current) => (current === report ? NO_PHRASE_REPORT : current)),
   };
 }

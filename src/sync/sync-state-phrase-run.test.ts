@@ -640,6 +640,20 @@ describe("a phrase change that was interrupted", () => {
     expect(await known()).toBeNull();
   });
 
+  it("stays undecided without an answer from the server and without its note", async () => {
+    const setup = await setUpPhrase();
+    const { phraseNews } = await setup.change();
+    const { told } = phraseNews as unknown as { told: ToldPhrase };
+    expect(await keepStatePhraseNews(setup.input, told)).toBe(true);
+    expect(await leaveWaiting(setup)).toMatchObject({ ok: false, newPhrase: "unknown" });
+    jest.spyOn(setup.input.storage, "readPhraseNote").mockResolvedValue(null);
+    setup.server.intercept("getRegistry", lostRequest);
+    expect(await runStateDevices(setup.input)).toMatchObject({
+      isCurrentList: false,
+      phraseNews: { status: "undecided" },
+    });
+  });
+
   it("goes out first when a removal is asked for, with its own phrase", async () => {
     const setup = await setUpPhrase();
     await leaveWaiting(setup);
