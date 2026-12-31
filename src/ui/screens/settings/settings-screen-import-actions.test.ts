@@ -312,6 +312,34 @@ describe("withRestoreReminders", () => {
   });
 });
 
+describe("a backup's settings on a device that was set up", () => {
+  it.each([true, false])(
+    "are no part left out once the choice is made (taken: %p)",
+    async (takeSettings) => {
+      const storage = createVolatileWebAppStorage();
+      await storage.writeProfileRecord({
+        ...createDefaultProfileRecord(),
+        lastPeriodStart: "2026-03-10",
+      });
+      const context = { ...createContext().context, storage };
+      context.importFilePickerClient.pick.mockResolvedValue({
+        status: "picked",
+        content: JSON.stringify({
+          ...JSON.parse(backupJSON),
+          profile: { ...createDefaultProfileRecord(), trackBBT: true },
+        }),
+      });
+      await runPickImportFileAction(context);
+      const pending = context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
+      expect(pending.outcome.settingsOnOffer).toBe(true);
+
+      await runConfirmImportAction(context, await loadReadyState(), { ...pending, takeSettings });
+
+      expect(context.setImportStatusTone).toHaveBeenLastCalledWith("success");
+    },
+  );
+});
+
 describe("unsaved settings edits when a backup's settings are taken", () => {
   it("keeps the edits and shows the taken values beside them", async () => {
     const storage = createVolatileWebAppStorage();
