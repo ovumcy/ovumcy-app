@@ -63,7 +63,18 @@ variables, so a normal `npm test` never depends on external services:
 OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 npm run test:live:sync
 
 # Protocol v2 against the same server, which has to know it (v0.4.0 does not).
-OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 npm run test:live:sync-v2
+# The server's program is needed too: one suite starts it by itself and puts an
+# older copy of its database back. Without the variable that suite is skipped.
+OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 \
+OVUMCY_SYNC_LIVE_SERVER_BIN=/tmp/ovumcy-sync-community \
+  npm run test:live:sync-v2
+
+# What the app says under protocol v2 to a server that does not know it: v0.4.0.
+OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 npm run test:live:sync-v2-old-server
+
+# Protocol v2 against a double of the server that shows any earlier state, in a
+# random order of actions. Part of `npm test` with a few walks; this is a longer search.
+OVUMCY_HOSTILE_WALKS=150 npx jest sync-state-hostile-server.property
 
 # Live managed + community bridge (needs all three set). A scheduled CI job
 # (Managed live contract, not a required check) runs it against both pinned
