@@ -1703,6 +1703,8 @@ export type SettingsImportPreviewViewData = {
   canConfirm: boolean;
   // Label of the reminder opt-in, or "" when the backup restores none.
   remindersOptInLabel: string;
+  // Label of the settings opt-in, or "" when the backup has none on offer.
+  settingsOptInLabel: string;
 };
 
 function resolveImportedDayLogRange(dayLogs: readonly unknown[] | undefined): {
@@ -1740,6 +1742,7 @@ export function buildSettingsImportPreviewViewData(
   viewData: SettingsViewData["import"],
   locale: string,
   restoreReminders = false,
+  takeSettings = false,
 ): SettingsImportPreviewViewData {
   const detailLines: string[] = [];
 
@@ -1868,25 +1871,38 @@ export function buildSettingsImportPreviewViewData(
   // confirmed — otherwise the preview would list rows to add while
   // simultaneously claiming "nothing new" with a disabled confirm button.
   // The outcome is previewed without reminders; opting in restores the
-  // profile even when its reminders are its only non-default settings.
+  // profile even when its reminders are its only non-default settings. A device
+  // that was set up keeps its profile and only fills in what is chosen.
+  const remindersTaken = restoreReminders && outcome.reminderSettingsAvailable;
+  const settingsTaken = takeSettings && outcome.settingsOnOffer;
   const profileRestored =
-    outcome.profileRestored ||
-    (restoreReminders && outcome.reminderSettingsAvailable);
+    outcome.profileRestored || (remindersTaken && !outcome.deviceHasSettings);
   const hasChanges =
     outcome.dayLogsAdded > 0 ||
     outcome.symptomsAdded > 0 ||
     profileRestored ||
+    remindersTaken ||
+    settingsTaken ||
     outcome.pregnanciesAdded > 0 ||
     outcome.kickSessionsAdded > 0 ||
     outcome.contractionSessionsAdded > 0 ||
     outcome.postpartumRecordsAdded > 0 ||
     outcome.screeningResponsesAdded > 0;
 
+  // Someone else's name and number: named before it is stored.
+  if (outcome.crisisContact && (profileRestored || settingsTaken)) {
+    detailLines.push(
+      formatTemplate(viewData.previewCrisisContactTemplate, [outcome.crisisContact]),
+    );
+  }
+
   return {
     detailLines,
-    profileLine: profileRestored
-      ? viewData.previewProfileRestore
-      : viewData.previewProfileKept,
+    profileLine: resolveImportProfileLine(
+      { profileRestored, remindersTaken, settingsTaken },
+      outcome,
+      viewData,
+    ),
     nothingNewLine: hasChanges
       ? ""
       : isPartOfBackupLeftOut(outcome)
@@ -1896,7 +1912,26 @@ export function buildSettingsImportPreviewViewData(
     remindersOptInLabel: outcome.reminderSettingsAvailable
       ? viewData.previewRemindersOptIn
       : "",
+    settingsOptInLabel: outcome.settingsOnOffer ? viewData.previewSettingsOptIn : "",
   };
+}
+
+function resolveImportProfileLine(
+  applied: { profileRestored: boolean; remindersTaken: boolean; settingsTaken: boolean },
+  outcome: ImportOutcome,
+  viewData: SettingsViewData["import"],
+): string {
+  if (applied.profileRestored) {
+    return viewData.previewProfileRestore;
+  }
+  if (applied.settingsTaken) {
+    return viewData.previewSettingsTaken;
+  }
+  if (outcome.settingsOnOffer) {
+    return viewData.previewSettingsOffered;
+  }
+  // The reminder switch already says what changes.
+  return applied.remindersTaken ? "" : viewData.previewProfileKept;
 }
 
 function buildImportLeftOutLines(
@@ -1929,7 +1964,9 @@ export function isPartOfBackupLeftOut(outcome: ImportOutcome): boolean {
     outcome.symptomsOverLimit > 0 ||
     outcome.cycleStartsLeftOut > 0 ||
     outcome.recordsLeftOut > 0 ||
-    outcome.screeningResponsesUnreadable > 0
+    outcome.screeningResponsesUnreadable > 0 ||
+    outcome.settingsOnOffer ||
+    outcome.reminderSettingsAvailable
   );
 }
 
@@ -1951,6 +1988,7 @@ export function buildSettingsImportResultMessage(
   const notes = [
     base,
     ...(outcome.profileRestored ? [viewData.successProfileNote] : []),
+    ...(outcome.settingsTaken ? [viewData.successSettingsNote] : []),
     ...(outcome.dayLogsUnrecognized > 0
       ? [
           formatTemplate(viewData.previewUnrecognizedTemplate, [

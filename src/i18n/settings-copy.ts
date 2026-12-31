@@ -623,6 +623,15 @@ const settingsCopyEn = {
     previewProfileRestore:
       "Cycle settings from the backup will be applied — this device still has the default settings.",
     previewProfileKept: "Your current settings stay unchanged.",
+    previewSettingsOffered:
+      "This backup has settings that will not be applied, because this device was already set up.",
+    previewSettingsOptIn:
+      "Also use the backup's settings (cycle, goal, tracked fields, appearance) where this device still has the defaults",
+    previewSettingsTaken:
+      "Settings still at their defaults here will be taken from the backup. What you have set stays, and so do your last period start, app lock and screen protection.",
+    previewCrisisContactTemplate: "Support contact that will be added: %s",
+    successSettingsNote:
+      "Settings from the backup were applied where this device still had the defaults.",
     previewSymptomsOverLimitTemplate:
       "Custom symptoms not added because your symptom list is full: %d",
     previewRemindersOptIn:
@@ -1355,6 +1364,15 @@ const settingsCopyDe: SettingsCopy = {
     previewProfileRestore:
       "Die Zykluseinstellungen aus der Sicherung werden übernommen — dieses Gerät hat noch die Standardeinstellungen.",
     previewProfileKept: "Ihre aktuellen Einstellungen bleiben unverändert.",
+    previewSettingsOffered:
+      "Diese Sicherung enthält Einstellungen, die nicht übernommen werden, weil dieses Gerät bereits eingerichtet ist.",
+    previewSettingsOptIn:
+      "Auch die Einstellungen der Sicherung (Zyklus, Ziel, erfasste Felder, Darstellung) verwenden, wo dieses Gerät noch die Standardwerte hat",
+    previewSettingsTaken:
+      "Einstellungen, die hier noch auf dem Standard stehen, werden aus der Sicherung übernommen. Was Sie selbst eingestellt haben, bleibt, ebenso Ihr letzter Periodenbeginn, die App-Sperre und der Bildschirmschutz.",
+    previewCrisisContactTemplate: "Unterstützungskontakt, der hinzugefügt wird: %s",
+    successSettingsNote:
+      "Einstellungen aus der Sicherung wurden übernommen, wo dieses Gerät noch die Standardwerte hatte.",
     previewSymptomsOverLimitTemplate:
       "Nicht hinzugefügte eigene Symptome, weil Ihre Symptomliste voll ist: %d",
     previewRemindersOptIn:
@@ -2102,6 +2120,15 @@ const settingsCopyFr: SettingsCopy = {
     previewProfileRestore:
       "Les réglages de cycle de la sauvegarde seront appliqués — cet appareil a encore les réglages par défaut.",
     previewProfileKept: "Vos réglages actuels restent inchangés.",
+    previewSettingsOffered:
+      "Cette sauvegarde contient des réglages qui ne seront pas appliqués, car cet appareil est déjà configuré.",
+    previewSettingsOptIn:
+      "Utiliser aussi les réglages de la sauvegarde (cycle, objectif, champs suivis, apparence) là où cet appareil a encore les réglages par défaut",
+    previewSettingsTaken:
+      "Les réglages encore par défaut ici seront repris de la sauvegarde. Ce que vous avez réglé reste en place, tout comme le début de vos dernières règles, le verrouillage de l'app et la protection de l'écran.",
+    previewCrisisContactTemplate: "Contact de soutien qui sera ajouté : %s",
+    successSettingsNote:
+      "Les réglages de la sauvegarde ont été appliqués là où cet appareil avait encore les réglages par défaut.",
     previewSymptomsOverLimitTemplate:
       "Symptômes personnalisés non ajoutés, car votre liste est pleine : %d",
     previewRemindersOptIn:
@@ -2816,6 +2843,15 @@ const settingsCopyDa: SettingsCopy = {
     previewProfileRestore:
       "Cyklusindstillingerne fra backuppen bliver anvendt – denne enhed har stadig standardindstillingerne.",
     previewProfileKept: "Dine nuværende indstillinger forbliver uændrede.",
+    previewSettingsOffered:
+      "Denne backup har indstillinger, der ikke bliver anvendt, fordi denne enhed allerede er sat op.",
+    previewSettingsOptIn:
+      "Brug også backuppens indstillinger (cyklus, mål, felter du følger, udseende), hvor denne enhed stadig har standardværdierne",
+    previewSettingsTaken:
+      "Indstillinger, der stadig er standard her, bliver hentet fra backuppen. Det, du selv har indstillet, bliver stående, og det samme gør din seneste menstruationsstart, applåsen og skærmbeskyttelsen.",
+    previewCrisisContactTemplate: "Kontakt til støtte, der bliver tilføjet: %s",
+    successSettingsNote:
+      "Indstillinger fra backuppen er anvendt, hvor denne enhed stadig havde standardværdierne.",
     previewSymptomsOverLimitTemplate:
       "Egne symptomer, der ikke er tilføjet, fordi din symptomliste er fuld: %d",
     previewRemindersOptIn:
@@ -3525,6 +3561,15 @@ const settingsCopyMs: SettingsCopy = {
     previewProfileRestore:
       "Tetapan kitaran daripada sandaran akan digunakan - peranti ini masih mempunyai tetapan lalai.",
     previewProfileKept: "Tetapan semasa anda kekal tidak berubah.",
+    previewSettingsOffered:
+      "Sandaran ini mempunyai tetapan yang tidak akan digunakan kerana peranti ini sudah disediakan.",
+    previewSettingsOptIn:
+      "Gunakan juga tetapan sandaran (kitaran, matlamat, medan yang dijejak, paparan) di mana peranti ini masih mempunyai tetapan lalai",
+    previewSettingsTaken:
+      "Tetapan yang masih lalai di sini akan diambil daripada sandaran. Apa yang anda telah tetapkan akan kekal, begitu juga permulaan haid terakhir, kunci aplikasi dan perlindungan skrin.",
+    previewCrisisContactTemplate: "Kenalan sokongan yang akan ditambah: %s",
+    successSettingsNote:
+      "Tetapan daripada sandaran telah digunakan di mana peranti ini masih mempunyai tetapan lalai.",
     previewSymptomsOverLimitTemplate:
       "Simptom tersuai tidak ditambah kerana senarai simptom anda penuh: %d",
     previewRemindersOptIn:
@@ -4232,6 +4277,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewProfileRestore:
         "Настройки цикла из копии будут применены — на этом устройстве ещё стандартные настройки.",
       previewProfileKept: "Ваши текущие настройки останутся без изменений.",
+      previewSettingsOffered:
+        "В этой копии есть настройки, которые не будут применены, потому что это устройство уже настроено.",
+      previewSettingsOptIn:
+        "Также взять настройки из копии (цикл, цель, отслеживаемые поля, оформление) там, где на этом устройстве ещё стандартные значения",
+      previewSettingsTaken:
+        "Настройки, которые здесь ещё стандартные, будут взяты из копии. То, что Вы задали сами, останется, как и начало последних месячных, блокировка приложения и защита экрана.",
+      previewCrisisContactTemplate: "Будет добавлен контакт для поддержки: %s",
+      successSettingsNote:
+        "Настройки из копии применены там, где на этом устройстве были стандартные значения.",
       previewSymptomsOverLimitTemplate:
         "Свои симптомы не добавлены — список симптомов заполнен: %d",
       previewRemindersOptIn:
@@ -4942,6 +4996,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewProfileRestore:
         "Se aplicarán los ajustes de ciclo de la copia — este dispositivo aún tiene los ajustes predeterminados.",
       previewProfileKept: "Tus ajustes actuales se mantienen sin cambios.",
+      previewSettingsOffered:
+        "Esta copia tiene ajustes que no se aplicarán porque este dispositivo ya está configurado.",
+      previewSettingsOptIn:
+        "Usar también los ajustes de la copia (ciclo, objetivo, campos registrados, apariencia) donde este dispositivo aún tiene los predeterminados",
+      previewSettingsTaken:
+        "Los ajustes que aquí siguen siendo los predeterminados se tomarán de la copia. Lo que hayas configurado se mantiene, igual que el inicio de tu último periodo, el bloqueo de la app y la protección de pantalla.",
+      previewCrisisContactTemplate: "Contacto de apoyo que se añadirá: %s",
+      successSettingsNote:
+        "Los ajustes de la copia se aplicaron donde este dispositivo aún tenía los predeterminados.",
       previewSymptomsOverLimitTemplate:
         "Síntomas propios sin añadir porque tu lista está llena: %d",
       previewRemindersOptIn:
@@ -5654,6 +5717,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewProfileRestore:
         "Le impostazioni del ciclo del backup verranno applicate — questo dispositivo ha ancora le impostazioni predefinite.",
       previewProfileKept: "Le tue impostazioni attuali restano invariate.",
+      previewSettingsOffered:
+        "Questo backup contiene impostazioni che non verranno applicate, perché questo dispositivo è già configurato.",
+      previewSettingsOptIn:
+        "Usa anche le impostazioni del backup (ciclo, obiettivo, campi monitorati, aspetto) dove questo dispositivo ha ancora quelle predefinite",
+      previewSettingsTaken:
+        "Le impostazioni che qui sono ancora predefinite verranno prese dal backup. Ciò che hai impostato resta, così come l'inizio delle ultime mestruazioni, il blocco dell'app e la protezione dello schermo.",
+      previewCrisisContactTemplate: "Contatto di supporto che verrà aggiunto: %s",
+      successSettingsNote:
+        "Le impostazioni del backup sono state applicate dove questo dispositivo aveva ancora quelle predefinite.",
       previewSymptomsOverLimitTemplate:
         "Sintomi personalizzati non aggiunti perché la lista è piena: %d",
       previewRemindersOptIn:

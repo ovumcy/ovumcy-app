@@ -340,6 +340,10 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
       cycleStartsLeftOut: 0,
       symptomsOverLimit: 0,
       reminderSettingsAvailable: false,
+      deviceHasSettings: false,
+      settingsOnOffer: false,
+      settingsTaken: false,
+      crisisContact: "",
       ...overrides,
     };
   }
@@ -492,6 +496,86 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
       buildSettingsImportPreviewViewData(previewEnvelope(), zeroImportOutcome(), importCopy, "en")
         .remindersOptInLabel,
     ).toBe("");
+  });
+
+  it("says that a device with settings of its own does not take the backup's, and offers them as a choice", () => {
+    const offered = zeroImportOutcome({
+      deviceHasSettings: true,
+      settingsOnOffer: true,
+      crisisContact: "Mum, 07700 900000",
+    });
+    const contactLine = "Support contact that will be added: Mum, 07700 900000";
+
+    const off = buildSettingsImportPreviewViewData(previewEnvelope(), offered, importCopy, "en");
+    expect(off).toMatchObject({
+      profileLine: importCopy.previewSettingsOffered,
+      settingsOptInLabel: importCopy.previewSettingsOptIn,
+      nothingNewLine: importCopy.previewNothingToAdd,
+      canConfirm: false,
+    });
+    expect(off.detailLines).not.toContain(contactLine);
+
+    const on = buildSettingsImportPreviewViewData(
+      previewEnvelope(),
+      offered,
+      importCopy,
+      "en",
+      false,
+      true,
+    );
+    expect(on).toMatchObject({
+      profileLine: importCopy.previewSettingsTaken,
+      nothingNewLine: "",
+      canConfirm: true,
+    });
+    expect(on.detailLines).toContain(contactLine);
+
+    expect(
+      buildSettingsImportPreviewViewData(
+        previewEnvelope(),
+        zeroImportOutcome({ deviceHasSettings: true }),
+        importCopy,
+        "en",
+        false,
+        true,
+      ),
+    ).toMatchObject({
+      profileLine: importCopy.previewProfileKept,
+      settingsOptInLabel: "",
+      canConfirm: false,
+    });
+  });
+
+  it("does not speak of default settings when a device that was set up takes only the reminders", () => {
+    const preview = buildSettingsImportPreviewViewData(
+      previewEnvelope(),
+      zeroImportOutcome({ deviceHasSettings: true, reminderSettingsAvailable: true }),
+      importCopy,
+      "en",
+      true,
+    );
+    expect(preview.profileLine).toBe("");
+    expect(preview.canConfirm).toBe(true);
+  });
+
+  it("names the support contact that is restored with the profile", () => {
+    expect(
+      buildSettingsImportPreviewViewData(
+        previewEnvelope(),
+        zeroImportOutcome({ profileRestored: true, crisisContact: "Mum, 07700 900000" }),
+        importCopy,
+        "en",
+      ).detailLines,
+    ).toContain("Support contact that will be added: Mum, 07700 900000");
+  });
+
+  it("says in the result that settings were taken, and only then", () => {
+    expect(
+      buildSettingsImportResultMessage(zeroImportOutcome({ settingsTaken: true }), importCopy),
+    ).toContain(importCopy.successSettingsNote);
+    expect(
+      buildSettingsImportResultMessage(zeroImportOutcome({ settingsOnOffer: true }), importCopy),
+    ).not.toContain(importCopy.successSettingsNote);
   });
 
   it("renders one preview row per pregnancy-mode collection with a positive count (v2 file)", () => {

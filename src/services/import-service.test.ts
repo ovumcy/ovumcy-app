@@ -1417,6 +1417,10 @@ describe("previewImportBackupEnvelope (dry-run)", () => {
       cycleStartsLeftOut: 0,
       symptomsOverLimit: 0,
       reminderSettingsAvailable: false,
+      deviceHasSettings: true,
+      settingsOnOffer: false,
+      settingsTaken: false,
+      crisisContact: "",
     });
   });
 });
@@ -1455,6 +1459,10 @@ describe("import-service v1 compatibility", () => {
       cycleStartsLeftOut: 0,
       symptomsOverLimit: 0,
       reminderSettingsAvailable: false,
+      deviceHasSettings: false,
+      settingsOnOffer: false,
+      settingsTaken: false,
+      crisisContact: "",
     });
     expect(dayLogs.has("2026-03-10")).toBe(true);
     // A v1 file never carries pregnancy-mode keys, so the pregnancy repos are
