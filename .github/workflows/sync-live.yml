@@ -146,17 +146,33 @@ jobs:
 
       # Protocol v2, which no build has switched on yet. Pin leg only: the
       # oldest supported server does not know it. Last, so that the privacy
-      # harness scans a database without these accounts.
-      - name: Live protocol v2 suite
+      # harness scans a database without these accounts. The suite that puts an
+      # older database back starts servers of its own from the same program.
+      - name: Live protocol v2 suites
         if: ${{ matrix.leg == 'pin' }}
         env:
           OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
+          OVUMCY_SYNC_LIVE_SERVER_BIN: ${{ runner.temp }}/ovumcy-sync-community
         run: |
           npm run test:live:sync-v2 -- --json --outputFile="$RUNNER_TEMP/sync-live-v2.json"
           node -e '
             const r = require(process.env.RUNNER_TEMP + "/sync-live-v2.json");
+            if (r.numPassedTestSuites !== 3 || r.numPendingTests > 0) {
+              console.error(`protocol v2 suites did not run: passed=${r.numPassedTestSuites} pending=${r.numPendingTests}`);
+              process.exit(1);
+            }'
+
+      # What the same app says to a server that does not know protocol v2.
+      - name: Protocol v2 against the oldest supported server
+        if: ${{ matrix.leg == 'floor' }}
+        env:
+          OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
+        run: |
+          npm run test:live:sync-v2-old-server -- --json --outputFile="$RUNNER_TEMP/sync-live-v2-old.json"
+          node -e '
+            const r = require(process.env.RUNNER_TEMP + "/sync-live-v2-old.json");
             if (r.numPassedTests === 0 || r.numPendingTests > 0) {
-              console.error(`protocol v2 suite did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
+              console.error(`old-server suite did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
               process.exit(1);
             }'
 
