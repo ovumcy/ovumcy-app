@@ -3,7 +3,11 @@ import { act, renderHook } from "@testing-library/react-native";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as screenService from "../../../services/backup-sync-screen-service";
 import type { RemovalAnswer, RemovalQuestion } from "../../../sync/sync-state-removal-question";
-import type { StateDevicesResult, StateRemovalResult } from "../../../sync/sync-state-remove-run";
+import type {
+  StateDevicesResult,
+  StatePhraseChangeResult,
+  StateRemovalResult,
+} from "../../../sync/sync-state-remove-run";
 import {
   createBackupSyncSessionCoreMock,
   createLoadedSettingsStateFixture,
@@ -338,9 +342,99 @@ it("answers nothing where nothing is asked", async () => {
   const { result } = await openList();
   await act(() => result.current.handleContinueRemoval());
   await act(() => result.current.handleContinueCopy());
+  await act(() => result.current.handleContinueChange());
+  await act(async () => result.current.handleWrittenDown());
+  await act(async () => result.current.handleSubmitCredentials({ currentPassword: "made-up" }));
+  await act(() => result.current.acknowledgePhraseNews());
   await act(() => result.current.handleSubmitStepUp({ currentPassword: "made-up" }));
   expect(mockConfirm).not.toHaveBeenCalled();
   expect(devices.endSession).not.toHaveBeenCalled();
+  expect(devices.keepPhraseNewsTold).not.toHaveBeenCalled();
+  expect(result.current.stage).toBeNull();
+});
+
+it("asks for no confirm of a question that was closed by the same press", async () => {
+  devices.remove.mockImplementation(async (_deviceID, _now, { askAboutRemoval }) => {
+    await askAboutRemoval(QUESTION);
+    return { ok: false, errorCode: "removal_declined" };
+  });
+  const { result } = await openList();
+  await act(async () => void result.current.remove(TABLET.deviceID));
+  const { cancel, handleContinueRemoval } = result.current;
+  await act(async () => {
+    void cancel();
+    void handleContinueRemoval();
+  });
+  expect(mockConfirm).not.toHaveBeenCalled();
+  expect(result.current.stage).toBeNull();
+});
+
+it("makes no phrase before the stored state is there", async () => {
+  const { result } = await openList({ state: null });
+  await act(() => result.current.changePhrase());
+  await act(() => result.current.makeFirstPhrase());
+  expect(mockConfirm).not.toHaveBeenCalled();
+  expect(devices.changePhrase).not.toHaveBeenCalled();
+  expect(devices.makeFirstPhrase).not.toHaveBeenCalled();
+});
+
+it("starts no change of the phrase for a list that was closed behind the device check", async () => {
+  const challenge = held<{ ok: true }>();
+  mockChallenge.mockReturnValue(challenge.promise);
+  const { result } = await openList();
+  await act(async () => void result.current.changePhrase());
+  await act(async () => result.current.close());
+  await challenge.finish({ ok: true });
+  expect(devices.changePhrase).not.toHaveBeenCalled();
+  expect(result.current).toMatchObject({ view: null, stage: null, isConfirming: false });
+});
+
+it("reads the list again after a change of the phrase that was left while it was read", async () => {
+  const change = held<StatePhraseChangeResult>();
+  devices.changePhrase.mockReturnValue(change.promise);
+  const { result } = await openList();
+  await act(async () => void result.current.changePhrase());
+  await act(async () => result.current.cancel());
+  await change.finish({
+    ok: false,
+    errorCode: "phrase_change_declined",
+    newPhrase: null,
+    phraseNews: null,
+  });
+  expect(devices.read).toHaveBeenCalledTimes(2);
+  expect(result.current).toMatchObject({ message: "", outcome: null, statement: null });
+});
+
+describe("another first phrase", () => {
+  async function openHook() {
+    const core = createBackupSyncSessionCoreMock({ state: createLoadedSettingsStateFixture() });
+    jest.mocked(core.ensureDataSharingConsent).mockResolvedValue(true);
+    return renderHook(() => useBackupSyncSignedDevices(core, join));
+  }
+
+  it("is spoken of as not made when the run throws before it is shown", async () => {
+    devices.makeFirstPhrase.mockRejectedValue(new Error("keychain"));
+    const { result } = await openHook();
+    await act(() => result.current.makeFirstPhrase());
+    expect(result.current.stage).toBeNull();
+    expect(result.current.firstPhraseMessage).not.toBe("");
+    expect(result.current.firstPhraseMessage).not.toBe(result.current.phraseCopy.first.failed);
+  });
+
+  it("is neither shown nor spoken of once it was cancelled while the server was asked", async () => {
+    const answer = held<void>();
+    devices.makeFirstPhrase.mockImplementation(async (showNewPhrase) => {
+      await answer.promise;
+      expect(await showNewPhrase("made-up phrase")).toBe(false);
+      return { ok: false, errorCode: "first_phrase_declined" };
+    });
+    const { result } = await openHook();
+    await act(async () => void result.current.makeFirstPhrase());
+    await act(async () => result.current.cancel());
+    await answer.finish();
+    expect(result.current).toMatchObject({ stage: null, firstPhraseMessage: "" });
+    expect.assertions(2);
+  });
 });
 
 it("does not read again a list that was closed while the removal went out", async () => {
