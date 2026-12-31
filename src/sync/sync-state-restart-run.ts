@@ -190,7 +190,7 @@ async function restart(
   const finish = async (way: RestartWay, state: ReadyState): Promise<Done> => {
     keepObstacle(context, null);
     dropConfirmedPhraseKeys();
-    // Each of the three can leave devices attached that the list never names.
+    // Where a list was replaced, devices can be attached that this one never names.
     const ended = await endLeftSessions(run, state.registry, { endsUnlisted: way !== "put_back" });
     await showToCloud(run);
     const { backup } = state;

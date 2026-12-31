@@ -35,6 +35,7 @@ import type { SyncStateWrite } from "./sync-api-client";
 import type { SyncBlobRecord, ToldPhrase } from "./sync-contract";
 import { readObstacle } from "./sync-state-obstacle";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
+import { keepPhraseNews } from "./sync-state-phrase-news";
 import {
   keepStatePhraseNews,
   readKnownPhraseNews,
@@ -765,6 +766,62 @@ it.each<[string, () => Promise<object> | object, boolean]>([
   expect(setup.attached.has(setup.tablet.context.deviceID)).toBe(true);
 });
 
+describe("the sessions beside a list that took the place of another one", () => {
+  const stranger = "ef".repeat(16);
+
+  async function replaceForeign() {
+    const setup = await setUpRestart();
+    setup.server.state = await foreignState();
+    setup.attached.add(stranger);
+    return setup;
+  }
+
+  it("end with the next backup when the app was stopped after the write", async () => {
+    const setup = await replaceForeign();
+    setup.server.intercept("writeState", async (send) => {
+      await send();
+      setup.screen.isOpen = false;
+      return LOST;
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false });
+    expect(setup.server.state.entries).toEqual(setup.whole.entries);
+    expect(setup.attached.has(stranger)).toBe(true);
+    const { stores, wipeEpoch } = setup.phone.context;
+    const told = { known: "cd".repeat(32), attempt: null };
+    expect(await keepPhraseNews(stores, wipeEpoch, told)).toBe(true);
+
+    setup.screen.isOpen = true;
+    expect(await setup.upload()).toMatchObject({ ok: true, leftSessions: { sessions: "ended" } });
+    expect([...setup.attached].sort()).toEqual(
+      [setup.phone, setup.tablet].map(({ context }) => context.deviceID).sort(),
+    );
+    // Whoever signs in from now on may be about to join.
+    setup.attached.add(stranger);
+    expect(await setup.upload()).toMatchObject({ ok: true });
+    expect(setup.attached.has(stranger)).toBe(true);
+  });
+
+  it("end with the next backup when the server did not answer", async () => {
+    const setup = await replaceForeign();
+    setup.client.removeDevice.mockResolvedValueOnce(LOST);
+    expect(await setup.restart()).toMatchObject({ ok: true, sessions: "unknown" });
+    expect(setup.attached.has(stranger)).toBe(true);
+    expect(await setup.upload()).toMatchObject({ ok: true, leftSessions: { sessions: "ended" } });
+    expect(setup.attached.has(stranger)).toBe(false);
+  });
+
+  it("are the reason to send nothing while no note of them can be stored", async () => {
+    const setup = await replaceForeign();
+    const { state } = setup.server;
+    jest.spyOn(setup.input.storage, "writePhraseNote").mockRejectedValue(new Error("disk full"));
+    expect(await setup.restart()).toMatchObject({
+      ok: false,
+      errorCode: "device_state_unavailable",
+    });
+    expect(setup.server.state).toBe(state);
+  });
+});
+
 describe("after a start-over", () => {
   it("no other device keeps a session, and the account service gets a new one", async () => {
     const setup = await setUpRestart("managed");
@@ -797,6 +854,53 @@ async function loseKeys({ input }: Pick<RestartSetup, "input">) {
 const digestOf = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
 
 describe("a phone without keys", () => {
+  it("begins no list while the note of an earlier one cannot be taken away", async () => {
+    const setup = await setUpRestart();
+    const { stores, wipeEpoch } = setup.phone.context;
+    const note = { known: "cd".repeat(32), attempt: null, follows: null };
+    expect(await updatePhraseNote(stores, wipeEpoch, () => note)).toBe(true);
+    await loseKeys(setup);
+    setup.server.state = EMPTY;
+    await confirmRecoveryPhrase(setup.input.secretStore, own.recoveryPhrase);
+    const sent = setup.writes().length;
+    const write = jest.spyOn(setup.input.storage, "writePhraseNote");
+    write.mockRejectedValue(new Error("disk full"));
+    expect(await setup.upload()).toMatchObject({ ok: false });
+    expect(setup.writes()).toHaveLength(sent);
+    write.mockRestore();
+    expect(await setup.upload()).toMatchObject({ ok: true, phraseNews: null });
+  });
+
+  it("keeps a start-over undecided until its first list has taken the place of it", async () => {
+    const setup = await setUpRestart();
+    await loseKeys(setup);
+    setup.server.state = await foreignState();
+    const { getRegistry } = setup.client;
+    setup.server.intercept("writeState", async () => {
+      setup.client.getRegistry = async () => LOST;
+      return LOST;
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false, newPhrase: "unknown" });
+    setup.client.getRegistry = getRegistry;
+    setup.server.state = EMPTY;
+    const { keyStore, storage, secretStore } = setup.input;
+    await storage.writePendingRegistryEntry(null, () => true);
+    await confirmRecoveryPhrase(secretStore, own.recoveryPhrase);
+
+    const write = jest.spyOn(storage, "writePendingRegistryEntry");
+    write.mockRejectedValue(new Error("disk full"));
+    expect(await setup.upload()).toMatchObject({ ok: false });
+    write.mockRestore();
+    expect(await readKnownPhraseNews({ keyStore, storage, secretStore })).toEqual({
+      status: "undecided",
+    });
+    expect(await setup.upload()).toMatchObject({
+      ok: true,
+      phraseNews: { status: "not_changed", canStillArrive: false },
+    });
+    expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
+  });
+
   it.each([null, "ab".repeat(32)])(
     "takes its first list for no start-over that arrived, with an earlier attempt %s",
     async (attempt) => {

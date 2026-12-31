@@ -60,6 +60,7 @@ import {
   stopAtFailure,
   type SyncStateContext,
   type SyncStateStop,
+  SyncStateStopError,
 } from "./sync-state-read";
 
 /**
@@ -207,9 +208,16 @@ export function createFirstState(
       return { status: "other_device_keys" };
     }
     if (resumed === null) {
-      // A note left from an earlier list would make this one a start-over that arrived.
-      const note = { known: null, attempt: null, follows: null };
-      await updatePhraseNote(stores, wipeEpoch, () => note);
+      // A note left from an earlier list would make this one a start-over that arrived. The
+      // attempt stays while its entry waits: it can arrive until this list takes its place.
+      const isKept = await updatePhraseNote(stores, wipeEpoch, ({ attempt, follows }) =>
+        attempt !== null && attempt === pending?.hash
+          ? { known: null, attempt, follows }
+          : { known: null, attempt: null, follows: null },
+      );
+      if (!isKept) {
+        throw new SyncStateStopError({ status: "not_stored", reason: "chain_not_stored" });
+      }
     }
     const built =
       resumed ?? createRegistry({ device: keys, label: input.label, recovery: recovery! });

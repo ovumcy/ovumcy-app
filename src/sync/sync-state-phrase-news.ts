@@ -137,9 +137,10 @@ export function keepPhraseNews(
   wipeEpoch: number,
   told: ToldPhrase,
 ): Promise<boolean> {
-  return updatePhraseNote(stores, wipeEpoch, ({ attempt, follows }) => ({
+  return updatePhraseNote(stores, wipeEpoch, (note) => ({
+    ...note,
     known: told.known,
-    ...(attempt === told.attempt ? { attempt: null, follows: null } : { attempt, follows }),
+    ...(note.attempt === told.attempt && { attempt: null, follows: null }),
   }));
 }
 
