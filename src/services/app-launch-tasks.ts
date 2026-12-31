@@ -2,6 +2,7 @@ import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { handOffOwedCloudPurchasesAtLaunch } from "./cloud-purchase-handoff-service";
 import { cleanupStaleExportArtifacts } from "./export-artifact-cleanup";
+import { finishInterruptedWipe, type MarkedWipeStores } from "./interrupted-wipe-service";
 import type { LocalReminderScheduler } from "./local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "./local-reminder-sync-service";
 import { settleBegunModulePurchaseAtLaunch } from "./pregnancy-begun-purchase-service";
@@ -15,13 +16,20 @@ export const STORED_CYCLE_START_REPOINT_TIMEOUT_MS = 10_000;
 // reads (and later saves back) a profile from before the repoint. A repoint
 // still pending after the timeout settles the gate anyway and writes nothing
 // when it ends, so it never saves over a profile edited since; the unstored
-// version re-runs it at the next launch.
+// version re-runs it at the next launch. A wipe that was ended half way is
+// finished before all of it, however long it takes: a screen opened meanwhile
+// would show, or add to, a diary that is being deleted.
 export async function runAppLaunchTasks(
   storage: LocalAppStorage,
   scheduler: LocalReminderScheduler,
   onProfileSettled?: () => void,
   secretStore?: SyncSecretStore,
+  wipeStores?: MarkedWipeStores,
 ): Promise<void> {
+  if (secretStore && wipeStores) {
+    await finishInterruptedWipe(storage, secretStore, wipeStores);
+  }
+
   // One-time re-read of the stored cycle start written under the earlier
   // withdrawal rule; it runs before the rebuild so reminders use the result.
   let timer: ReturnType<typeof setTimeout> | undefined;

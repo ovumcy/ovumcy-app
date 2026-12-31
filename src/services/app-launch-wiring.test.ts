@@ -12,6 +12,20 @@ describe("root layout boot wiring", () => {
     expect(layout).toMatch(/useEffect\(\s*\(\)\s*=>\s*\{\s*void\s+runAppLaunchTasks\(/);
   });
 
+  it("hands over every store that an interrupted wipe is finished with", () => {
+    const call = /void\s+runAppLaunchTasks\(([\s\S]*?)\)\.catch/.exec(layout)?.[1];
+    for (const store of [
+      "syncSecretStore",
+      "certPinStore",
+      "deviceKeyStore",
+      "entitlementTokenStore",
+      "partnerShareSecretStore",
+      "wipeMarkStore",
+    ]) {
+      expect(call).toContain(store);
+    }
+  });
+
   it("keeps the sweep inside runAppLaunchTasks", () => {
     const tasks = readFileSync(join(__dirname, "app-launch-tasks.ts"), "utf8");
     expect(tasks).toContain("await cleanupStaleExportArtifacts()");
