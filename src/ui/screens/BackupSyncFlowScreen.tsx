@@ -84,6 +84,7 @@ export type BackupSyncFlowScreenProps = {
     statusMessage: string;
     errorMessage: string;
     isBusy: boolean;
+    needsSignIn: boolean;
   };
   onWithdrawDataSharingConsent: () => void | Promise<void>;
   deviceErrorMessage: string;
@@ -578,6 +579,8 @@ export function BackupSyncFlowScreen({
         errorMessage={dataSharingConsentWithdrawal.errorMessage}
         hasConsent={dataSharingConsentWithdrawal.hasConsent}
         isBusy={dataSharingConsentWithdrawal.isBusy}
+        needsSignIn={dataSharingConsentWithdrawal.needsSignIn}
+        onSignIn={() => setAccountFocusRequest((request) => request + 1)}
         onWithdraw={onWithdrawDataSharingConsent}
         statusMessage={dataSharingConsentWithdrawal.statusMessage}
         viewData={dataSharingConsentWithdrawal.viewData}

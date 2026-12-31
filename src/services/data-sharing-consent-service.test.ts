@@ -16,7 +16,9 @@ import {
   withdrawAllDataSharingConsent,
   withdrawDataSharingConsent,
 } from "./data-sharing-consent-service";
+import { getPartnerCopy } from "../i18n/partner-copy";
 import { PRIVACY_POLICY_URL } from "./privacy-notice-service";
+import { buildSettingsViewData } from "./settings-view-service";
 
 const NOW = new Date("2026-11-25T08:00:00.000Z");
 
@@ -246,6 +248,21 @@ describe("buildDataSharingConsentWithdrawalViewData", () => {
         expect(text.trim().length).toBeGreaterThan(0);
       }
       expect(new Set(view.given).size).toBe(DATA_SHARING_CONSENT_PURPOSES.length);
+    },
+  );
+
+  it.each(SUPPORTED_INTERFACE_LANGUAGES)(
+    "names the buttons and lists as the screen does when access may remain, in %s",
+    (language) => {
+      const view = buildDataSharingConsentWithdrawalViewData([], language);
+      const partner = getPartnerCopy(language);
+      const advanced = buildSettingsViewData(NOW, language).account.advancedSectionLabel;
+      for (const text of [view.revokeFailed, view.signedOut]) {
+        expect(text).toContain(advanced);
+        expect(text).toContain(partner.activePartnersTitle);
+        expect(text).toContain(partner.pendingInvitesTitle);
+      }
+      expect(view.signInLabel.trim().length).toBeGreaterThan(0);
     },
   );
 

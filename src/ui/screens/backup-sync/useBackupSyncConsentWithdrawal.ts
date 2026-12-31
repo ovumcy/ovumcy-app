@@ -6,6 +6,7 @@ import {
 } from "../../../services/data-sharing-consent-service";
 import {
   buildPartnerRevokeConfirmLines,
+  hasOpenPartnerAccess,
   loadPartnerGrantsToRevokeOnWithdrawal,
   withdrawDataSharingConsentAndRevokePartnerGrants,
   type DataSharingConsentWithdrawalDeps,
@@ -19,18 +20,26 @@ type WithdrawalOutcome =
   | "withdrawn"
   | "withdrawnAndRevoked"
   | "revokeFailed"
+  | "signedOut"
   | "failed";
 
+// Nothing more is sent, but a partner may still have access or an open invite.
+function isUnfinished(outcome: WithdrawalOutcome): boolean {
+  return outcome === "revokeFailed" || outcome === "signedOut";
+}
+
 type ConsentWithdrawalOptions = {
-  /** Cleared once any grant was revoked: the server dropped its pending invites. */
+  /** Cleared once a grant or an invite was revoked: the link no longer works. */
   setPartnerInviteLink?: (link: string) => void;
 };
 
 /**
  * Standalone withdrawal of the data-sharing consent. Without live partner
- * grants it is one tap, as easy as the tap that gave it. With a partner-share
- * consent and live grants, one confirm names the partners; on yes every grant
- * is revoked and the consent withdrawn, on dismissal nothing changes. The
+ * grants it is one tap, as easy as the tap that gave it; pending invites are
+ * cancelled in the same tap. With a partner-share consent and live grants, one
+ * confirm names the partners; on yes every grant is revoked and the consent
+ * withdrawn, on dismissal nothing changes. While a partner may keep access the
+ * result is an error that stays until a fresh listing shows nothing left. The
  * server backup stays.
  */
 export function useBackupSyncConsentWithdrawal(
@@ -43,7 +52,9 @@ export function useBackupSyncConsentWithdrawal(
     partnerOverview,
     partnerCopy,
     partnerShareSecretStore,
+    readCurrentTime,
     reloadPartnerAccess,
+    reloadStoredState,
     state,
     storage,
     syncSecretStore,
@@ -57,6 +68,7 @@ export function useBackupSyncConsentWithdrawal(
   const [isBusy, setIsBusy] = useState(false);
   // A load started before a withdrawal must not repaint the purposes it cleared.
   const loadSequenceRef = useRef(0);
+  const overviewAtWithdrawalRef = useRef<typeof partnerOverview>(null);
   const viewData = buildDataSharingConsentWithdrawalViewData(
     currentPurposes,
     language,
@@ -75,8 +87,26 @@ export function useBackupSyncConsentWithdrawal(
           return;
         }
         setCurrentPurposes(purposes);
-        if (purposes.length > 0) {
-          setOutcome("none");
+        const hasConsent = purposes.length > 0;
+        // Only a listing read after the withdrawal shows that nothing is left.
+        const nothingLeft =
+          partnerOverview !== null &&
+          partnerOverview !== overviewAtWithdrawalRef.current &&
+          !hasOpenPartnerAccess(partnerOverview, readCurrentTime());
+        setOutcome((current) => {
+          if (
+            isUnfinished(current) &&
+            !nothingLeft &&
+            !purposes.includes("partner_share")
+          ) {
+            return current;
+          }
+          if (hasConsent) {
+            return "none";
+          }
+          return isUnfinished(current) ? "withdrawn" : current;
+        });
+        if (hasConsent) {
           setKeyCleanupFailed(false);
         }
       },
@@ -85,13 +115,21 @@ export function useBackupSyncConsentWithdrawal(
     return () => {
       loadSequenceRef.current += 1;
     };
-  }, [dataSharingConsentChangeCount, partnerOverview, state, storage]);
+  }, [
+    dataSharingConsentChangeCount,
+    partnerOverview,
+    readCurrentTime,
+    state,
+    storage,
+  ]);
 
   // The button is disabled while busy.
   async function handleWithdrawDataSharingConsent() {
     if (!state) {
       return;
     }
+    // Still open from an earlier withdrawal: no listing has shown it closed.
+    const unfinishedBefore = isUnfinished(outcome) ? outcome : "none";
     setIsBusy(true);
     setOutcome("none");
     setKeyCleanupFailed(false);
@@ -104,6 +142,7 @@ export function useBackupSyncConsentWithdrawal(
       const plan = await loadPartnerGrantsToRevokeOnWithdrawal(
         deps,
         partnerOverview,
+        readCurrentTime(),
       );
       const { grants } = plan;
       if (grants.length > 0) {
@@ -116,6 +155,7 @@ export function useBackupSyncConsentWithdrawal(
           settingsViewData.common.cancelAction,
         );
         if (!confirmed) {
+          setOutcome(unfinishedBefore);
           return;
         }
       }
@@ -125,22 +165,40 @@ export function useBackupSyncConsentWithdrawal(
         deps,
         plan.syncMode,
         grants.map((grant) => grant.id),
+        plan.pendingInviteIDs,
       );
       // A load started while the write was in flight may have read it unwritten.
       loadSequenceRef.current += 1;
+      const signedOut =
+        plan.signedOut || result.signedOut || unfinishedBefore === "signedOut";
+      const revokeFailed =
+        plan.accessMayRemain ||
+        unfinishedBefore !== "none" ||
+        result.failedGrantIDs.length > 0 ||
+        result.failedInviteIDs.length > 0;
+      overviewAtWithdrawalRef.current = partnerOverview;
       setCurrentPurposes([]);
       setKeyCleanupFailed(result.keyCleanupFailed);
       setOutcome(
-        result.failedGrantIDs.length > 0 || plan.listingFailed
-          ? "revokeFailed"
-          : result.revokedGrantIDs.length > 0
-            ? "withdrawnAndRevoked"
-            : "withdrawn",
+        signedOut
+          ? "signedOut"
+          : revokeFailed
+            ? "revokeFailed"
+            : result.revokedGrantIDs.length > 0
+              ? "withdrawnAndRevoked"
+              : "withdrawn",
       );
-      if (result.revokedGrantIDs.length > 0) {
+      if (result.revokedGrantIDs.length > 0 || result.revokedInviteIDs.length > 0) {
         setPartnerInviteLink?.("");
       }
-      if (grants.length > 0) {
+      if (signedOut) {
+        // The screen may still show the ended session, with no sign-in form.
+        await reloadStoredState().catch(() => null);
+      } else if (
+        revokeFailed ||
+        grants.length > 0 ||
+        plan.pendingInviteIDs.length > 0
+      ) {
         await reloadPartnerAccess(state, { askPartnerShareConsent: false }).catch(
           () => undefined,
         );
@@ -152,12 +210,15 @@ export function useBackupSyncConsentWithdrawal(
     }
   }
 
+  const needsSignIn = outcome === "signedOut" && state?.hasSyncSession === false;
   const outcomeError =
     outcome === "failed"
       ? viewData.failed
-      : outcome === "revokeFailed"
-        ? viewData.revokeFailed
-        : "";
+      : needsSignIn
+        ? viewData.signedOut
+        : isUnfinished(outcome)
+          ? viewData.revokeFailed
+          : "";
 
   return {
     dataSharingConsentWithdrawal: {
@@ -173,6 +234,7 @@ export function useBackupSyncConsentWithdrawal(
         .filter((message) => message.length > 0)
         .join(" "),
       isBusy,
+      needsSignIn,
     },
     handleWithdrawDataSharingConsent,
   };

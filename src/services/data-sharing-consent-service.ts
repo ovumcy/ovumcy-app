@@ -110,6 +110,8 @@ export type DataSharingConsentWithdrawalViewData = {
   withdrawn: string;
   withdrawnAndRevoked: string;
   revokeFailed: string;
+  signedOut: string;
+  signInLabel: string;
   failed: string;
 };
 
@@ -138,6 +140,8 @@ export function buildDataSharingConsentWithdrawalViewData(
     withdrawn: copy.withdrawn,
     withdrawnAndRevoked: copy.withdrawnAndRevoked,
     revokeFailed: copy.revokeFailed,
+    signedOut: copy.signedOut,
+    signInLabel: copy.signInLabel,
     failed: copy.failed,
   };
 }

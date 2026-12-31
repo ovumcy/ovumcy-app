@@ -3,15 +3,23 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { DATA_SHARING_CONSENT_REVISION } from "../../../services/data-sharing-consent-service";
 import * as partnerAccessService from "../../../services/managed-partner-access-service";
 import * as partnerShareService from "../../../services/managed-partner-share-service";
-import { createBackupSyncSessionCoreMock } from "../../../test/create-backup-sync-session-core-mock";
+import {
+  createBackupSyncSessionCoreMock,
+  createLoadedSettingsStateFixture,
+} from "../../../test/create-backup-sync-session-core-mock";
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
-import type { ManagedCloudPartnerAccessGrant } from "../../../sync/managed-cloud-api-client";
+import type {
+  ManagedCloudPartnerAccessGrant,
+  ManagedCloudPartnerAccessOverview,
+  ManagedCloudPartnerInvite,
+} from "../../../sync/managed-cloud-api-client";
 import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
 } from "../../../sync/sync-contract";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { useBackupSyncConsentWithdrawal } from "./useBackupSyncConsentWithdrawal";
+import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
@@ -26,6 +34,9 @@ const mockLoadPartnerAccess = jest.mocked(
 );
 const mockRevokeGrant = jest.mocked(
   partnerAccessService.revokeManagedPartnerGrant,
+);
+const mockRevokeInvite = jest.mocked(
+  partnerAccessService.revokeManagedPartnerInvite,
 );
 const mockClearGrantKey = jest.mocked(
   partnerShareService.clearManagedPartnerGrantKey,
@@ -65,7 +76,33 @@ function liveGrant(
   };
 }
 
-async function renderWithLiveGrants() {
+function openInvite(id: string): ManagedCloudPartnerInvite {
+  return {
+    id,
+    ownerAccountID: "owner",
+    accessLevel: "summary",
+    status: "pending",
+    expiresAt: "2099-01-01T08:00:00.000Z",
+    acceptedAt: null,
+    acceptedAccountID: null,
+    revokedAt: null,
+    revokedReason: "",
+    createdBy: "owner",
+    createdAt: "2026-11-01T08:00:00.000Z",
+    updatedAt: "2026-11-01T08:00:00.000Z",
+  };
+}
+
+function ownedOverview(
+  grants: ManagedCloudPartnerAccessGrant[],
+  invites: ManagedCloudPartnerInvite[] = [],
+): ManagedCloudPartnerAccessOverview {
+  return { owned: { invites, grants }, sharedWithMe: [] };
+}
+
+async function renderWithLiveGrants(
+  coreOverrides: Partial<BackupSyncSessionCore> = {},
+) {
   const storage = createLocalAppStorageMock();
   let record = WITH_PARTNER_CONSENT;
   jest
@@ -78,18 +115,14 @@ async function renderWithLiveGrants() {
     });
   mockLoadPartnerAccess.mockResolvedValue({
     ok: true,
-    value: {
-      owned: {
-        invites: [],
-        grants: [liveGrant("g1"), liveGrant("g2", "full")],
-      },
-      sharedWithMe: [],
-    },
+    value: ownedOverview([liveGrant("g1"), liveGrant("g2", "full")]),
   });
-  const core = createBackupSyncSessionCoreMock({ storage });
+  const core = createBackupSyncSessionCoreMock({ storage, ...coreOverrides });
   const setPartnerInviteLink = jest.fn();
-  const { result } = await renderHook(() =>
-    useBackupSyncConsentWithdrawal(core, { setPartnerInviteLink }),
+  const { result, rerender } = await renderHook(
+    (current: BackupSyncSessionCore) =>
+      useBackupSyncConsentWithdrawal(current, { setPartnerInviteLink }),
+    { initialProps: core },
   );
   await waitFor(() =>
     expect(result.current.dataSharingConsentWithdrawal.hasConsent).toBe(true),
@@ -98,6 +131,10 @@ async function renderWithLiveGrants() {
     core,
     setPartnerInviteLink,
     readRecord: () => record,
+    setRecord: (next: SyncPreferencesRecord) => {
+      record = next;
+    },
+    rerender,
     result,
     storage,
   };
@@ -239,7 +276,7 @@ describe("useBackupSyncConsentWithdrawal", () => {
     expect(mockClearGrantKey.mock.calls.map((call) => call[1])).toEqual(["g1"]);
     expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe("");
     expect(result.current.dataSharingConsentWithdrawal.errorMessage).toBe(
-      "Consent withdrawn, so nothing more is sent. Access could not be revoked for every partner: a partner still listed under “Active partner access” can read the last copy until you revoke them there.",
+      "Not finished: a partner may still be able to read the last copy, or an open invite may still work. Partners get no new updates. When you are online, open “Advanced” and revoke whatever is still listed under “Active partner access” and “Pending invites”.",
     );
   });
 
@@ -258,8 +295,192 @@ describe("useBackupSyncConsentWithdrawal", () => {
     expect(readRecord().dataSharingConsent).toEqual({});
     expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe("");
     expect(result.current.dataSharingConsentWithdrawal.errorMessage).toMatch(
-      /^Consent withdrawn, so nothing more is sent\. Access could not be revoked/,
+      /^Not finished: a partner may still be able to read the last copy/,
     );
+  });
+
+  it("does not report a clean withdrawal while a partner stays listed without a sharing consent", async () => {
+    const { result, setRecord } = await renderWithLiveGrants({
+      partnerOverview: ownedOverview([liveGrant("g1")]),
+    });
+    setRecord(WITH_CONSENT);
+
+    // The second tap repeats the withdrawal with no new listing in between.
+    for (let tap = 0; tap < 2; tap += 1) {
+      await act(async () => {
+        await result.current.handleWithdrawDataSharingConsent();
+      });
+      expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe("");
+      expect(result.current.dataSharingConsentWithdrawal.errorMessage).toMatch(
+        /^Not finished:/,
+      );
+    }
+    expect(mockRevokeGrant).not.toHaveBeenCalled();
+  });
+
+  it("says a partner may keep access, and asks to sign in, when the cloud session has ended", async () => {
+    const { core, readRecord, result } = await renderWithLiveGrants({
+      state: createLoadedSettingsStateFixture({ hasSyncSession: false }),
+    });
+    mockLoadPartnerAccess.mockResolvedValue({
+      ok: false,
+      errorCode: "not_connected",
+    });
+
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    expect(readRecord().dataSharingConsent).toEqual({});
+    const withdrawal = result.current.dataSharingConsentWithdrawal;
+    expect(withdrawal.statusMessage).toBe("");
+    expect(withdrawal.errorMessage).toMatch(
+      /^Not finished: you are signed out of Ovumcy Cloud/,
+    );
+    expect(withdrawal.errorMessage).not.toMatch(/consent withdrawn/i);
+    expect(withdrawal.needsSignIn).toBe(true);
+    expect(core.reloadStoredState).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a session that ends during the revokes as signed out", async () => {
+    mockOpenConfirmation.mockResolvedValue(true);
+    mockRevokeGrant.mockResolvedValue({ ok: false, errorCode: "unauthorized" });
+    const { core, result } = await renderWithLiveGrants({
+      state: createLoadedSettingsStateFixture({ hasSyncSession: false }),
+    });
+
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    expect(result.current.dataSharingConsentWithdrawal.errorMessage).toMatch(
+      /^Not finished: you are signed out/,
+    );
+    expect(result.current.dataSharingConsentWithdrawal.needsSignIn).toBe(true);
+    expect(core.reloadStoredState).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not report a clean withdrawal when only an older listing could be used", async () => {
+    mockOpenConfirmation.mockResolvedValue(true);
+    mockRevokeGrant.mockImplementation(async (_store, _mode, grantID) => ({
+      ok: true,
+      value: liveGrant(grantID),
+    }));
+    const { result } = await renderWithLiveGrants({
+      partnerOverview: ownedOverview([liveGrant("g1")]),
+    });
+    mockLoadPartnerAccess.mockResolvedValue({
+      ok: false,
+      errorCode: "network_failed",
+    });
+
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    expect(mockRevokeGrant.mock.calls.map((call) => call[2])).toEqual(["g1"]);
+    expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe("");
+    expect(result.current.dataSharingConsentWithdrawal.errorMessage).toMatch(
+      /^Not finished: a partner may still be able to read the last copy/,
+    );
+  });
+
+  it("cancels the open invites in the same tap when no partner has accepted yet", async () => {
+    mockRevokeInvite.mockResolvedValue({ ok: true, value: openInvite("i1") });
+    const { core, setPartnerInviteLink, result } = await renderWithLiveGrants();
+    mockLoadPartnerAccess.mockResolvedValue({
+      ok: true,
+      value: ownedOverview([], [openInvite("i1")]),
+    });
+
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    expect(mockOpenConfirmation).not.toHaveBeenCalled();
+    expect(mockRevokeInvite.mock.calls.map((call) => call[2])).toEqual(["i1"]);
+    expect(setPartnerInviteLink).toHaveBeenCalledWith("");
+    expect(core.reloadPartnerAccess).toHaveBeenCalledWith(core.state, {
+      askPartnerShareConsent: false,
+    });
+    expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe(
+      "Consent withdrawn. Nothing more is sent until you agree again.",
+    );
+  });
+
+  it("does not report a clean withdrawal when an open invite could not be cancelled", async () => {
+    mockRevokeInvite.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    const { result } = await renderWithLiveGrants();
+    mockLoadPartnerAccess.mockResolvedValue({
+      ok: true,
+      value: ownedOverview([], [openInvite("i1")]),
+    });
+
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe("");
+    expect(result.current.dataSharingConsentWithdrawal.errorMessage).toMatch(
+      /^Not finished:/,
+    );
+  });
+
+  it("keeps saying so after a new sign-in until a listing shows nothing left", async () => {
+    const { core, result, rerender, setRecord } = await renderWithLiveGrants({
+      state: createLoadedSettingsStateFixture({ hasSyncSession: false }),
+    });
+    mockLoadPartnerAccess.mockResolvedValue({
+      ok: false,
+      errorCode: "not_connected",
+    });
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    setRecord(WITH_CONSENT);
+    const signedIn = createLoadedSettingsStateFixture({ hasSyncSession: true });
+    await rerender({
+      ...core,
+      state: signedIn,
+      partnerOverview: ownedOverview([liveGrant("g1")]),
+    });
+    await waitFor(() =>
+      expect(result.current.dataSharingConsentWithdrawal.hasConsent).toBe(true),
+    );
+    expect(result.current.dataSharingConsentWithdrawal.errorMessage).toMatch(
+      /^Not finished: a partner may still be able to read the last copy/,
+    );
+    expect(result.current.dataSharingConsentWithdrawal.needsSignIn).toBe(false);
+
+    await rerender({
+      ...core,
+      state: signedIn,
+      partnerOverview: ownedOverview([]),
+    });
+    await waitFor(() =>
+      expect(result.current.dataSharingConsentWithdrawal.errorMessage).toBe(""),
+    );
+  });
+
+  it("says the withdrawal is done once a later listing shows no open invite", async () => {
+    mockRevokeInvite.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    const { core, result, rerender } = await renderWithLiveGrants();
+    mockLoadPartnerAccess.mockResolvedValue({
+      ok: true,
+      value: ownedOverview([], [openInvite("i1")]),
+    });
+    await act(async () => {
+      await result.current.handleWithdrawDataSharingConsent();
+    });
+
+    await rerender({ ...core, partnerOverview: ownedOverview([]) });
+    await waitFor(() =>
+      expect(result.current.dataSharingConsentWithdrawal.statusMessage).toBe(
+        "Consent withdrawn. Nothing more is sent until you agree again.",
+      ),
+    );
+    expect(result.current.dataSharingConsentWithdrawal.errorMessage).toBe("");
   });
 
   it("keeps the withdrawn outcome when the partner reload afterwards fails", async () => {

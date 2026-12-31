@@ -11,6 +11,7 @@ import {
   withDataSharingConsent,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
+import * as screenScaffold from "../components/ScreenScaffold";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { BackupSyncScreen } from "./BackupSyncScreen";
 
@@ -325,10 +326,6 @@ describe("BackupSyncScreen data-sharing consent", () => {
             revision: DATA_SHARING_CONSENT_REVISION,
             givenAt: "2026-05-01T08:00:00.000Z",
           },
-          partner_share: {
-            revision: DATA_SHARING_CONSENT_REVISION,
-            givenAt: "2026-05-01T08:00:00.000Z",
-          },
         },
       }),
     );
@@ -337,13 +334,12 @@ describe("BackupSyncScreen data-sharing consent", () => {
       await screen.findByTestId("data-sharing-consent-withdrawal-section"),
     ).toBeTruthy();
     expect(screen.getByText("• Encrypted sync with Ovumcy Cloud")).toBeTruthy();
-    expect(screen.getByText("• Sharing your cycle with a partner")).toBeTruthy();
     expect(
       screen.getByText(/stops new backups and partner updates from leaving this device/),
     ).toBeTruthy();
     expect(
-      screen.getByTestId("data-sharing-consent-withdrawal-revokes-partners"),
-    ).toBeTruthy();
+      screen.queryByTestId("data-sharing-consent-withdrawal-revokes-partners"),
+    ).toBeNull();
 
     await fireEvent.press(screen.getByTestId("data-sharing-consent-withdraw-button"));
 
@@ -361,5 +357,45 @@ describe("BackupSyncScreen data-sharing consent", () => {
 
     expect(await screen.findByTestId("data-sharing-consent-dialog")).toBeTruthy();
     expect(connectSpy).not.toHaveBeenCalled();
+  });
+
+  it("says partner access may remain after a withdrawal while signed out, and leads to the sign-in form", async () => {
+    const scrollChildSpy = jest.spyOn(screenScaffold,"scrollChildIntoView");
+    const storage = await renderReadyToLogIn(
+      managedPreferences({
+        dataSharingConsent: {
+          managed_sync: {
+            revision: DATA_SHARING_CONSENT_REVISION,
+            givenAt: "2026-05-01T08:00:00.000Z",
+          },
+          partner_share: {
+            revision: DATA_SHARING_CONSENT_REVISION,
+            givenAt: "2026-05-01T08:00:00.000Z",
+          },
+        },
+      }),
+    );
+    expect(
+      await screen.findByText("• Sharing your cycle with a partner"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("data-sharing-consent-withdrawal-revokes-partners"),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("data-sharing-consent-withdraw-button"));
+
+    expect(
+      await screen.findByText(/^Not finished: you are signed out of Ovumcy Cloud/),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("data-sharing-consent-withdrawal-status")).toBeNull();
+    expect(screen.queryByText(/Consent withdrawn/)).toBeNull();
+    expect(consentWrites(storage).at(-1)?.[1]).toEqual({ dataSharingConsent: {} });
+
+    await fireEvent.press(
+      await screen.findByTestId("data-sharing-consent-sign-in-button"),
+    );
+    await waitFor(() => expect(scrollChildSpy).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("settings-sync-login-button")).toBeTruthy();
+    scrollChildSpy.mockRestore();
   });
 });

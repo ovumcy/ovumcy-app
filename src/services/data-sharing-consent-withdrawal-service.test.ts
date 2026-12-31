@@ -4,6 +4,7 @@ import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-s
 import type {
   ManagedCloudPartnerAccessGrant,
   ManagedCloudPartnerAccessOverview,
+  ManagedCloudPartnerInvite,
 } from "../sync/managed-cloud-api-client";
 import { recordDataSharingConsent } from "./data-sharing-consent-service";
 import {
@@ -20,6 +21,7 @@ jest.mock("./managed-partner-share-service");
 
 const mockLoad = jest.mocked(partnerAccessService.loadManagedPartnerAccess);
 const mockRevoke = jest.mocked(partnerAccessService.revokeManagedPartnerGrant);
+const mockRevokeInvite = jest.mocked(partnerAccessService.revokeManagedPartnerInvite);
 const mockClearKey = jest.mocked(partnerShareService.clearManagedPartnerGrantKey);
 
 const NOW = new Date("2026-11-26T08:00:00.000Z");
@@ -44,10 +46,32 @@ function grant(
   };
 }
 
+function invite(
+  id: string,
+  overrides: Partial<ManagedCloudPartnerInvite> = {},
+): ManagedCloudPartnerInvite {
+  return {
+    id,
+    ownerAccountID: "owner",
+    accessLevel: "summary",
+    status: "pending",
+    expiresAt: "2026-12-01T08:00:00.000Z",
+    acceptedAt: null,
+    acceptedAccountID: null,
+    revokedAt: null,
+    revokedReason: "",
+    createdBy: "owner",
+    createdAt: "2026-11-24T08:00:00.000Z",
+    updatedAt: "2026-11-24T08:00:00.000Z",
+    ...overrides,
+  };
+}
+
 function overview(
   grants: ManagedCloudPartnerAccessGrant[],
+  invites: ManagedCloudPartnerInvite[] = [],
 ): ManagedCloudPartnerAccessOverview {
-  return { owned: { invites: [], grants }, sharedWithMe: [grant("shared")] };
+  return { owned: { invites, grants }, sharedWithMe: [grant("shared")] };
 }
 
 function deps(): DataSharingConsentWithdrawalDeps {
@@ -69,9 +93,37 @@ describe("loadPartnerGrantsToRevokeOnWithdrawal", () => {
     await recordDataSharingConsent(d.storage, "managed_sync", NOW);
 
     await expect(
-      loadPartnerGrantsToRevokeOnWithdrawal(d, overview([grant("g1")])),
-    ).resolves.toMatchObject({ grants: [], listingFailed: false });
+      loadPartnerGrantsToRevokeOnWithdrawal(d, overview([]), NOW),
+    ).resolves.toMatchObject({ grants: [], accessMayRemain: false });
+    // Access the last listing still shows is left alone, but not called clean.
+    await expect(
+      loadPartnerGrantsToRevokeOnWithdrawal(d, overview([grant("g1")]), NOW),
+    ).resolves.toMatchObject({ grants: [], accessMayRemain: true });
     expect(mockLoad).not.toHaveBeenCalled();
+  });
+
+  it("lists only the invites that can still be accepted", async () => {
+    const d = deps();
+    await recordDataSharingConsent(d.storage, "partner_share", NOW);
+    mockLoad.mockResolvedValueOnce({
+      ok: true,
+      value: overview(
+        [],
+        [
+          invite("open"),
+          invite("accepted", { acceptedAt: "2026-11-20T08:00:00.000Z" }),
+          invite("revoked", { revokedAt: "2026-11-20T08:00:00.000Z" }),
+          invite("expired", { expiresAt: "2026-11-25T08:00:00.000Z" }),
+        ],
+      ),
+    });
+
+    await expect(
+      loadPartnerGrantsToRevokeOnWithdrawal(d, null, NOW),
+    ).resolves.toMatchObject({
+      pendingInviteIDs: ["open"],
+      accessMayRemain: false,
+    });
   });
 
   it("lists the live owned grants from a fresh listing and falls back to the last one", async () => {
@@ -88,17 +140,19 @@ describe("loadPartnerGrantsToRevokeOnWithdrawal", () => {
     const fresh = await loadPartnerGrantsToRevokeOnWithdrawal(
       d,
       overview([grant("stale")]),
+      NOW,
     );
     expect(fresh.grants.map((g) => g.id)).toEqual(["fresh"]);
-    expect(fresh.listingFailed).toBe(false);
+    expect(fresh.accessMayRemain).toBe(false);
 
     mockLoad.mockResolvedValueOnce({ ok: false, errorCode: "network_failed" });
     const fallback = await loadPartnerGrantsToRevokeOnWithdrawal(
       d,
       overview([grant("stale")]),
+      NOW,
     );
     expect(fallback.grants.map((g) => g.id)).toEqual(["stale"]);
-    expect(fallback.listingFailed).toBe(false);
+    expect(fallback.accessMayRemain).toBe(true);
   });
 
   it("lists with the saved sync mode and flags a listing it could not read", async () => {
@@ -111,8 +165,14 @@ describe("loadPartnerGrantsToRevokeOnWithdrawal", () => {
     mockLoad.mockResolvedValueOnce({ ok: false, errorCode: "network_failed" });
 
     await expect(
-      loadPartnerGrantsToRevokeOnWithdrawal(d, null),
-    ).resolves.toEqual({ grants: [], listingFailed: true, syncMode: "self_hosted" });
+      loadPartnerGrantsToRevokeOnWithdrawal(d, null, NOW),
+    ).resolves.toEqual({
+      grants: [],
+      pendingInviteIDs: [],
+      accessMayRemain: true,
+      signedOut: false,
+      syncMode: "self_hosted",
+    });
     expect(mockLoad).toHaveBeenCalledWith(d.syncSecretStore, "self_hosted");
   });
 
@@ -124,20 +184,28 @@ describe("loadPartnerGrantsToRevokeOnWithdrawal", () => {
     const plan = await loadPartnerGrantsToRevokeOnWithdrawal(
       d,
       overview([grant("stale")]),
+      NOW,
     );
     expect(plan.grants.map((g) => g.id)).toEqual(["stale"]);
-    expect(plan.listingFailed).toBe(false);
+    expect(plan.accessMayRemain).toBe(true);
   });
 
-  it("names nothing to revoke without a managed session", async () => {
-    const d = deps();
-    await recordDataSharingConsent(d.storage, "partner_share", NOW);
-    mockLoad.mockResolvedValueOnce({ ok: false, errorCode: "not_connected" });
+  it.each(["not_connected", "unauthorized"] as const)(
+    "names nothing to revoke and says access may remain when signed out (%s)",
+    async (errorCode) => {
+      const d = deps();
+      await recordDataSharingConsent(d.storage, "partner_share", NOW);
+      mockLoad.mockResolvedValueOnce({ ok: false, errorCode });
 
-    await expect(
-      loadPartnerGrantsToRevokeOnWithdrawal(d, overview([grant("stale")])),
-    ).resolves.toMatchObject({ grants: [], listingFailed: false });
-  });
+      await expect(
+        loadPartnerGrantsToRevokeOnWithdrawal(d, overview([grant("stale")]), NOW),
+      ).resolves.toMatchObject({
+        grants: [],
+        accessMayRemain: true,
+        signedOut: true,
+      });
+    },
+  );
 });
 
 describe("withdrawDataSharingConsentAndRevokePartnerGrants", () => {
@@ -148,9 +216,35 @@ describe("withdrawDataSharingConsentAndRevokePartnerGrants", () => {
       .mockRejectedValue(new Error("locked"));
 
     await expect(
-      withdrawDataSharingConsentAndRevokePartnerGrants(d, "managed", ["g1"]),
+      withdrawDataSharingConsentAndRevokePartnerGrants(d, "managed", ["g1"], ["i1"]),
     ).rejects.toThrow("locked");
     expect(mockRevoke).not.toHaveBeenCalled();
+    expect(mockRevokeInvite).not.toHaveBeenCalled();
+  });
+
+  it("cancels each open invite when no grant was revoked, and reports the ones it could not", async () => {
+    const d = deps();
+    mockRevoke.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    mockRevokeInvite
+      .mockResolvedValueOnce({ ok: true, value: invite("i1") })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ ok: false, errorCode: "unauthorized" });
+
+    await expect(
+      withdrawDataSharingConsentAndRevokePartnerGrants(
+        d,
+        "managed",
+        ["g1"],
+        ["i1", "i2", "i3"],
+      ),
+    ).resolves.toEqual({
+      revokedGrantIDs: [],
+      failedGrantIDs: ["g1"],
+      revokedInviteIDs: ["i1"],
+      failedInviteIDs: ["i2", "i3"],
+      keyCleanupFailed: false,
+      signedOut: true,
+    });
   });
 
   it("reports each failed revoke and clears the key of each revoked grant", async () => {
@@ -162,17 +256,23 @@ describe("withdrawDataSharingConsentAndRevokePartnerGrants", () => {
       .mockResolvedValueOnce({ ok: false, errorCode: "network_failed" })
       .mockRejectedValueOnce(new Error("offline"));
 
-    const result = await withdrawDataSharingConsentAndRevokePartnerGrants(d, "managed", [
-      "g1",
-      "g2",
-      "g3",
-    ]);
+    const result = await withdrawDataSharingConsentAndRevokePartnerGrants(
+      d,
+      "managed",
+      ["g1", "g2", "g3"],
+      ["i1"],
+    );
 
     expect(result).toEqual({
       revokedGrantIDs: ["g1"],
       failedGrantIDs: ["g2", "g3"],
+      revokedInviteIDs: [],
+      failedInviteIDs: [],
       keyCleanupFailed: false,
+      signedOut: false,
     });
+    // The server cancelled the invite together with the first grant.
+    expect(mockRevokeInvite).not.toHaveBeenCalled();
     expect(mockClearKey).toHaveBeenCalledTimes(1);
     expect(mockClearKey).toHaveBeenCalledWith(d.partnerShareSecretStore, "g1");
     const record = await d.storage.readSyncPreferencesRecord();
@@ -185,8 +285,8 @@ describe("withdrawDataSharingConsentAndRevokePartnerGrants", () => {
     mockClearKey.mockRejectedValue(new Error("secure store"));
 
     await expect(
-      withdrawDataSharingConsentAndRevokePartnerGrants(d, "managed", ["g1"]),
-    ).resolves.toEqual({
+      withdrawDataSharingConsentAndRevokePartnerGrants(d, "managed", ["g1"], []),
+    ).resolves.toMatchObject({
       revokedGrantIDs: ["g1"],
       failedGrantIDs: [],
       keyCleanupFailed: true,

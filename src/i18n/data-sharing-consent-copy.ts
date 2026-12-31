@@ -50,6 +50,8 @@ export type DataSharingConsentCopy = {
     failed: string;
     withdrawnAndRevoked: string;
     revokeFailed: string;
+    signedOut: string;
+    signInLabel: string;
   };
   legalBasis: string;
   controller: string;
@@ -113,7 +115,7 @@ const consentCopyEn: DataSharingConsentCopy = {
     keeps:
       "Withdrawing does not delete your account or the backup already on the server: they stay until you disconnect sync or delete your account.",
     revokesPartners:
-      "If a partner can read your cycle, their access is revoked too, after a confirm: their copy is deleted from the server; anything they already downloaded may stay on their device.",
+      "If a partner can read your cycle, their access is revoked too, after a confirm: their copy is deleted from the server; anything they already downloaded may stay on their device. Invites nobody has accepted yet are cancelled.",
     confirmRevoke:
       "Withdraw consent and revoke access for these partners? Their copy is deleted from the server.",
     confirmRevokeLabel: "Withdraw and revoke",
@@ -123,7 +125,10 @@ const consentCopyEn: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Consent withdrawn and partner access revoked. Nothing more is sent until you agree again.",
     revokeFailed:
-      "Consent withdrawn, so nothing more is sent. Access could not be revoked for every partner: a partner still listed under “Active partner access” can read the last copy until you revoke them there.",
+      "Not finished: a partner may still be able to read the last copy, or an open invite may still work. Partners get no new updates. When you are online, open “Advanced” and revoke whatever is still listed under “Active partner access” and “Pending invites”.",
+    signedOut:
+      "Not finished: you are signed out of Ovumcy Cloud, so access could not be revoked. If you invited a partner, they may still be able to read the last copy. Nothing more is sent. Sign in again, then open “Advanced” and revoke whatever is still listed under “Active partner access” and “Pending invites”.",
+    signInLabel: "Sign in again",
   },
   legalBasis:
     "Legal basis: your consent (GDPR Art. 6(1)(a)) and, because this is health data, your explicit consent (Art. 9(2)(a)).",
@@ -191,7 +196,7 @@ const consentCopyRu: DataSharingConsentCopy = {
     keeps:
       "Отзыв не удаляет аккаунт и резервную копию на сервере: они остаются, пока Вы не отключите синхронизацию или не удалите аккаунт.",
     revokesPartners:
-      "Если у партнёра есть доступ к Вашему циклу, он тоже отзывается после подтверждения: копия удаляется с сервера; уже загруженное может остаться на его устройстве.",
+      "Если у партнёра есть доступ к Вашему циклу, он тоже отзывается после подтверждения: копия удаляется с сервера; уже загруженное может остаться на его устройстве. Ещё не принятые приглашения отзываются.",
     confirmRevoke:
       "Отозвать согласие и доступ этих партнёров? Их копия будет удалена с сервера.",
     confirmRevokeLabel: "Отозвать согласие и доступ",
@@ -201,7 +206,10 @@ const consentCopyRu: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Согласие и доступ партнёров отозваны. Ничего не отправляется, пока Вы снова не согласитесь.",
     revokeFailed:
-      "Согласие отозвано, новые данные не отправляются. Доступ удалось отозвать не у всех партнёров: партнёр, который остался в списке «Активный доступ партнёров», может читать последнюю копию, пока Вы не отзовёте его доступ там.",
+      "Ещё не всё: партнёр, возможно, по-прежнему может читать последнюю копию, или открытое приглашение ещё действует. Новые данные партнёрам не отправляются. Когда будет связь, откройте «Дополнительно» и отзовите всё, что осталось в списках «Активный доступ партнёров» и «Ожидающие приглашения».",
+    signedOut:
+      "Ещё не всё: Вы вышли из Ovumcy Cloud, поэтому отозвать доступ не удалось. Если Вы приглашали партнёра, он, возможно, по-прежнему может читать последнюю копию. Новые данные не отправляются. Войдите снова, затем откройте «Дополнительно» и отзовите всё, что осталось в списках «Активный доступ партнёров» и «Ожидающие приглашения».",
+    signInLabel: "Войти снова",
   },
   legalBasis:
     "Правовое основание: Ваше согласие (GDPR, ст. 6(1)(a)) и, поскольку это данные о здоровье, Ваше явное согласие (ст. 9(2)(a)).",
@@ -269,7 +277,7 @@ const consentCopyDe: DataSharingConsentCopy = {
     keeps:
       "Ein Widerruf löscht weder Ihr Konto noch die Sicherung auf dem Server: Beide bleiben bestehen, bis Sie die Synchronisierung trennen oder Ihr Konto löschen.",
     revokesPartners:
-      "Hat eine Partnerperson Zugriff auf Ihren Zyklus, wird dieser nach einer Bestätigung ebenfalls widerrufen: Die Kopie wird vom Server gelöscht; bereits Heruntergeladenes kann auf ihrem Gerät bleiben.",
+      "Hat eine Partnerperson Zugriff auf Ihren Zyklus, wird dieser nach einer Bestätigung ebenfalls widerrufen: Die Kopie wird vom Server gelöscht; bereits Heruntergeladenes kann auf ihrem Gerät bleiben. Noch nicht angenommene Einladungen werden widerrufen.",
     confirmRevoke:
       "Einwilligung und Zugriff dieser Partnerpersonen widerrufen? Ihre Kopie wird vom Server gelöscht.",
     confirmRevokeLabel: "Einwilligung und Zugriff widerrufen",
@@ -279,7 +287,10 @@ const consentCopyDe: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Einwilligung und Partnerzugriff widerrufen. Es wird nichts mehr gesendet, bis Sie erneut zustimmen.",
     revokeFailed:
-      "Einwilligung widerrufen, es wird nichts mehr gesendet. Der Zugriff konnte nicht für alle Partnerpersonen widerrufen werden: Wer unter „Aktive Partnerzugriffe“ noch aufgeführt ist, kann die letzte Kopie lesen, bis Sie den Zugriff dort widerrufen.",
+      "Noch nicht abgeschlossen: Eine Partnerperson kann die letzte Kopie möglicherweise noch lesen, oder eine offene Einladung funktioniert noch. Partnerpersonen erhalten keine neuen Daten. Öffnen Sie „Erweitert“, sobald Sie online sind, und widerrufen Sie alles, was unter „Aktive Partnerzugriffe“ und „Ausstehende Einladungen“ noch aufgeführt ist.",
+    signedOut:
+      "Noch nicht abgeschlossen: Sie sind bei Ovumcy Cloud abgemeldet, daher konnte der Zugriff nicht widerrufen werden. Falls Sie eine Partnerperson eingeladen haben, kann sie die letzte Kopie möglicherweise noch lesen. Es wird nichts mehr gesendet. Melden Sie sich erneut an, öffnen Sie dann „Erweitert“ und widerrufen Sie alles, was unter „Aktive Partnerzugriffe“ und „Ausstehende Einladungen“ noch aufgeführt ist.",
+    signInLabel: "Erneut anmelden",
   },
   legalBasis:
     "Rechtsgrundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) und, da es sich um Gesundheitsdaten handelt, Ihre ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).",
@@ -347,7 +358,7 @@ const consentCopyFr: DataSharingConsentCopy = {
     keeps:
       "Le retrait ne supprime ni votre compte ni la sauvegarde déjà présente sur le serveur : ils restent en place jusqu'à ce que vous déconnectiez la synchronisation ou supprimiez votre compte.",
     revokesPartners:
-      "Si un partenaire a accès à votre cycle, cet accès est aussi révoqué après confirmation : sa copie est supprimée du serveur ; ce qu'il a déjà téléchargé peut rester sur son appareil.",
+      "Si un partenaire a accès à votre cycle, cet accès est aussi révoqué après confirmation : sa copie est supprimée du serveur ; ce qu'il a déjà téléchargé peut rester sur son appareil. Les invitations pas encore acceptées sont annulées.",
     confirmRevoke:
       "Retirer le consentement et révoquer l'accès de ces partenaires ? Leur copie sera supprimée du serveur.",
     confirmRevokeLabel: "Retirer et révoquer",
@@ -357,7 +368,10 @@ const consentCopyFr: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Consentement retiré et accès des partenaires révoqué. Rien d'autre n'est envoyé tant que vous n'acceptez pas à nouveau.",
     revokeFailed:
-      "Consentement retiré : plus rien n'est envoyé. L'accès n'a pas pu être révoqué pour tous les partenaires : un partenaire encore listé dans « Accès partenaires actifs » peut lire la dernière copie jusqu'à ce que vous y révoquiez son accès.",
+      "Ce n'est pas terminé : un partenaire peut peut-être encore lire la dernière copie, ou une invitation ouverte peut encore fonctionner. Les partenaires ne reçoivent plus de nouvelles données. Une fois en ligne, ouvrez « Avancé » et révoquez tout ce qui figure encore dans « Accès partenaires actifs » et « Invitations en attente ».",
+    signedOut:
+      "Ce n'est pas terminé : votre session Ovumcy Cloud est fermée, l'accès n'a donc pas pu être révoqué. Si vous avez invité un partenaire, il peut peut-être encore lire la dernière copie. Plus rien n'est envoyé. Reconnectez-vous, puis ouvrez « Avancé » et révoquez tout ce qui figure encore dans « Accès partenaires actifs » et « Invitations en attente ».",
+    signInLabel: "Se reconnecter",
   },
   legalBasis:
     "Base légale : votre consentement (RGPD, art. 6, par. 1, a) et, s'agissant de données de santé, votre consentement explicite (art. 9, par. 2, a).",
@@ -425,7 +439,7 @@ const consentCopyEs: DataSharingConsentCopy = {
     keeps:
       "Retirarlo no borra tu cuenta ni la copia de seguridad que ya está en el servidor: se mantienen hasta que desconectes la sincronización o elimines tu cuenta.",
     revokesPartners:
-      "Si una pareja tiene acceso a tu ciclo, también se revoca tras una confirmación: su copia se borra del servidor; lo que ya haya descargado puede quedar en su dispositivo.",
+      "Si una pareja tiene acceso a tu ciclo, también se revoca tras una confirmación: su copia se borra del servidor; lo que ya haya descargado puede quedar en su dispositivo. Las invitaciones que nadie ha aceptado aún se cancelan.",
     confirmRevoke:
       "¿Retirar el consentimiento y revocar el acceso de estas parejas? Su copia se borrará del servidor.",
     confirmRevokeLabel: "Retirar y revocar",
@@ -435,7 +449,10 @@ const consentCopyEs: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Consentimiento retirado y acceso de pareja revocado. No se envía nada más hasta que vuelvas a aceptar.",
     revokeFailed:
-      "Consentimiento retirado: ya no se envía nada. No se pudo revocar el acceso de todas las parejas: quien siga en «Accesos de pareja activos» puede leer la última copia hasta que revoques ahí su acceso.",
+      "Aún no ha terminado: es posible que una pareja todavía pueda leer la última copia o que una invitación abierta siga funcionando. Las parejas no reciben datos nuevos. Cuando tengas conexión, abre «Avanzado» y revoca todo lo que siga en «Accesos de pareja activos» e «Invitaciones pendientes».",
+    signedOut:
+      "Aún no ha terminado: tu sesión de Ovumcy Cloud está cerrada, así que no se pudo revocar el acceso. Si invitaste a una pareja, es posible que todavía pueda leer la última copia. Ya no se envía nada. Vuelve a iniciar sesión, abre «Avanzado» y revoca todo lo que siga en «Accesos de pareja activos» e «Invitaciones pendientes».",
+    signInLabel: "Volver a iniciar sesión",
   },
   legalBasis:
     "Base jurídica: tu consentimiento (RGPD, art. 6.1.a) y, al tratarse de datos de salud, tu consentimiento explícito (art. 9.2.a).",
@@ -503,7 +520,7 @@ const consentCopyIt: DataSharingConsentCopy = {
     keeps:
       "La revoca non cancella l'account né il backup già sul server: restano finché non scolleghi la sincronizzazione o elimini l'account.",
     revokesPartners:
-      "Se un partner ha accesso al tuo ciclo, anche questo accesso viene revocato dopo una conferma: la sua copia viene cancellata dal server; ciò che ha già scaricato può restare sul suo dispositivo.",
+      "Se un partner ha accesso al tuo ciclo, anche questo accesso viene revocato dopo una conferma: la sua copia viene cancellata dal server; ciò che ha già scaricato può restare sul suo dispositivo. Gli inviti non ancora accettati vengono annullati.",
     confirmRevoke:
       "Revocare il consenso e l'accesso di questi partner? La loro copia verrà cancellata dal server.",
     confirmRevokeLabel: "Revoca consenso e accesso",
@@ -513,7 +530,10 @@ const consentCopyIt: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Consenso e accesso dei partner revocati. Non viene inviato altro finché non accetti di nuovo.",
     revokeFailed:
-      "Consenso revocato: non viene inviato altro. Non è stato possibile revocare l'accesso di tutti i partner: chi è ancora elencato in «Accessi partner attivi» può leggere l'ultima copia finché non revochi lì il suo accesso.",
+      "Non è ancora finito: un partner potrebbe ancora leggere l'ultima copia, oppure un invito aperto potrebbe ancora funzionare. I partner non ricevono nuovi dati. Quando sei online, apri «Avanzate» e revoca tutto ciò che è ancora elencato in «Accessi partner attivi» e «Inviti in sospeso».",
+    signedOut:
+      "Non è ancora finito: la tua sessione di Ovumcy Cloud è chiusa, quindi non è stato possibile revocare l'accesso. Se hai invitato un partner, potrebbe ancora leggere l'ultima copia. Non viene inviato altro. Accedi di nuovo, poi apri «Avanzate» e revoca tutto ciò che è ancora elencato in «Accessi partner attivi» e «Inviti in sospeso».",
+    signInLabel: "Accedi di nuovo",
   },
   legalBasis:
     "Base giuridica: il tuo consenso (art. 6, par. 1, lett. a GDPR) e, trattandosi di dati sulla salute, il tuo consenso esplicito (art. 9, par. 2, lett. a GDPR).",
@@ -581,7 +601,7 @@ const consentCopyDa: DataSharingConsentCopy = {
     keeps:
       "Når du trækker samtykket tilbage, slettes hverken din konto eller den backup, der allerede ligger på serveren: De bliver liggende, indtil du afbryder synkroniseringen eller sletter din konto.",
     revokesPartners:
-      "Hvis en partner kan læse din cyklus, bliver partnerens adgang også fjernet efter en bekræftelse: Partnerens kopi slettes fra serveren; det, partneren allerede har downloadet, kan blive liggende på partnerens enhed.",
+      "Hvis en partner kan læse din cyklus, bliver partnerens adgang også fjernet efter en bekræftelse: Partnerens kopi slettes fra serveren; det, partneren allerede har downloadet, kan blive liggende på partnerens enhed. Invitationer, som ingen har accepteret endnu, annulleres.",
     confirmRevoke:
       "Vil du trække samtykket tilbage og fjerne adgangen for disse partnere? Deres kopi bliver slettet fra serveren.",
     confirmRevokeLabel: "Træk tilbage og fjern adgang",
@@ -591,7 +611,10 @@ const consentCopyDa: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Samtykket er trukket tilbage, og partnernes adgang er fjernet. Der sendes ikke mere, før du siger ja igen.",
     revokeFailed:
-      "Samtykket er trukket tilbage, så der sendes ikke mere. Adgangen kunne ikke fjernes for alle partnere: En partner, der stadig står under “Aktiv partneradgang”, kan læse den seneste kopi, indtil du fjerner adgangen dér.",
+      "Ikke færdig endnu: En partner kan måske stadig læse den seneste kopi, eller en åben invitation virker måske stadig. Partnere får ingen nye data. Når du er online, skal du åbne “Avanceret” og fjerne alt, der stadig står under “Aktiv partneradgang” og “Ventende invitationer”.",
+    signedOut:
+      "Ikke færdig endnu: Du er logget ud af Ovumcy Cloud, så adgangen kunne ikke fjernes. Hvis du har inviteret en partner, kan partneren måske stadig læse den seneste kopi. Der sendes ikke mere. Log ind igen, åbn “Avanceret”, og fjern alt, der stadig står under “Aktiv partneradgang” og “Ventende invitationer”.",
+    signInLabel: "Log ind igen",
   },
   legalBasis:
     "Retsgrundlag: dit samtykke (GDPR art. 6, stk. 1, litra a) og, da det er helbredsoplysninger, dit udtrykkelige samtykke (art. 9, stk. 2, litra a).",
@@ -658,7 +681,7 @@ const consentCopyMs: DataSharingConsentCopy = {
     keeps:
       "Menarik balik persetujuan tidak memadam akaun anda atau sandaran yang sudah ada pada pelayan: ia kekal sehingga anda memutuskan penyegerakan atau memadam akaun anda.",
     revokesPartners:
-      "Jika seorang pasangan boleh membaca kitaran anda, aksesnya turut dibatalkan, selepas pengesahan: salinan mereka dipadam daripada pelayan; apa-apa yang sudah mereka muat turun mungkin kekal pada peranti mereka.",
+      "Jika seorang pasangan boleh membaca kitaran anda, aksesnya turut dibatalkan, selepas pengesahan: salinan mereka dipadam daripada pelayan; apa-apa yang sudah mereka muat turun mungkin kekal pada peranti mereka. Jemputan yang belum diterima oleh sesiapa akan dibatalkan.",
     confirmRevoke:
       "Tarik balik persetujuan dan batalkan akses untuk pasangan ini? Salinan mereka dipadam daripada pelayan.",
     confirmRevokeLabel: "Tarik balik dan batalkan",
@@ -668,7 +691,10 @@ const consentCopyMs: DataSharingConsentCopy = {
     withdrawnAndRevoked:
       "Persetujuan ditarik balik dan akses pasangan dibatalkan. Tiada apa-apa lagi dihantar sehingga anda bersetuju semula.",
     revokeFailed:
-      "Persetujuan ditarik balik, jadi tiada apa-apa lagi dihantar. Akses tidak dapat dibatalkan untuk setiap pasangan: pasangan yang masih disenaraikan di bawah “Akses pasangan yang aktif” boleh membaca salinan terakhir sehingga anda membatalkannya di sana.",
+      "Belum selesai: pasangan mungkin masih boleh membaca salinan terakhir, atau jemputan yang terbuka mungkin masih berfungsi. Pasangan tidak menerima data baharu. Apabila anda dalam talian, buka “Lanjutan” dan batalkan semua yang masih disenaraikan di bawah “Akses pasangan yang aktif” dan “Jemputan belum diterima”.",
+    signedOut:
+      "Belum selesai: anda telah dilog keluar daripada Ovumcy Cloud, jadi akses tidak dapat dibatalkan. Jika anda pernah menjemput pasangan, mereka mungkin masih boleh membaca salinan terakhir. Tiada apa-apa lagi dihantar. Log masuk semula, kemudian buka “Lanjutan” dan batalkan semua yang masih disenaraikan di bawah “Akses pasangan yang aktif” dan “Jemputan belum diterima”.",
+    signInLabel: "Log masuk semula",
   },
   legalBasis:
     "Asas undang-undang: persetujuan anda (GDPR Art. 6(1)(a)) dan, kerana ini data kesihatan, persetujuan nyata anda (Art. 9(2)(a)).",

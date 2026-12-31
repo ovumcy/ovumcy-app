@@ -18,7 +18,7 @@ import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
-import { listPendingPartnerInvites } from "./pending-partner-invites";
+import { listPendingPartnerInvites } from "../../../services/pending-partner-invites";
 
 // The invite link carries the client-only invite secret in its fragment, so
 // it goes only to the OS share sheet the user opens: never the clipboard, a
