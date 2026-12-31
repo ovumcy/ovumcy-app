@@ -162,6 +162,11 @@ async function restart(
   phrase: ShownPhrase,
 ): Promise<Done | { ok: false; errorCode: RestartRefusal }> {
   const { context, maxBlobBytes, connection } = run;
+  const { secrets } = connection;
+  if (secrets === null) {
+    // Without a device id of its own a new list would name nobody.
+    throw refuse("sync_not_prepared");
+  }
   const isManaged = run.stored.mode === "managed";
   const readSnapshot = snapshotReader(storage, now);
   let agreed: ShownState | null = null;
@@ -297,7 +302,7 @@ async function restart(
 
     const result = await sendRestart(context, found, {
       agreed,
-      label: connection.secrets?.device.deviceLabel ?? "",
+      label: secrets.device.deviceLabel,
       recovery: isWaitingOfOther ? null : recovery,
       authorization: needsStep ? step!.authorization : null,
       readSnapshot,

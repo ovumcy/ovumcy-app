@@ -1,5 +1,8 @@
-import { utf8ToBytes } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { fromByteArray, toByteArray } from "base64-js";
 
+import * as keyDelivery from "../security/protocol-v2-key-delivery";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import { hasRecoveryKeys } from "../security/protocol-v2-registry-trust";
 import { createRecoveryPhrase } from "../security/sync-crypto";
@@ -26,6 +29,12 @@ import {
   sealedBlob,
   type SyncStateServer,
 } from "../test/sync-state-server";
+import type { SyncStateWrite } from "./sync-api-client";
+import type { SyncBlobRecord } from "./sync-contract";
+import { readObstacle } from "./sync-state-obstacle";
+import { confirmRecoveryPhrase } from "./sync-state-phrase";
+import * as engine from "./sync-state-restart";
+import { readRestart, type Restart, sendRestart, shownOf } from "./sync-state-restart";
 import { runStateRestart, type RestartQuestion } from "./sync-state-restart-run";
 import { runStateUpload } from "./sync-state-run";
 import { createFirstState } from "./sync-state-write";
@@ -587,6 +596,29 @@ describe("a start-over that was interrupted", () => {
     expect(count(setup.askForCredentials)).toBe(asked + 2);
   });
 
+  it("refuses words that are no phrase", async () => {
+    const { setup } = await interrupt(lostRequest);
+    setup.askForCredentials.mockImplementationOnce(async () => ({
+      ...setup.credentials,
+      recoveryPhrase: "words that are no phrase",
+    }));
+    const asked = count(setup.askForCredentials);
+    expect(await setup.restart()).toMatchObject({ ok: true, needsPhraseChange: false });
+    expect(setup.askForCredentials.mock.calls.slice(asked)).toEqual([
+      [expect.objectContaining({ needsNewPhrase: true, problem: null })],
+      [expect.objectContaining({ needsNewPhrase: true, problem: "phrase_wrong" })],
+    ]);
+  });
+
+  it("goes out again unasked to a server that holds nothing any more", async () => {
+    const { setup } = await interrupt(lostRequest);
+    setup.server.state = EMPTY;
+    const asked = count(setup.askBeforeRestart);
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    expect(count(setup.askBeforeRestart)).toBe(asked);
+    expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
+  });
+
   it("is found as done when only the answer was lost", async () => {
     const { setup } = await interrupt(lostAnswer);
     expect(await setup.restart()).toMatchObject({
@@ -631,6 +663,392 @@ describe("after a start-over", () => {
       setup.phone.context.deviceID,
     ]);
     expect((await read(setup.tablet)).status).not.toBe("ready");
+  });
+});
+
+/** As after the secure storage was emptied: no keys, and no list in the database. */
+async function loseKeys({ input }: Pick<RestartSetup, "input">) {
+  await input.keyStore.clearDeviceKeys();
+  await input.storage.writeDeviceRegistryEntries([], () => true);
+}
+
+const digestOf = (bytes: Uint8Array) => bytesToHex(sha256(bytes));
+
+describe("a phone without keys", () => {
+  it("is told that nothing is there to replace", async () => {
+    const setup = await setUpRestart();
+    await loseKeys(setup);
+    setup.server.state = EMPTY;
+    expect(await setup.restart()).toEqual({
+      ok: false,
+      errorCode: "nothing_to_replace",
+      newPhrase: null,
+      phraseNews: null,
+    });
+    expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it.each<[string, () => Promise<RestartSetup["whole"]> | RestartSetup["whole"], object]>([
+    [
+      "a list without a backup",
+      async () => ({ ...(await foreignState()), blob: null }),
+      { list: "other", backup: null },
+    ],
+    [
+      "a backup of an earlier version",
+      () => ({ ...EMPTY, blob: earlierBlob }),
+      { list: "none", backup: { isEarlierVersion: true } },
+    ],
+  ])("starts over in the place of %s", async (_name, stateOf, shown) => {
+    const setup = await setUpRestart();
+    await loseKeys(setup);
+    setup.server.state = await stateOf();
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    expect(setup.question()).toMatchObject({ ...shown, lacksKnownBackup: false });
+    expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
+  });
+
+  it("without its sync secrets neither asks nor sends anything", async () => {
+    const setup = await setUpRestart();
+    setup.server.state = await foreignState();
+    await setup.input.secretStore.clearSyncSecrets();
+    const keys = await setup.input.keyStore.readDeviceKeySeeds();
+    const { state } = setup.server;
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "sync_not_prepared" });
+    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
+    expect(setup.server.state).toBe(state);
+    expect(await setup.input.keyStore.readDeviceKeySeeds()).toEqual(keys);
+  });
+
+  it("cannot tell which phrase is valid when it lost them after one was shown", async () => {
+    const setup = await setUpRestart();
+    await takeOut(setup);
+    setup.askForCredentials.mockImplementationOnce(async () => {
+      await loseKeys(setup);
+      return null;
+    });
+    expect(await setup.restart()).toMatchObject({
+      ok: false,
+      errorCode: "restart_declined",
+      newPhrase: "unknown",
+    });
+  });
+
+  it("starts over where its first backup was refused for an earlier recovery package", async () => {
+    const setup = await setUpRestart();
+    await loseKeys(setup);
+    setup.server.state = EMPTY;
+    setup.server.keepEarlierPackage();
+    expect(await confirmRecoveryPhrase(setup.input.secretStore, own.recoveryPhrase)).toBe(
+      "confirmed",
+    );
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "backup_from_earlier_version",
+    });
+    setup.askForCredentials.mockResolvedValue({
+      ...setup.credentials,
+      recoveryPhrase: own.recoveryPhrase,
+    });
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    expect(setup.question()).toMatchObject({ list: "none", hasEarlierPackage: true });
+    expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
+  });
+});
+
+describe("what no answer can replace", () => {
+  const changeBlob = async (change: (blob: SyncBlobRecord) => Partial<SyncBlobRecord>) => {
+    const state = await foreignState();
+    return { ...state, blob: { ...state.blob!, ...change(state.blob!) } };
+  };
+
+  it.each<[string, (blob: SyncBlobRecord) => Partial<SyncBlobRecord>, string]>([
+    ["of a later version", () => ({ schemaVersion: 7 }), "backup_from_newer_app"],
+    [
+      "in a format of a later version",
+      ({ ciphertextBase64 }) => {
+        const bytes = toByteArray(ciphertextBase64);
+        bytes[0]! += 1;
+        return { ciphertextBase64: fromByteArray(bytes), checksumSHA256: digestOf(bytes) };
+      },
+      "backup_from_newer_app",
+    ],
+    ["without a number", () => ({ generation: 0 }), "generic"],
+  ])("is a backup %s: nothing is asked or sent", async (_name, change, errorCode) => {
+    const setup = await setUpRestart();
+    const state = await changeBlob(change);
+    setup.server.state = state;
+    const sent = setup.writes().length;
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode });
+    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
+    expect(setup.writes()).toHaveLength(sent);
+    expect(setup.server.state).toBe(state);
+  });
+});
+
+describe("the way on", () => {
+  it("is a start-over where an unsigned number would use up the numbers of the list", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    const { blob } = setup.server.state;
+    setup.server.state = { ...setup.server.state, blob: { ...blob!, generation: 2 ** 40 } };
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({ way: "start_over", otherDeviceMayHelp: true });
+  });
+
+  it("is the whole list over an entry that is no data of this app", async () => {
+    const setup = await setUpRestart();
+    const entry = { body: fromByteArray(utf8ToBytes("words")), sig: "00".repeat(64) };
+    setup.server.state = { ...setup.server.state, entries: [entry] };
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({ way: "whole_list", list: "unreadable" });
+  });
+
+  it("is an ordinary backup for a list that never had one", async () => {
+    const setup = await setUpRestart();
+    const { stores, deviceID, wipeEpoch } = setup.phone.context;
+    setup.server.state = { ...setup.server.state, blob: null };
+    await stores.keyStore.updateRegistryTrust(
+      deviceID,
+      (trust) => ({ ...trust, backup: null, diaryHead: null }),
+      wipeEpoch,
+    );
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_not_needed" });
+  });
+
+  it("is a start-over for a device that the list it holds has taken out", async () => {
+    const setup = await setUpRestart();
+    expect(await setup.remove()).toMatchObject({ ok: true });
+    expect(await read(setup.tablet)).toMatchObject({ status: "ready", isListed: false });
+    setup.server.state = EMPTY;
+    expect(await readRestart(setup.tablet.context)).toMatchObject({
+      status: "restart",
+      restart: { way: "start_over", held: null, mayComeBack: true },
+    });
+  });
+
+  it("changes to a start-over when the account service misses an entry this phone lacks", async () => {
+    const setup = await setUpRestart("managed");
+    shorten(setup);
+    setup.server.nameEntry("cd".repeat(32));
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({ way: "start_over", otherDeviceMayHelp: true });
+  });
+
+  it.each<[string, (setup: RestartSetup) => Promise<unknown>]>([
+    ["its list", ({ input }) => input.storage.writeDeviceRegistryEntries([], () => true)],
+    ["its keys", ({ input }) => input.keyStore.clearDeviceKeys()],
+  ])("counts a missing entry for no list when the phone loses %s meanwhile", async (_name, lose) => {
+    const setup = await setUpRestart("managed");
+    setup.server.nameEntry("cd".repeat(32));
+    // An ordinary backup goes to its own route.
+    setup.server.intercept("putBackup", async (send) => {
+      const answer = await send();
+      await lose(setup);
+      return answer;
+    });
+    expect(await setup.upload()).toMatchObject({ ok: false, errorCode: "device_list_shortened" });
+    expect(readObstacle(setup.phone.context)).toEqual({
+      code: "named_entry_missing",
+      entryHash: null,
+    });
+  });
+});
+
+describe("a write", () => {
+  it("that shows only at the next look is found as done", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    const before = setup.server.state;
+    setup.server.intercept("writeState", async (send) => {
+      await send();
+      const landed = setup.server.state;
+      setup.server.state = before;
+      setup.server.intercept("getRegistry", async (sendRead) => {
+        const answer = await sendRead();
+        setup.server.state = landed;
+        return answer;
+      });
+      return LOST;
+    });
+    const sent = setup.writes().length;
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "put_back" });
+    expect(setup.writes()).toHaveLength(sent + 1);
+  });
+
+  it("whose backup another device has followed says that there is another one", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    setup.server.intercept("writeState", async (send) => {
+      const answer = await send();
+      await saveAs(setup.tablet, "from the tablet");
+      return answer;
+    });
+    const result = await setup.restart();
+    expect(result).toMatchObject({ ok: true, status: "put_back", hasOtherBackup: true });
+    const stored = await setup.input.storage.readSyncPreferencesRecord();
+    expect(result).toMatchObject({ preferences: stored });
+    expect(stored.lastSyncedAt).not.toBe(NOW.toISOString());
+  });
+
+  it.each<[string, object, number, string]>([
+    ["claims to have taken it", { ok: true, blob: null }, 2, "generic"],
+    ["is busy", { ok: false, errorCode: "server_busy" }, 1, "server_busy"],
+  ])("is not done because the server %s", async (_name, answer, times, errorCode) => {
+    const setup = await setUpRestart();
+    setup.server.state = EMPTY;
+    setup.server.intercept("writeState", async () => answer);
+    setup.server.intercept("writeState", async () => answer);
+    const sent = setup.writes().length;
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode });
+    expect(setup.writes()).toHaveLength(sent + times);
+    expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it("does not go out when the note about its phrase cannot be stored", async () => {
+    const setup = await setUpRestart();
+    await takeOut(setup);
+    const { state } = setup.server;
+    jest.spyOn(setup.input.storage, "writePhraseNote").mockRejectedValue(new Error("disk full"));
+    const sent = setup.writes().length;
+    expect(await setup.restart()).toMatchObject({
+      ok: false,
+      errorCode: "device_state_unavailable",
+      newPhrase: "not_in_force",
+    });
+    expect(setup.writes()).toHaveLength(sent);
+    expect(setup.server.state).toBe(state);
+  });
+
+  it("does not go out when what was sealed does not open again", async () => {
+    const setup = await setUpRestart();
+    setup.server.state = EMPTY;
+    const spy = jest.spyOn(keyDelivery, "sealEpochDeliveries").mockReturnValue([]);
+    const sent = setup.writes().length;
+    const result = await setup.restart();
+    spy.mockRestore();
+    expect(result).toMatchObject({ ok: false, errorCode: "generic" });
+    expect(setup.writes()).toHaveLength(sent);
+    expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it("does not go out with a diary that the server does not take", async () => {
+    const setup = await setUpRestart();
+    setup.server.state = EMPTY;
+    setup.client.getCapabilities = async () => ({
+      ok: true,
+      capabilities: { protocolVersions: [1, 2], maxBlobBytes: 10 },
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "backup_too_large" });
+    expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it("ends when the account service cannot be reached for the permission", async () => {
+    const setup = await setUpRestart("managed");
+    await takeOut(setup);
+    const { state } = setup.server;
+    setup.input.authorizePhraseChange.mockResolvedValueOnce({
+      ok: false,
+      errorCode: "network_failed",
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "network_failed" });
+    expect(count(setup.askForCredentials)).toBe(1);
+    expect(setup.server.state).toBe(state);
+  });
+
+  it("may not bring a list back into the scope that the server holds", async () => {
+    const setup = await setUpRestart();
+    setup.server.state = await foreignState();
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "whole_list" });
+    const { state } = setup.server;
+    const again = {
+      ...(setup.writes().at(-1) as unknown as SyncStateWrite),
+      expectedEntry: registryOf(state.entries)!.newest.hash,
+      replaced: {
+        generation: state.blob!.generation,
+        checksumSHA256: state.blob!.checksumSHA256,
+      },
+    };
+    expect(await setup.server.api.writeState("session", again)).toMatchObject({
+      ok: false,
+      errorCode: "invalid_registry_entry",
+    });
+    expect(setup.server.state).toBe(state);
+  });
+});
+
+describe("one write by itself", () => {
+  /** A list of somebody else, for which this phone has its whole list. */
+  async function setUpSend() {
+    const setup = await setUpRestart();
+    setup.server.state = await foreignState();
+    const { context } = setup.phone;
+    const found = await readRestart(context);
+    const { restart } = found as Extract<typeof found, { status: "restart" }>;
+    const sent = setup.writes().length;
+    const send = async (
+      changes: { agreed?: null; restart?: Partial<Restart>; context?: object } = {},
+    ) => {
+      const result = await sendRestart(
+        { ...context, ...changes.context },
+        { ...restart, ...changes.restart },
+        {
+          agreed: changes.agreed === null ? null : shownOf(restart),
+          label: "Phone",
+          recovery: null,
+          authorization: null,
+          readSnapshot: async () => utf8ToBytes("diary"),
+          maxBlobBytes: 1 << 20,
+        },
+      );
+      expect(setup.writes()).toHaveLength(sent);
+      return result;
+    };
+    return { restart, send, context };
+  }
+
+  it("does not go out without a yes", async () => {
+    const { send } = await setUpSend();
+    expect(await send({ agreed: null })).toEqual({ status: "ask_first" });
+  });
+
+  it("does not go out without the keys of this device", async () => {
+    const { send, context } = await setUpSend();
+    const { stores } = context;
+    const readDeviceKeySeeds = async () => ({ status: "damaged" });
+    const keyStore = { ...stores.keyStore, readDeviceKeySeeds };
+    expect(await send({ context: { stores: { ...stores, keyStore } } })).toEqual({
+      status: "no_keys",
+      reason: "damaged",
+    });
+    expect(await send({ context: { deviceID: "12".repeat(16) } })).toEqual({
+      status: "other_device_keys",
+    });
+  });
+
+  it("does not go out when no number is left for its backup", async () => {
+    const { send, restart } = await setUpSend();
+    const { held } = restart;
+    const backup = { ...held!.trust.backup!, counter: Number.MAX_SAFE_INTEGER };
+    expect(
+      await send({ restart: { held: { ...held!, trust: { ...held!.trust, backup } } } }),
+    ).toEqual({ status: "no_further_backup" });
+  });
+
+  it.each([
+    [{ status: "ask_first" }, "sync_state_changed"],
+    [{ status: "no_further_backup" }, "generic"],
+    [{ status: "other_device_keys" }, "generic"],
+  ] as const)("ends the run with %j", async (answer, errorCode) => {
+    const setup = await setUpRestart();
+    setup.server.state = EMPTY;
+    const spy = jest.spyOn(engine, "sendRestart").mockResolvedValueOnce(answer);
+    const result = await setup.restart();
+    spy.mockRestore();
+    expect(result).toMatchObject({ ok: false, errorCode });
   });
 });
 
