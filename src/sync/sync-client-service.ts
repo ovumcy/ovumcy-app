@@ -3191,7 +3191,8 @@ export async function removeSignedDevice(
 
 /**
  * Sets a new recovery phrase, with a new key for every listed device. Whoever knows only
- * the earlier phrase opens nothing that is written from then on. Only under protocol v2.
+ * the earlier phrase opens nothing that a device which knows of the change writes from
+ * then on. Only under protocol v2.
  */
 export async function changeSignedRecoveryPhrase(
   source: DeviceRunSource & Omit<StatePhraseChangeInput, keyof StateRunInput>,
