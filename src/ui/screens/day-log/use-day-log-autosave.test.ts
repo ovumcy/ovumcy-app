@@ -98,7 +98,7 @@ describe("useDayLogAutosave", () => {
     expect(onPersist.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ date: DAY, scalars: { mood: 4 } }),
     );
-    expect(onSaved).toHaveBeenCalledWith(record);
+    expect(onSaved).toHaveBeenCalledWith(record, expect.any(Function));
     expect(result.current.status).toEqual({ message: labels.savedLabel, tone: "success" });
     expect(result.current.hasSaveError).toBe(false);
     expect(result.current.isAutosaving).toBe(false);
@@ -203,7 +203,10 @@ describe("useDayLogAutosave", () => {
     expect(onPersist.mock.calls[1]?.[0].scalars).toEqual({ mood: 5 });
     // Only the last save reports success.
     expect(onSaved).toHaveBeenCalledTimes(1);
-    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ mood: 5 }));
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ mood: 5 }),
+      expect.any(Function),
+    );
   });
 
   it("stores an edit whose pause ended during a save together with that save", async () => {
@@ -290,6 +293,29 @@ describe("useDayLogAutosave", () => {
     expect(result.current.isAutosaving).toBe(false);
     expect(result.current.hasSaveError).toBe(true);
     expect(result.current.status).toEqual({ message: labels.saveFailedLabel, tone: "error" });
+  });
+
+  it("shows the answer given for a save, and the plain label for a save that got none", async () => {
+    const onSaved = jest
+      .fn()
+      .mockImplementationOnce(async (_record: DayLogRecord, answer: (text: string) => void) => {
+        answer("Saved. Paused.");
+        throw new Error("share failed");
+      })
+      .mockRejectedValueOnce(new Error("reload failed"));
+    const { edit, result } = await renderAutosave({ onSaved });
+
+    await edit({ mood: 2 });
+    await act(async () => {
+      await result.current.saveNow();
+    });
+    expect(result.current.status).toEqual({ message: "Saved. Paused.", tone: "success" });
+
+    await edit({ mood: 3 });
+    await act(async () => {
+      await result.current.saveNow();
+    });
+    expect(result.current.status).toEqual({ message: labels.savedLabel, tone: "success" });
   });
 
   it("saves without a status while the labels are not loaded", async () => {
