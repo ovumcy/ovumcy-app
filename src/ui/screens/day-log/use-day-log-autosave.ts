@@ -26,7 +26,7 @@ type UseDayLogAutosaveOptions = {
     | undefined;
 };
 
-type AnswerToSave = (message: string, tone?: "info" | "success") => void;
+type AnswerToSave = (message: string, tone: "info" | "success") => void;
 
 type AutosaveStatusState = {
   message: string;
@@ -95,7 +95,7 @@ export function useDayLogAutosave({
       followUpRef.current ??= (async () => {
         let savedLabel: string | undefined;
         let savedTone: "info" | "success" = "success";
-        const answer: AnswerToSave = (message, tone = "success") => {
+        const answer: AnswerToSave = (message, tone) => {
           savedLabel = message;
           savedTone = tone;
         };
