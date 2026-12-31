@@ -539,21 +539,33 @@ function isUnanswered(error: unknown): boolean {
   return error instanceof StateRunError && UNANSWERED.includes(error.failure.errorCode);
 }
 
-async function readKnownDevices({
-  keyStore,
-  storage,
-  secretStore,
-}: StateRunInput): Promise<StateDevicesResult | null> {
+type KnownListStores = Pick<StateRunInput, "keyStore" | "storage" | "secretStore">;
+
+/**
+ * The list as this device knows it. Null where the stored keys are not of the present
+ * sync key, as after a deletion of the earlier ones that failed: they are of another account.
+ */
+async function loadKnownList({ keyStore, storage, secretStore }: KnownListStores) {
   const secrets = await secretStore.readSyncSecrets();
   const own = await loadDeviceRegistry({ keyStore, storage });
   if (own.status !== "ready" || own.device.deviceID !== secrets?.device.deviceID) {
     return null;
   }
-  const { device, anchor } = own;
+  const { device, anchor, pendingEntry } = own;
   const { registry, trust } = anchor;
-  if (registry === null || !isListedWithKeys(registry.newest.body, device.deviceID, device.keys)) {
+  return registry !== null &&
+    isListedWithKeys(registry.newest.body, device.deviceID, device.keys)
+    ? { device, registry, trust, pendingEntry }
+    : null;
+}
+
+async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesResult | null> {
+  const known = await loadKnownList(stores);
+  if (known === null) {
     return null;
   }
+  const { storage } = stores;
+  const { device, registry, trust } = known;
   return {
     ok: true,
     devices: describeDevices({ registry, trust, device }),
@@ -571,20 +583,16 @@ async function readKnownDevices({
  * What this device knows of the phrase without a server, for the next opening of the
  * screen: a change whose answer never came is told there. Null where it follows no list.
  */
-export function readKnownPhraseNews({
-  keyStore,
-  storage,
-}: Pick<StateRunInput, "keyStore" | "storage">): Promise<PhraseNews | null> {
+export function readKnownPhraseNews(stores: KnownListStores): Promise<PhraseNews | null> {
   return oneAtATime(async () => {
-    const own = await loadDeviceRegistry({ keyStore, storage });
-    if (own.status !== "ready" || own.anchor.registry === null) {
+    const known = await loadKnownList(stores);
+    if (known === null) {
       return null;
     }
-    const { device, pendingEntry } = own;
-    const { registry, trust } = own.anchor;
+    const { device, registry, trust, pendingEntry } = known;
     const { pending } = trust;
     const waiting = pending && pendingEntry && resumePendingEntry(registry, pending, pendingEntry);
-    return readPhraseNews({ storage }, { registry, trust, device }, waiting);
+    return readPhraseNews(stores, { registry, trust, device }, waiting);
   }).then((news) => (news !== null && "status" in news ? news : null));
 }
 

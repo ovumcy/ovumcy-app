@@ -3213,8 +3213,9 @@ export async function makeFirstRecoveryPhrase(
 /** The news of the last run that the person has not seen yet. It asks no server. */
 export async function readUntoldPhraseNews({
   storage,
+  secretStore,
   stateRun,
-}: Pick<DeviceRunSource, "storage" | "stateRun">): Promise<PhraseNews | null> {
+}: Pick<DeviceRunSource, "storage" | "secretStore" | "stateRun">): Promise<PhraseNews | null> {
   if (!PROTOCOL_V2_ENABLED) {
     return null;
   }
@@ -3222,6 +3223,7 @@ export async function readUntoldPhraseNews({
   return readKnownPhraseNews({
     keyStore: stateRun?.deviceKeyStore ?? defaultDeviceKeyStore,
     storage,
+    secretStore,
   });
 }
 

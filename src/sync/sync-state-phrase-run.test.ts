@@ -7,7 +7,7 @@ import {
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import * as registry from "../security/protocol-v2-registry";
 import { renameDevice } from "../security/protocol-v2-registry-builder";
-import { createRecoveryPhrase } from "../security/sync-crypto";
+import { createRecoveryPhrase, createSyncSecretsRecord } from "../security/sync-crypto";
 import { read } from "../test/epoch-change-fixture";
 import { built } from "../test/registry-fixture";
 import {
@@ -619,11 +619,16 @@ describe("a phrase change that was interrupted", () => {
   it("is known at the next opening from this device alone, until its end was told", async () => {
     const setup = await setUpPhrase();
     // No client is passed, so that no server can be asked.
-    const { keyStore, storage } = setup.input;
-    const known = () => readKnownPhraseNews({ keyStore, storage });
+    const { keyStore, storage, secretStore } = setup.input;
+    const known = () => readKnownPhraseNews({ keyStore, storage, secretStore });
     expect(await known()).toBeNull();
     await leaveWaiting(setup);
     expect(await known()).toEqual({ status: "undecided" });
+
+    // New sync keys whose storing left the earlier device keys behind: another account.
+    const { record } = createSyncSecretsRecord("Phone", NOW);
+    const newKeys = { ...secretStore, readSyncSecrets: async () => record };
+    expect(await readKnownPhraseNews({ keyStore, storage, secretStore: newKeys })).toBeNull();
 
     const recoveryPhrase = setup.shown[0]!;
     setup.askForCredentials.mockResolvedValueOnce({ ...setup.credentials, recoveryPhrase });

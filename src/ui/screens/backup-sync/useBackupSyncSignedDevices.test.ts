@@ -227,6 +227,21 @@ it("asks for the consent once, and reads nothing again while a removal runs", as
   await removal.finish(REMOVED);
 });
 
+it.each([true, false])(
+  "asks no server about a phrase without the consent (another first one: %s)",
+  async (isFirst) => {
+    const core = createBackupSyncSessionCoreMock({ state: createLoadedSettingsStateFixture() });
+    jest.mocked(core.ensureDataSharingConsent).mockResolvedValue(false);
+    const { result } = await renderHook(() => useBackupSyncSignedDevices(core, join));
+    await act(() => (isFirst ? result.current.makeFirstPhrase() : result.current.changePhrase()));
+    expect(core.ensureDataSharingConsent).toHaveBeenCalledTimes(1);
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(devices.makeFirstPhrase).not.toHaveBeenCalled();
+    expect(devices.changePhrase).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ view: null, stage: null, isConfirming: false });
+  },
+);
+
 it("goes on with no question that is not answered", async () => {
   const asked = { ...QUESTION, letIn: [{ ...TABLET, deviceID: "id-other" }] };
   devices.remove.mockImplementation(async (_deviceID, _now, { askAboutRemoval }) => {

@@ -139,7 +139,7 @@ it("hands each run the screen's own answers, questions and stores while it is on
   expect(await keepPhraseNewsTold(source, told)).toBe(true);
   expect(mockRun.keepStatePhraseNews.mock.calls).toEqual([[own, told]]);
   expect(await readUntoldPhraseNews(source)).toEqual({ status: "undecided" });
-  expect(mockRun.readKnownPhraseNews.mock.calls).toEqual([[own]]);
+  expect(mockRun.readKnownPhraseNews.mock.calls).toEqual([[{ ...own, secretStore }]]);
 });
 
 it("uses the clients of the app where the caller brings none", async () => {
@@ -153,9 +153,9 @@ it("uses the clients of the app where the caller brings none", async () => {
   expect(mockRun.keepStatePhraseNews.mock.calls).toEqual([
     [{ keyStore: expect.any(Object), storage }, told],
   ]);
-  await readUntoldPhraseNews({ storage });
+  await readUntoldPhraseNews({ storage, secretStore });
   expect(mockRun.readKnownPhraseNews.mock.calls).toEqual([
-    [{ keyStore: expect.any(Object), storage }],
+    [{ keyStore: expect.any(Object), storage, secretStore }],
   ]);
 });
 
