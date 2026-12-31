@@ -1858,6 +1858,22 @@ describe("selected-day advanced fertility summary suppression (loadCalendarScree
     expect(state.selectedDaySummary.advancedFertilitySummary).toBeNull();
   });
 
+  it("drops the summary in unpredictable (facts-only) mode", async () => {
+    const storage = await seedFertilitySignalStorage();
+    await storage.writeProfileRecord({ ...summaryProfile, unpredictableCycle: true });
+
+    const state = await loadCalendarScreenState(
+      storage,
+      summaryNow,
+      "2026-03",
+      "2026-03-16",
+      "en",
+      { showAdvancedFertility: true },
+    );
+
+    expect(state.selectedDaySummary.advancedFertilitySummary).toBeNull();
+  });
+
   it("shows the LH field from the free setting while the derived summary stays premium", async () => {
     const storage = await seedFertilitySignalStorage();
     await storage.writeProfileRecord({ ...summaryProfile, trackLHTest: true });

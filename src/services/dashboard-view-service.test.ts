@@ -1570,6 +1570,28 @@ describe("dashboard-view-service pregnancy mode", () => {
     expect(viewData.pregnancyEntryCard).toBeUndefined();
   });
 
+  it("shows no current-cycle fertility summary in unpredictable (facts-only) mode", () => {
+    const now = new Date(2026, 2, 17);
+    const profile = { ...createDefaultProfileRecord(), lastPeriodStart: "2026-03-01" };
+    const records: DayLogRecord[] = [
+      { ...createEmptyDayLogRecord("2026-03-14"), lhTest: "peak" },
+    ];
+    const summaryFor = (unpredictableCycle: boolean) => {
+      const shown = { ...profile, unpredictableCycle };
+      return buildDashboardViewData(
+        shown,
+        records,
+        buildCycleHistorySummary(shown, records, now),
+        now,
+        "en",
+        { showAdvancedFertilitySummary: true },
+      ).advancedFertilitySummary;
+    };
+
+    expect(summaryFor(false)).toBeDefined();
+    expect(summaryFor(true)).toBeUndefined();
+  });
+
   // Regression guard (medical safety). An active record whose GA left the
   // trackable window renders in CYCLE mode beside the stale card, so the cycle
   // hero, the current-cycle fertility summary and the prediction hint are all

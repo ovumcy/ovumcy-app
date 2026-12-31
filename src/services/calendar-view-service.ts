@@ -326,7 +326,10 @@ export async function loadCalendarScreenState(
           // suppression legs matter: the paused projection deliberately keeps
           // cycleAnchorDate (so pause-mirroring alone would not suppress), and
           // an active record may exist with the day-log pause lifted.
-          predictionsSuppressed ? null : projection.cycleAnchorDate,
+          // Unpredictable mode shows recorded facts only, so it drops them too.
+          predictionsSuppressed || profile.unpredictableCycle
+            ? null
+            : projection.cycleAnchorDate,
           profile.temperatureUnit,
           locale,
           {

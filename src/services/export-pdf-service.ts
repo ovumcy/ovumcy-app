@@ -207,8 +207,11 @@ export function buildExportPDFReport({
   );
   const personalizedLuteal = resolveLutealPhase(observedLuteal ?? 0);
 
+  const showsFertilityEstimates = !profile.unpredictableCycle;
+  // Facts-only mode paints no window and no ovulation day on past cycles
+  // either, as the calendar's empty maps do.
   const calendarMarkers = buildCalendarMarkers(
-    completedCycles,
+    showsFertilityEstimates ? completedCycles : [],
     sortedDayLogs,
     profile.temperatureUnit,
     personalizedLuteal,
@@ -237,7 +240,8 @@ export function buildExportPDFReport({
     // (the caller's flag) OR the un-lifted day-log pause — the paused
     // projection deliberately keeps its anchor, so the flag alone would let
     // a paused owner's PDF keep printing current-cycle fertility signals.
-    suppressPredictions ||
+    !showsFertilityEstimates ||
+      suppressPredictions ||
       projection.isPregnancyPaused ||
       isAwaitingFirstCycleAfterBirth(
         profile,
@@ -282,6 +286,7 @@ export function buildExportPDFReport({
     })),
     cycles,
     temperatureUnit: profile.temperatureUnit,
+    showsFertilityEstimates,
     advancedFertility: advancedFertilityItems,
     extendedReportRows,
     shortLutealWarning,
@@ -728,9 +733,17 @@ async function renderExportPDFDocument(
     pdfCopy,
   );
   drawShortLutealWarningSection(layout, report.shortLutealWarning, pdfCopy);
-  drawAdvancedFertilitySection(layout, report.advancedFertility, pdfCopy);
+  if (report.showsFertilityEstimates) {
+    drawAdvancedFertilitySection(layout, report.advancedFertility, pdfCopy);
+  }
   drawExtendedReportsSection(layout, report.extendedReportRows, pdfCopy);
-  drawCalendarSection(layout, report.calendarDays, report.language, pdfCopy);
+  drawCalendarSection(
+    layout,
+    report.calendarDays,
+    report.showsFertilityEstimates,
+    report.language,
+    pdfCopy,
+  );
   drawCyclesSection(layout, report.cycles, report.temperatureUnit, pdfCopy);
 
   drawDocumentFooters(doc, regularFont, pdfCopy);
@@ -981,18 +994,16 @@ function drawStatCards(
 function drawCalendarSection(
   layout: ExportPDFLayoutContext,
   calendarDays: readonly ExportPDFCalendarDay[],
+  showsFertilityEstimates: boolean,
   language: ExportPDFReport["language"],
   pdfCopy: ReturnType<typeof getExportPDFCopy>,
 ) {
   if (calendarDays.length === 0) {
     layout.cursorY = drawSectionHeading(layout, pdfCopy.calendarTitle);
-    drawCalendarLegend(layout, pdfCopy);
-    layout.cursorY = drawTextBlock(layout, pdfCopy.fertileWindowAssumptionFootnote, {
-      color: COLOR_MUTED,
-      font: layout.fonts.regular,
-      fontSize: SMALL_FONT_SIZE,
-      lineHeight: 10,
-    });
+    drawCalendarLegend(layout, showsFertilityEstimates, pdfCopy);
+    if (showsFertilityEstimates) {
+      drawCalendarFootnote(layout, pdfCopy.fertileWindowAssumptionFootnote);
+    }
     layout.cursorY = drawTextBlock(layout, pdfCopy.calendarEmpty, {
       color: COLOR_MUTED,
       font: layout.fonts.regular,
@@ -1013,21 +1024,13 @@ function drawCalendarSection(
   ensurePageSpace(layout, 24 + 46 + 10 + 12 + monthsHeight + SECTION_GAP);
 
   layout.cursorY = drawSectionHeading(layout, pdfCopy.calendarTitle);
-  drawCalendarLegend(layout, pdfCopy);
-  layout.cursorY = drawTextBlock(layout, pdfCopy.fertileWindowAssumptionFootnote, {
-    color: COLOR_MUTED,
-    font: layout.fonts.regular,
-    fontSize: SMALL_FONT_SIZE,
-    lineHeight: 10,
-  });
-  // Medical-safety (SECURITY.md): the probable-ovulation marker is an estimate
-  // from logged BBT / cervical-mucus signals (±1-2 days), never an exact fact.
-  layout.cursorY = drawTextBlock(layout, pdfCopy.observedOvulationUncertaintyFootnote, {
-    color: COLOR_MUTED,
-    font: layout.fonts.regular,
-    fontSize: SMALL_FONT_SIZE,
-    lineHeight: 10,
-  });
+  drawCalendarLegend(layout, showsFertilityEstimates, pdfCopy);
+  if (showsFertilityEstimates) {
+    drawCalendarFootnote(layout, pdfCopy.fertileWindowAssumptionFootnote);
+    // Medical-safety (SECURITY.md): the probable-ovulation marker is an estimate
+    // from logged BBT / cervical-mucus signals (±1-2 days), never an exact fact.
+    drawCalendarFootnote(layout, pdfCopy.observedOvulationUncertaintyFootnote);
+  }
 
   const monthWidth =
     (layout.contentWidth - MONTH_GAP * (MONTH_COLUMNS - 1)) / MONTH_COLUMNS;
@@ -1044,11 +1047,22 @@ function drawCalendarSection(
   layout.cursorY = topY - rows * MONTH_HEIGHT - Math.max(0, rows - 1) * MONTH_GAP - 8;
 }
 
+function drawCalendarFootnote(layout: ExportPDFLayoutContext, text: string) {
+  layout.cursorY = drawTextBlock(layout, text, {
+    color: COLOR_MUTED,
+    font: layout.fonts.regular,
+    fontSize: SMALL_FONT_SIZE,
+    lineHeight: 10,
+  });
+}
+
 function drawCalendarLegend(
   layout: ExportPDFLayoutContext,
+  showsFertilityEstimates: boolean,
   pdfCopy: ReturnType<typeof getExportPDFCopy>,
 ) {
   const top = layout.cursorY - 6;
+  const bottomRow = top - 14;
   drawLegendItem(layout.page, {
     x: PAGE_MARGIN,
     y: top,
@@ -1056,22 +1070,22 @@ function drawCalendarLegend(
     label: pdfCopy.legendPeriod,
     font: layout.fonts.regular,
   });
-  drawLegendItem(layout.page, {
-    x: PAGE_MARGIN + 112,
-    y: top,
-    color: COLOR_FERTILE,
-    label: pdfCopy.legendFertileWindow,
-    font: layout.fonts.regular,
-  });
-  drawLegendItem(layout.page, {
-    x: PAGE_MARGIN + 240,
-    y: top,
-    color: COLOR_OVULATION,
-    label: pdfCopy.legendOvulation,
-    font: layout.fonts.regular,
-  });
-
-  const bottomRow = top - 14;
+  if (showsFertilityEstimates) {
+    drawLegendItem(layout.page, {
+      x: PAGE_MARGIN + 112,
+      y: top,
+      color: COLOR_FERTILE,
+      label: pdfCopy.legendFertileWindow,
+      font: layout.fonts.regular,
+    });
+    drawLegendItem(layout.page, {
+      x: PAGE_MARGIN + 240,
+      y: top,
+      color: COLOR_OVULATION,
+      label: pdfCopy.legendOvulation,
+      font: layout.fonts.regular,
+    });
+  }
   drawLegendItem(layout.page, {
     x: PAGE_MARGIN,
     y: bottomRow,
@@ -1079,14 +1093,16 @@ function drawCalendarLegend(
     label: pdfCopy.legendLoggedDay,
     font: layout.fonts.regular,
   });
-  drawLegendItem(layout.page, {
-    x: PAGE_MARGIN + 112,
-    y: bottomRow,
-    color: COLOR_SURFACE,
-    label: pdfCopy.legendTentativeOvulation,
-    font: layout.fonts.regular,
-    borderColor: COLOR_TENTATIVE_BORDER,
-  });
+  if (showsFertilityEstimates) {
+    drawLegendItem(layout.page, {
+      x: PAGE_MARGIN + 112,
+      y: bottomRow,
+      color: COLOR_SURFACE,
+      label: pdfCopy.legendTentativeOvulation,
+      font: layout.fonts.regular,
+      borderColor: COLOR_TENTATIVE_BORDER,
+    });
+  }
   layout.cursorY = bottomRow - 10;
 }
 

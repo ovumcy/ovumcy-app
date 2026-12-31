@@ -257,6 +257,9 @@ export type ExportPDFReport = {
   calendarDays: ExportPDFCalendarDay[];
   cycles: ExportPDFCycle[];
   temperatureUnit: TemperatureUnit;
+  // False in unpredictable (facts-only) mode: the report then names no fertile
+  // window and no ovulation, in legends and footnotes neither.
+  showsFertilityEstimates: boolean;
   advancedFertility: ExportPDFAdvancedFertilityItem[];
   extendedReportRows: ExportPDFExtendedReportRow[];
   shortLutealWarning: ExportPDFShortLutealWarning | null;

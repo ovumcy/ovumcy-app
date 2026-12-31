@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFPage } from "pdf-lib";
 
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
@@ -693,6 +693,60 @@ describe("export-pdf-service", () => {
 
     const reloaded = await PDFDocument.load(content);
     expect(reloaded.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
+
+  describe("unpredictable (facts-only) mode", () => {
+    const input = {
+      now: new Date("2026-05-15T10:00:00.000Z"),
+      profile: { ...RICH_HISTORY_PROFILE, unpredictableCycle: true },
+      symptomRecords: createDefaultSymptomRecords(),
+      dayLogs: buildRichExportHistoryDayLogs(),
+    };
+    const pdfCopy = getExportPDFCopy("en");
+
+    async function drawnText(content: Parameters<typeof buildContent>[0]) {
+      const drawText = jest.spyOn(PDFPage.prototype, "drawText");
+      try {
+        await buildContent(content, loadSharedTestFontBytes);
+        return drawText.mock.calls.map(([text]) => text).join(" ");
+      } finally {
+        drawText.mockRestore();
+      }
+    }
+
+    it("reports no fertile window, ovulation day or current-cycle signal, past cycles included, and keeps what was logged", () => {
+      const report = buildReport(input);
+      const usual = buildReport({ ...input, profile: RICH_HISTORY_PROFILE });
+      const marked = (days: typeof report.calendarDays) =>
+        days.filter((day) => day.isFertile || day.isOvulation || day.isTentativeOvulation);
+
+      expect(marked(usual.calendarDays).length).toBeGreaterThan(0);
+      expect(marked(report.calendarDays)).toEqual([]);
+      expect(report.advancedFertility).toEqual([]);
+      expect(report.cycles).toEqual(usual.cycles);
+      expect(report.calendarDays.map(({ date, isPeriod, hasData }) => [date, isPeriod, hasData]))
+        .toEqual(usual.calendarDays.map(({ date, isPeriod, hasData }) => [date, isPeriod, hasData]));
+    });
+
+    it.each([
+      ["with entries", input.dayLogs],
+      ["without entries", []],
+    ])("prints no fertility section, legend or footnote %s", async (_name, dayLogs) => {
+      const text = await drawnText({ ...input, dayLogs });
+
+      expect(text).toContain(pdfCopy.legendPeriod);
+      expect(text).toContain(pdfCopy.legendLoggedDay);
+      for (const absent of [
+        pdfCopy.advancedFertilityTitle,
+        pdfCopy.advancedFertilityEmpty,
+        pdfCopy.legendFertileWindow,
+        pdfCopy.legendOvulation,
+        pdfCopy.legendTentativeOvulation,
+      ]) {
+        expect(text).not.toContain(absent);
+      }
+      expect(text).not.toMatch(/fertile|ovulation/i);
+    });
   });
 
   it("renders the empty-state calendar and cycles sections on a single page when there is no day-log history", async () => {
