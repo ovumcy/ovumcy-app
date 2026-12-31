@@ -47,7 +47,12 @@ import * as snapshotService from "./sync-snapshot-service";
 import { buildSyncSnapshot, encodeSyncSnapshot } from "./sync-snapshot-service";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
-import { readSyncWipeEpoch, runSyncRestoreWrite, runSyncWipe } from "./sync-wipe-epoch";
+import {
+  readSyncWipeEpoch,
+  runSyncRestoreWrite,
+  runSyncWipe,
+  writeSyncSecretsUnlessWiped,
+} from "./sync-wipe-epoch";
 
 jest.mock("./protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: true }));
 jest.mock("./sync-state-load", () => ({
@@ -462,6 +467,34 @@ describe("another phrase before the first backup", () => {
     } as typeof minted);
     expect(await phone.another()).toEqual(refusal("recovery_phrase_needed"));
     expect(phone.showNewPhrase).not.toHaveBeenCalled();
+  });
+
+  it("keeps a session that is renewed at any moment before it is stored", async () => {
+    let isReached = true;
+    for (let moment = 1; isReached; moment += 1) {
+      const phone = await restarted();
+      const { secretStore } = phone;
+      const read = secretStore.readSyncSecrets.bind(secretStore);
+      isReached = false;
+      phone.showNewPhrase.mockImplementationOnce(async () => {
+        let reads = 0;
+        jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+          const held = await read();
+          reads += 1;
+          if (reads === moment && held) {
+            isReached = true;
+            const renewed = { ...held, managedRefreshToken: "made-up-renewed" };
+            await writeSyncSecretsUnlessWiped(secretStore, renewed, readSyncWipeEpoch());
+          }
+          return held;
+        });
+        return true;
+      });
+      expect(await phone.another()).toEqual({ ok: true });
+      expect((await read())?.managedRefreshToken ?? null).toBe(
+        isReached ? "made-up-renewed" : null,
+      );
+    }
   });
 
   it("is not stored over keys that were wiped while it was shown", async () => {

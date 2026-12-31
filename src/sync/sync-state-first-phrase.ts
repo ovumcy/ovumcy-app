@@ -3,12 +3,12 @@ import {
   wrapMasterKeyWithRecoveryPhrase,
 } from "../security/sync-crypto";
 import { countConfirmedPhraseDrops, dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
+import { changeSyncSecretsSince, readSyncSecretsStart } from "./sync-secrets-start";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
 import type { PhraseQuestions } from "./sync-state-phrase-run";
 import { requireCurrent, settlePendingEntry } from "./sync-state-read";
 import { refusalOf, refuse, type StateRunFailure } from "./sync-state-refusal";
 import { oneAtATime, openRun, type Run, type StateRunInput, withOwnKeys } from "./sync-state-run";
-import { writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 export type FirstPhraseResult =
   | { ok: true }
@@ -29,6 +29,8 @@ export function runStateFirstPhrase(
     const { secretStore, showNewPhrase } = input;
     const run = await openRun(input, "devices", () => true);
     const { context } = run;
+    // `requireCurrent` below refuses where the key or the sign-in changed before this.
+    const { start } = await readSyncSecretsStart(secretStore);
     await requireNothingStored(run);
 
     const recoveryPhrase = createRecoveryPhrase();
@@ -38,14 +40,14 @@ export function runStateFirstPhrase(
     // The answer can have taken long: another device can have made the first backup.
     await requireNothingStored(run);
     await requireCurrent(context);
-    const secrets = await secretStore.readSyncSecrets();
-    await requireCurrent(context);
-    if (secrets === null) {
-      throw refuse("sync_not_prepared");
-    }
-    const wrappedKey = wrapMasterKeyWithRecoveryPhrase(recoveryPhrase, secrets.masterKeyHex);
-    const next = { ...secrets, wrappedKey };
-    if (!(await writeSyncSecretsUnlessWiped(secretStore, next, context.wipeEpoch))) {
+    // Over the record held at the write: a session renewed meanwhile stays in it.
+    const refusal = await changeSyncSecretsSince(secretStore, start, (current) =>
+      current && {
+        ...current,
+        wrappedKey: wrapMasterKeyWithRecoveryPhrase(recoveryPhrase, current.masterKeyHex),
+      },
+    );
+    if (refusal !== null) {
       throw refuse("sync_not_prepared");
     }
     dropConfirmedPhraseKeys();

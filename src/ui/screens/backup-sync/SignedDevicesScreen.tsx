@@ -449,7 +449,7 @@ function RemovalResult({
           {result.usedOwnDiary}
         </Text>
       ) : null}
-      {deviceID === null ? null : (
+      {deviceID === null && outcome.sessions !== "needs_credentials" ? null : (
         <Text style={styles.body} testID="removal-result-sessions">
           {sessions}
         </Text>
