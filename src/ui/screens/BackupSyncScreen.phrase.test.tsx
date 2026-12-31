@@ -685,6 +685,19 @@ describe("the end of a change", () => {
   });
 });
 
+it("keeps both phrases where neither the run nor the list can say how it ended", async () => {
+  mockChange.mockImplementation(async ({ phraseQuestions }) => {
+    await phraseQuestions!.showNewPhrase(createRecoveryPhrase());
+    throw new Error("keychain");
+  });
+  await openList();
+  mockRead.mockRejectedValue(new Error("keychain"));
+  await press("signed-devices-change-phrase");
+  await writeDown();
+  expect(await screen.findByTestId("signed-devices-error")).toBeOnTheScreen();
+  expect(byID("phrase-undecided")).toHaveTextContent(escaped(said.undecided));
+});
+
 describe("a change that waits", () => {
   it("is finished with the phrase that was shown for it", async () => {
     mockRead.mockResolvedValueOnce(listWith({ phraseNews: UNDECIDED }));
