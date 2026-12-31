@@ -312,6 +312,39 @@ describe("withRestoreReminders", () => {
   });
 });
 
+describe("unsaved settings edits when a backup's settings are taken", () => {
+  it("keeps the edits and shows the taken values beside them", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      lastPeriodStart: "2026-03-10",
+    });
+    const context = { ...createContext().context, storage };
+    context.importFilePickerClient.pick.mockResolvedValue({
+      status: "picked",
+      content: JSON.stringify({
+        ...JSON.parse(backupJSON),
+        dayLogs: [],
+        profile: { ...createDefaultProfileRecord(), usageGoal: "trying_to_conceive", trackBBT: true },
+      }),
+    });
+    await runPickImportFileAction(context);
+    const pending = context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
+    const loaded = await loadSettingsScreenState(storage, createSyncSecretStoreMock(), now);
+
+    await runConfirmImportAction(
+      context,
+      { ...loaded, cycleValues: { ...loaded.cycleValues, cycleLength: 33 } },
+      { ...pending, takeSettings: true },
+    );
+
+    const next = context.setState.mock.calls.at(-1)?.[0] as LoadedSettingsState;
+    expect(next.cycleValues).toMatchObject({ cycleLength: 33, usageGoal: "trying_to_conceive" });
+    expect(next.trackingValues.trackBBT).toBe(true);
+    expect(next.profile.cycleLength).toBe(28);
+  });
+});
+
 describe("withTakeSettings", () => {
   it("sets the opt-in on the pending preview, and stays empty when none is pending", () => {
     const pending = {

@@ -164,15 +164,14 @@ export async function runConfirmImportAction(
       restoreReminders: pending.restoreReminders,
       takeSettings: pending.takeSettings,
     });
-    const profileChanged = outcome.profileRestored || outcome.settingsTaken;
     const nextState = await refreshSettingsStateAfterImport(
       storage,
       readyState,
       effectiveNow,
-      profileChanged,
+      outcome.profileRestored,
     );
     setState(nextState);
-    if (profileChanged) {
+    if (outcome.profileRestored || outcome.settingsTaken) {
       // A restored profile may carry language/theme overrides; apply them
       // app-wide the same way the interface-settings save path does.
       syncProfilePreferences(nextState.interfaceValues);
