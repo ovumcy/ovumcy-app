@@ -982,8 +982,11 @@ export function openBackupSyncSignedDevices(
 export type BackupSyncSignedDevices = ReturnType<typeof openBackupSyncSignedDevices>;
 
 /** What this device knows of its recovery phrase and has not told yet. No server is asked. */
-export function readBackupSyncPhraseNews(storage: LocalAppStorage): Promise<PhraseNews | null> {
-  return readUntoldPhraseNews({ storage });
+export function readBackupSyncPhraseNews(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+): Promise<PhraseNews | null> {
+  return readUntoldPhraseNews({ storage, secretStore });
 }
 
 function buildRecoveredSettingsState(

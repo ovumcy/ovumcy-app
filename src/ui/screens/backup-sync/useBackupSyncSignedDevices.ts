@@ -147,7 +147,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   const account = isOffered
     ? `${state.savedSyncPreferences.normalizedEndpoint} ${state.savedSyncPreferences.accountId}`
     : null;
-  const phraseReport = usePhraseReport(storage, account);
+  const phraseReport = usePhraseReport(storage, syncSecretStore, account);
 
   const decline = useCallback(() => {
     const open = questionRef.current;
@@ -700,6 +700,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     let isPassed = false;
     await whileConfirming(async () => {
       setFirstPhraseMessage("");
+      if (!(await ensureConsent(state))) {
+        return;
+      }
       const refusal = await passStartGate(phraseCopy.first);
       isPassed = refusal === null;
       if (refusal !== null && refusal !== "cancelled") {

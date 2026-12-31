@@ -104,7 +104,8 @@ describe("the change of the phrase", () => {
     const told = {} as Parameters<typeof devices.keepPhraseNewsTold>[0];
     expect(await devices.keepPhraseNewsTold(told)).toBe(true);
     expect(keepTold).toHaveBeenCalledWith(source, told);
-    expect(await readBackupSyncPhraseNews(storage)).toBe(news);
+    expect(await readBackupSyncPhraseNews(storage, secretStore)).toBe(news);
+    expect(syncClientService.readUntoldPhraseNews).toHaveBeenCalledWith({ storage, secretStore });
   });
 
   it("is told beside a finished upload and a finished restore", async () => {

@@ -5,6 +5,7 @@ import {
   NO_PHRASE_REPORT,
   withReadNews,
 } from "../../../services/phrase-change-view-service";
+import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import type { PhraseNews } from "../../../sync/sync-state-phrase-news";
 import type { PhraseReport } from "../../../sync/sync-state-phrase-run";
@@ -15,7 +16,11 @@ import type { PhraseReport } from "../../../sync/sync-state-phrase-run";
  * when the screen opens, so that a change whose end nobody saw is told then. Kept for
  * each account: a late answer never speaks about another one.
  */
-export function usePhraseReport(storage: LocalAppStorage, account: string | null) {
+export function usePhraseReport(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  account: string | null,
+) {
   const [reports, setReports] = useState<Readonly<Record<string, PhraseReport>>>({});
 
   const update = useCallback(
@@ -44,7 +49,7 @@ export function usePhraseReport(storage: LocalAppStorage, account: string | null
       return;
     }
     let isWanted = true;
-    void readBackupSyncPhraseNews(storage)
+    void readBackupSyncPhraseNews(storage, secretStore)
       .catch(() => null)
       .then((news) => {
         if (isWanted && news !== null) {
@@ -54,7 +59,7 @@ export function usePhraseReport(storage: LocalAppStorage, account: string | null
     return () => {
       isWanted = false;
     };
-  }, [account, noteNews, storage]);
+  }, [account, noteNews, secretStore, storage]);
 
   return {
     report: (account !== null && reports[account]) || NO_PHRASE_REPORT,
