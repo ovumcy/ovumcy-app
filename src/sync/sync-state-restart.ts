@@ -105,6 +105,11 @@ export type Restart = {
   held: HeldList | null;
   /** The start-over of an earlier attempt, which goes out again in place of a new one. */
   waiting: BuiltEntry | null;
+  /**
+   * With `start_over`: the list went on, or did once, past what the server shows. Another
+   * device that has the rest can still put it back, and that would lose nothing.
+   */
+  mayComeBack: boolean;
   server: {
     /** The newest entry, as the server names it. */
     entryHash: string | null;
@@ -177,13 +182,28 @@ export function readRestart(
         ? entries.length === 0 && hasEarlierPackage
         : blob.schemaVersion < BACKUP_SCHEMA_VERSION;
     const server = { entryHash, length: entries.length, registry, blob, isEarlierVersion };
+    if (state.status !== "ready" && own !== null && acceptRegistry(entries, own.anchor).ok) {
+      // It has come back since the first read, so there is nothing to ask about.
+      throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
+    }
     const held = readHeld(own);
-    const way =
+    const found =
       held === null || state.status === "ready" || isStuckAt(held.registry.newest.hash)
         ? "start_over"
         : findWayOf(held, own!, entries, server);
+    // No backup could go above the last number, and none goes out without a backup.
+    const way =
+      found !== "start_over" && findPlaceOf({ way: found, held, server }) === null
+        ? "start_over"
+        : found;
     const waiting = way === "start_over" ? findWaitingStart(own) : null;
-    return { status: "restart", restart: { way, own, held, waiting, server } };
+    const trusted = own?.anchor.trust.trusted ?? null;
+    const isShown = (hash: string) => registry?.entries.some((entry) => entry.hash === hash);
+    const mayComeBack =
+      way === "start_over" &&
+      trusted !== null &&
+      (isStuckAt(trusted.hash) || isShown(trusted.hash) !== true);
+    return { status: "restart", restart: { way, own, held, waiting, mayComeBack, server } };
   });
 }
 
@@ -446,7 +466,7 @@ export function sendRestart(
 }
 
 /** Above the newest backup of the list, and above the one that is there now. */
-function findPlaceOf({ way, held, server }: Restart) {
+function findPlaceOf({ way, held, server }: Pick<Restart, "way" | "held" | "server">) {
   const { trust, epochKey } = held!;
   const { registry, blob } = server;
   // Another scope counts for itself, and the write replaces it whole.
