@@ -41,6 +41,7 @@ import {
   saveUpload,
   saveVerifiedBackup,
 } from "./device-registry-state";
+import { updatePhraseNote } from "./phrase-note";
 import type {
   SyncBackupUpload,
   SyncStateErrorCode,
@@ -204,6 +205,11 @@ export function createFirstState(
     // Another run can have stored them since the read.
     if (keys.deviceID !== deviceID) {
       return { status: "other_device_keys" };
+    }
+    if (resumed === null) {
+      // A note left from an earlier list would make this one a start-over that arrived.
+      const note = { known: null, attempt: null, follows: null };
+      await updatePhraseNote(stores, wipeEpoch, () => note);
     }
     const built =
       resumed ?? createRegistry({ device: keys, label: input.label, recovery: recovery! });
