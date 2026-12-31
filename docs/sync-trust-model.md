@@ -134,7 +134,7 @@ Each device remembers the newest entry and the newest backup it has verified, an
 
 - **The server has nothing, or only the beginning of the list.** A device that still has the whole list sends the missing part again, with its diary. It asks first where the server's backup is older or this device's diary is not based on the newest one it knows.
 - **The server shows another list, or a backup that does not open.** The app refuses it, says what it found, and never calls it a wrong phrase. It cannot tell an attack from a server that was restored from an old copy, and does not claim to.
-- **Nothing can be brought back.** The start-over replaces the list and the backup by new ones from the diary on this device, with a new phrase. The old backup is then gone from the account for good. Every other device has to join again with the new phrase. It takes a typed word, the device lock and the account password; the question first says what goes and whether another device could still bring everything back.
+- **Nothing can be brought back.** The start-over replaces the list and the backup by new ones from the diary on this device, with a new phrase. The old backup is then gone from the account for good. Every other device has to join again with the new phrase. It takes a typed word, the device lock where one is set, and the account password; the question first says what goes and whether another device could still bring everything back.
 
 Where a removal or a new phrase puts this device's diary in the place of a backup that could not be used, the replaced copy stays on this device, still encrypted, until the first sync after 14 days. A start-over keeps no copy.
 
@@ -832,9 +832,9 @@ Its limit has to be stated with it: rollback only reaches devices that install t
 
 ### Self-hosted: nothing is pinned
 
-Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. A connection to a self-hosted server is accepted when the platform accepts its certificate. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
+Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. An HTTPS connection to a self-hosted server is accepted when the platform accepts its certificate; plain HTTP is accepted for a private-network address only. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
 
-So whoever can present a certificate that the phone trusts for that address can read the password and the session token on the way. Health data stays encrypted by the device before the connection.
+So whoever can present a certificate that the phone trusts for that address, or listens on a private network where the server uses plain HTTP, can read the password and the session token on the way. Health data stays encrypted by the device before the connection.
 
 A pin that the owner enters would still need an input field, a check of its format, a screen for a changed pin that separates a renewed certificate from an attack, and texts in every interface language. A leaf pin would fit there, since a self-hoster may use a private CA and no public root is a meaningful anchor.
 
