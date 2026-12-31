@@ -116,7 +116,9 @@ export function DashboardScreen({
   }
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [state, setState] = useState<LoadedDashboardState | null>(null);
+  // A day was stored and no load has shown it yet.
+  const [isReloadDue, setIsReloadDue] = useState(false);
+  const [state,setState] = useState<LoadedDashboardState | null>(null);
   const [status, setStatus] = useState<EditorStatusState>(null);
   const [draft] = useState(() => createDayLogDraft(() => storage.readLocalDataEpoch()));
   // Cycle-return offer accept flow: disables the offer's
@@ -150,6 +152,7 @@ export function DashboardScreen({
           /* istanbul ignore else -- a pass overtaken by a later one never applies its load */
           if (entry) {
             setState({ ...loadedState, entry });
+            setIsReloadDue(false);
             setIsLoading(false);
           }
         },
@@ -219,13 +222,17 @@ export function DashboardScreen({
           saveFailedLabel: state.editorViewData.actions.saveFailedLabel,
           // Contextual day-save feedback (ovumcy-web day-feedback policy): the
           // generic "Saved" is replaced by the phase-aware message, including
-          // the pregnancy-pause red-flag when predictions are paused.
-          savedLabel: state.viewData.daySaveMessage,
+          // the pregnancy-pause red-flag when predictions are paused. It is read
+          // from the loaded days, so a save not loaded back gets the generic one.
+          savedLabel: isReloadDue
+            ? state.editorViewData.actions.savedLabel
+            : state.viewData.daySaveMessage,
           savingLabel: state.editorViewData.actions.savingLabel,
         }
       : null,
     onPersist: (edit) => saveDayLogEdit(storage, edit, effectiveNow),
     onSaved: async (record) => {
+      setIsReloadDue(true);
       await refresh({ syncReminders: true });
       await syncManagedPartnerSharedProjections(
         storage,
