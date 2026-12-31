@@ -362,6 +362,14 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     await read(signedDevices(state), opening);
   }
 
+  /** The person wants to change a full list, which refuses that like any other change. */
+  function changeFullList() {
+    if (view?.status === "shown" && view.list.isFull && stage === null) {
+      setMessage("");
+      setRefusedCode("device_list_full");
+    }
+  }
+
   function signedDevices(
     forState: NonNullable<typeof state>,
     isWanted = isScreenOpen,
@@ -575,10 +583,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
         core.setAccountStatusMessage(
           [
             phraseCopy.result.removalFinished,
-            ...(result.sessions === "needs_credentials"
-              ? [copy.result.sessionsNeedCredentials]
-              : []),
+            ...(result.sessions === "ended" ? [] : [copy.result.sessionsLeftOpen]),
           ].join(" "),
+          result.sessions === "ended" ? "success" : "info",
         );
       }
       return;
@@ -1413,6 +1420,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     stepUpPrompt,
     open,
     close,
+    changeFullList,
     remove,
     changePhrase,
     makeFirstPhrase,

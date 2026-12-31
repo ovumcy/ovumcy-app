@@ -127,6 +127,7 @@ const listWith = (change: Partial<List> = {}): List => ({
   phraseNews: null,
   hasReturnedPackage: false,
   canSendPackage: true,
+  isFull: false,
   isCurrentList: true,
   ...change,
 });
@@ -908,9 +909,31 @@ describe("the end of a removal", () => {
     expect(screen.queryByTestId("restart-offer")).toBeNull();
   });
 
+  it("says that a full list takes no device, and offers a start-over once that is asked", async () => {
+    const { offer } = getRestartCopy("en");
+    mockRead.mockResolvedValue(listWith({ isFull: true }));
+    await openList();
+    expect(await screen.findByTestId("signed-devices-add")).toHaveTextContent(
+      escaped(copy.list.addFull),
+    );
+    expect(screen.queryByTestId("signed-devices-show-code")).toBeNull();
+    expect(screen.queryByTestId("restart-offer")).toBeNull();
+    await press("signed-devices-full");
+    expect(screen.getAllByTestId("restart-offer")).toHaveLength(1);
+    expect(byID("restart-offer")).toHaveTextContent(escaped(offer.listFull));
+    expect(screen.queryByTestId("signed-devices-add")).toBeNull();
+    expect(mockRestart).not.toHaveBeenCalled();
+    // Read again, the list can be another one.
+    mockRead.mockResolvedValue(listWith());
+    await press("signed-devices-refresh");
+    expect(await screen.findByTestId("signed-devices-show-code")).toBeOnTheScreen();
+    expect(screen.queryByTestId("restart-offer")).toBeNull();
+  });
+
   it.each([
     ["ended", []],
-    ["needs_credentials", [copy.result.sessionsNeedCredentials]],
+    ["needs_credentials", [copy.result.sessionsLeftOpen]],
+    ["unknown", [copy.result.sessionsLeftOpen]],
   ] as const)("is told on the sync screen where the list was closed: %s", async (sessions, more) => {
     const removalFinished = getPhraseChangeCopy("en").result.removalFinished;
     const finish = holdRemoval(outcomeWith({ sessions, removed: [nameOf(LAPTOP)] }));
@@ -920,8 +943,14 @@ describe("the end of a removal", () => {
     await press("signed-devices-close");
     expect(screen.queryByText(escaped(removalFinished))).toBeNull();
     await finish();
-    expect(await screen.findByText([removalFinished, ...more].join(" "))).toBeOnTheScreen();
+    const said = [removalFinished, ...more].join(" ");
+    expect(await screen.findByText(said)).toBeOnTheScreen();
     expect(screen.queryByTestId("removal-result")).toBeNull();
+    // A banner about a success goes away by itself. One that leaves something to do stays.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    });
+    expect(screen.queryByText(said) !== null).toBe(sessions !== "ended");
   });
 
   it("does not say that nothing happened when the run throws", async () => {

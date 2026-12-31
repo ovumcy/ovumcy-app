@@ -1,5 +1,6 @@
 import { SUPPORTED_INTERFACE_LANGUAGES } from "../models/profile";
 import { GIVEN_UP_BACKUP_DAYS } from "../sync/device-registry-state";
+import { getDeviceCopy } from "./device-copy";
 import { getJoinAccountCopy } from "./join-account-copy";
 import { getPartnerCopy } from "./partner-copy";
 import { getPhraseChangeCopy } from "./phrase-change-copy";
@@ -70,10 +71,15 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       "join_list_full_diary_taken",
     ] as const) {
       expect(errors[code]).toContain(copy.openLabel);
+      expect(errors[code].includes(copy.list.addTitle)).toBe(code.includes("list_full"));
       const places = code.endsWith("ed_named") || code.endsWith("_numbered") ? ["%s"] : [];
       expect(errors[code].match(/%[sd]/g) ?? []).toEqual(places);
     }
     expect(copy.signInOnly).toContain(copy.openLabel);
+    // In quotes: another language's word can stand in the sentence without them.
+    expect(copy.result.sessionsLeftOpen).toMatch(
+      new RegExp(`[“„«]\\s?${getDeviceCopy(language).title}\\s?[”“»]`, "u"),
+    );
     expect(copy.phraseKey.notice).toContain(copy.openLabel);
     expect(copy.question.partners).toContain(getPartnerCopy(language).title);
     expect(copy.list.addBody).toContain(getSettingsCopy(language).account.title);

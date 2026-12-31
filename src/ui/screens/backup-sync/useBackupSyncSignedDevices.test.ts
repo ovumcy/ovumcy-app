@@ -65,6 +65,7 @@ const LIST: StateDevicesResult = {
   phraseNews: null,
   hasReturnedPackage: true,
   canSendPackage: true,
+  isFull: false,
   isCurrentList: true,
 };
 const REMOVED: Extract<StateRemovalResult, { ok: true }> = {

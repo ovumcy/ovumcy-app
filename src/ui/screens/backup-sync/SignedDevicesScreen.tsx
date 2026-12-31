@@ -50,6 +50,20 @@ export function SignedDevicesScreen({
   const list = view?.status === "shown" ? view.list : null;
   // The card about the phrase finishes what waits then: the two go out together.
   const isPhraseUndecided = statement?.isUndecided === true;
+  const offer =
+    concern.listOffer && view?.status !== "reading" ? (
+      <RestartSection
+        isDisabled={isBusy || concern.isConfirming}
+        message=""
+        offer={concern.listOffer}
+        onRestart={() => {
+          void concern.restart();
+        }}
+      />
+    ) : null;
+  // After a refusal it stands below the message. Else it takes the place of the card
+  // whose button asked for it, far below the top of the screen.
+  const isOfferInPlace = list?.isFull === true && message === "" && !isPhraseUndecided;
 
   return (
     <ScreenScaffold
@@ -90,16 +104,7 @@ export function SignedDevicesScreen({
           stepUpCopy={stepUpCopy}
         />
       ) : null}
-      {concern.listOffer && view?.status !== "reading" ? (
-        <RestartSection
-          isDisabled={isBusy || concern.isConfirming}
-          message=""
-          offer={concern.listOffer}
-          onRestart={() => {
-            void concern.restart();
-          }}
-        />
-      ) : null}
+      {isOfferInPlace ? null : offer}
       {view?.status === "reading" ? (
         <View style={styles.reading} testID="signed-devices-reading">
           <ActivityIndicator accessibilityElementsHidden size="small" />
@@ -183,14 +188,15 @@ export function SignedDevicesScreen({
               </Text>
             )}
           </FeatureCard>
-          {isPhraseUndecided || concern.listOffer ? null : (
+          {isOfferInPlace && offer ? <View accessibilityLiveRegion="polite">{offer}</View> : null}
+          {isPhraseUndecided || offer ? null : (
             <FeatureCard testID="signed-devices-add" title={copy.list.addTitle}>
-              <Text style={styles.body}>{copy.list.addBody}</Text>
+              <Text style={styles.body}>{list.isFull ? copy.list.addFull : copy.list.addBody}</Text>
               <AppButton
                 disabled={isBusy || concern.isConfirming}
-                label={names.ownCode.openLabel}
-                onPress={onShowCode}
-                testID="signed-devices-show-code"
+                label={list.isFull ? copy.list.addFullLabel : names.ownCode.openLabel}
+                onPress={list.isFull ? concern.changeFullList : onShowCode}
+                testID={list.isFull ? "signed-devices-full" : "signed-devices-show-code"}
                 variant="secondary"
               />
             </FeatureCard>

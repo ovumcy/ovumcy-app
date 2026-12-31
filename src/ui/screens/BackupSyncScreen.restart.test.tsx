@@ -104,6 +104,7 @@ const LIST: List = {
   phraseNews: null,
   hasReturnedPackage: false,
   canSendPackage: true,
+  isFull: false,
   isCurrentList: true,
 };
 
