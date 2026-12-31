@@ -65,10 +65,10 @@ function loadApp(deviceKeyStore: object): Modules {
       };
     });
     modules = {
-      service: require("../sync/sync-client-service"),
-      setup: require("../sync/sync-setup-service"),
-      phrase: require("../sync/sync-state-phrase"),
-      client: require("../sync/sync-api-client"),
+      service: jest.requireActual("../sync/sync-client-service"),
+      setup: jest.requireActual("../sync/sync-setup-service"),
+      phrase: jest.requireActual("../sync/sync-state-phrase"),
+      client: jest.requireActual("../sync/sync-api-client"),
     };
   });
   return modules!;
@@ -81,7 +81,12 @@ export function dayOf(date: DayLogRecord["date"], notes: string): DayLogRecord {
   return { ...createEmptyDayLogRecord(date), isPeriod: true, flow: "medium", mood: 3, notes };
 }
 
-export function createAppDevice(baseURL: string, label: string) {
+export function createAppDevice(
+  baseURL: string,
+  label: string,
+  /** For a server that is a double: what stands in the place of the HTTP client. */
+  createClient?: () => SyncAPIClient,
+) {
   const storage = createVolatileWebAppStorage();
   const secretStore = createSyncSecretStore(createInMemorySecureStoreBackend());
   const deviceKeyStore = createDeviceKeyStore(createInMemorySecureStoreBackend());
@@ -94,7 +99,7 @@ export function createAppDevice(baseURL: string, label: string) {
   let watch: ((send: () => Promise<unknown>, method: Method) => Promise<unknown>) | null = null;
 
   const factory = (url: string): SyncAPIClient => {
-    const client = app.client.createSyncAPIClient(url);
+    const client = createClient?.() ?? app.client.createSyncAPIClient(url);
     return new Proxy(client, {
       get(target, name) {
         const method = name as Method;
