@@ -29,10 +29,12 @@ import {
   sealedBlob,
   type SyncStateServer,
 } from "../test/sync-state-server";
+import { loadDeviceRegistry } from "./device-registry-state";
 import type { SyncStateWrite } from "./sync-api-client";
 import type { SyncBlobRecord } from "./sync-contract";
 import { readObstacle } from "./sync-state-obstacle";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
+import { readKnownPhraseNews, runStateDevices } from "./sync-state-remove-run";
 import * as engine from "./sync-state-restart";
 import { readRestart, type Restart, sendRestart, shownOf } from "./sync-state-restart";
 import { runStateRestart, type RestartQuestion } from "./sync-state-restart-run";
@@ -106,6 +108,15 @@ async function foreignState(text = "foreign") {
 /** The server went back to the time before the tablet had joined. */
 function shorten({ server }: Pick<RestartSetup, "server">) {
   server.state = { ...server.state, entries: server.state.entries.slice(0, 1) };
+}
+
+/** What the phone knows without a server. */
+async function loadStored({ input: { keyStore, storage } }: Pick<RestartSetup, "input">) {
+  const own = await loadDeviceRegistry({ keyStore, storage });
+  if (own.status !== "ready") {
+    throw new Error(own.status);
+  }
+  return own.anchor;
 }
 
 /** The phone is not in the list any more, so that only a start-over is left. */
@@ -527,13 +538,14 @@ describe("a start-over that was interrupted", () => {
       setup.client.getRegistry = async () => LOST;
       return answer;
     });
-    expect(await setup.restart()).toMatchObject({
+    const ended = await setup.restart();
+    expect(ended).toMatchObject({
       ok: false,
       errorCode: "network_failed",
       newPhrase: "unknown",
     });
     setup.client.getRegistry = getRegistry;
-    return { setup, old };
+    return { setup, old, ended };
   }
 
   it("leaves the old backup, which the old phrase still opens", async () => {
@@ -548,6 +560,9 @@ describe("a start-over that was interrupted", () => {
     // The server came back with the state from before all this.
     setup.server.state = setup.whole;
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_not_needed" });
+    expect(await runStateDevices(setup.input)).toMatchObject({
+      phraseNews: { status: "not_changed", canStillArrive: true },
+    });
     expect(await setup.upload()).toMatchObject({ ok: true });
     expect(await setup.remove()).toMatchObject({ ok: true });
   });
@@ -604,10 +619,39 @@ describe("a start-over that was interrupted", () => {
     }));
     const asked = count(setup.askForCredentials);
     expect(await setup.restart()).toMatchObject({ ok: true, needsPhraseChange: false });
-    expect(setup.askForCredentials.mock.calls.slice(asked)).toEqual([
-      [expect.objectContaining({ needsNewPhrase: true, problem: null })],
-      [expect.objectContaining({ needsNewPhrase: true, problem: "phrase_wrong" })],
+    const waits = { needsNewPhrase: true, leavesUnfinished: true };
+    expect(setup.askForCredentials.mock.calls[0]).toEqual([
+      expect.objectContaining({ needsNewPhrase: false, leavesUnfinished: false }),
     ]);
+    expect(setup.askForCredentials.mock.calls.slice(asked)).toEqual([
+      [expect.objectContaining({ ...waits, problem: null })],
+      [expect.objectContaining({ ...waits, problem: "phrase_wrong" })],
+    ]);
+  });
+
+  it.each([
+    ["request", lostRequest],
+    ["answer", lostAnswer],
+  ])("leaves the phrase undecided without a server when its %s was lost", async (_name, lose) => {
+    const { setup, ended } = await interrupt(lose, async () => {
+      const begun = await beginOnOwnList();
+      // It replaces another entry than the newest one of the list that the phone still holds.
+      shorten(begun);
+      return begun;
+    });
+    expect(ended).toMatchObject({ phraseNews: { status: "undecided" } });
+    const { keyStore, storage, secretStore } = setup.input;
+    const { trust, registry } = await loadStored(setup);
+    expect(trust.pending).toMatchObject({ seq: 0 });
+    expect(trust.pending!.expectedEntry).not.toBe(registry!.newest.hash);
+    const undecided = { status: "undecided" };
+    expect(await readKnownPhraseNews({ keyStore, storage, secretStore })).toEqual(undecided);
+    setup.client.getRegistry = async () => LOST;
+    expect(await runStateDevices(setup.input)).toMatchObject({
+      isCurrentList: false,
+      phraseNews: undecided,
+    });
+    expect(await setup.change()).toMatchObject({ ok: false, phraseNews: undecided });
   });
 
   it("goes out again unasked to a server that holds nothing any more", async () => {

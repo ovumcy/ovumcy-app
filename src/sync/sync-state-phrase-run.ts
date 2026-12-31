@@ -186,7 +186,8 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
       const { pending } = trust;
       const waiting =
         pending && pendingEntry && resumePendingEntry(registry, pending, pendingEntry);
-      const phraseNews = await readPhraseNews(stores, { registry, trust, device }, waiting);
+      const state = { registry, trust, device };
+      const phraseNews = await readPhraseNews(stores, state, waiting, { isStored: true });
       const isInForce = shown !== null && hasRecoveryKeys(registry.newest.body, shown);
       return {
         phraseNews,
