@@ -213,7 +213,9 @@ export function PhraseCredentialsScreen({
     problem === "phrase_wrong"
       ? restart === null
         ? credentials.phraseWrong
-        : restartCopy.credentials.phraseWrong
+        : question.isFirstBackup === true
+          ? restartCopy.firstBackup.phraseWrong
+          : restartCopy.credentials.phraseWrong
       : problem === "permission_expired"
         ? credentials.permissionExpired
         : "";

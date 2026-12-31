@@ -131,6 +131,7 @@ const START_OVER: RestartQuestion = {
   lacksKnownBackup: false,
   otherDeviceMayHelp: false,
   finishesEarlier: false,
+  isFirstBackup: false,
 };
 const PUT_BACK: RestartQuestion = {
   ...START_OVER,
@@ -618,6 +619,29 @@ describe("a start-over that waits", () => {
       { currentPassword: PASSWORD, recoveryPhrase: "some words" },
       { currentPassword: PASSWORD, recoveryPhrase: "some words" },
     ]);
+  });
+
+  it("asks for the phrase of a first backup that goes out after all", async () => {
+    const { firstBackup } = copy;
+    const asked = { ...FINISHES, isFirstBackup: true };
+    restartAsks({ ...STARTED_OVER, isFirstBackup: true } as Done, {
+      asked: [{ ...START_OVER, isFirstBackup: true }],
+      showsPhrase: false,
+      credentials: [asked, { ...asked, problem: "phrase_wrong" }],
+    });
+    await openScreen();
+    await press("restart-offer-start");
+    await agree();
+    expect(await screen.findByText(firstBackup.finish)).toBeOnTheScreen();
+    await type("phrase-credentials-phrase-input", "some words");
+    await allow();
+    expect(await screen.findByTestId("phrase-credentials-problem")).toHaveTextContent(
+      escaped(firstBackup.phraseWrong),
+    );
+    await allow();
+    expect(await screen.findByTestId("restart-result")).toHaveTextContent(
+      escaped(firstBackup.done),
+    );
   });
 
   it("speaks of the other devices and checks the device where no question comes first", async () => {

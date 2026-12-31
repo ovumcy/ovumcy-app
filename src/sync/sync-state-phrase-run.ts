@@ -45,6 +45,8 @@ export type CredentialQuestion = {
   removes: readonly ListedDevice[];
   /** A no leaves a change open that can still arrive: both phrases are kept then. */
   leavesUnfinished: boolean;
+  /** The earlier change is a first backup: only the phrase confirmed for that is kept. */
+  isFirstBackup?: boolean;
   /** What is sent after it, where the backup is brought back or started over. */
   way?: RestartWay;
   /** Why it is asked again. Nothing was changed. */

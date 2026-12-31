@@ -92,6 +92,8 @@ export type RestartQuestion = {
   otherDeviceMayHelp: boolean;
   /** This finishes a start-over that was begun earlier, with the phrase shown for that. */
   finishesEarlier: boolean;
+  /** This sends a first backup after all, with the phrase that was confirmed for it. */
+  isFirstBackup: boolean;
 };
 
 /** Only `true` is a yes. It comes after the device authentication. */
@@ -103,7 +105,8 @@ export type StateRestartInput = StateRunInput & {
   /**
    * `showNewPhrase` comes only for a new start-over. `askForCredentials` may come for each
    * of the three ways. Its `needsNewPhrase` asks for the phrase that was shown for the
-   * earlier start-over; whoever does not have it any more leaves it out.
+   * earlier start-over, or confirmed for the first backup; whoever does not have it any
+   * more leaves it out.
    */
   phraseQuestions: PhraseQuestions;
 };
@@ -121,6 +124,8 @@ export type StateRestartResult =
        * change it now, while a device is there that can.
        */
       needsPhraseChange: boolean;
+      /** A first backup went out by it: no new phrase was shown. */
+      isFirstBackup: boolean;
     } & LeftSessions &
       PhraseReport)
   | ({
@@ -186,6 +191,7 @@ async function restart(
   let changesPhraseLater = false;
   let unconfirmed = 0;
   let attempted: { way: RestartWay; entryHash: string } | null = null;
+  let isFirstBackup = false;
 
   const finish = async (way: RestartWay, state: ReadyState): Promise<Done> => {
     keepObstacle(context, null);
@@ -203,6 +209,7 @@ async function restart(
       needsPhraseChange:
         way === "start_over" &&
         (recovery === null || !hasRecoveryKeys(state.registry.newest.body, recovery)),
+      isFirstBackup,
       ...ended,
     };
   };
@@ -230,6 +237,7 @@ async function restart(
     }
     const { restart: found } = read;
     const { way, waiting } = found;
+    ({ isFirstBackup } = found);
 
     // An answer given in this run was about what was there then: with nothing there any
     // more, another device can hold what the start-over would shut out.
@@ -276,6 +284,7 @@ async function restart(
         needsNewPhrase: isWaitingOfOther,
         removes: [],
         leavesUnfinished: waiting !== null,
+        isFirstBackup: found.isFirstBackup,
         way,
         problem,
       });
@@ -409,7 +418,8 @@ function describeRestart(
     hasRecords,
     lacksKnownBackup: !isDiaryNewest(found),
     otherDeviceMayHelp: found.mayComeBack,
-    finishesEarlier: waiting !== null,
+    finishesEarlier: waiting !== null && !found.isFirstBackup,
+    isFirstBackup: found.isFirstBackup,
   };
 }
 

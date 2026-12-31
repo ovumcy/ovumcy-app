@@ -33,6 +33,7 @@ const START_OVER: RestartQuestion = {
   lacksKnownBackup: false,
   otherDeviceMayHelp: false,
   finishesEarlier: false,
+  isFirstBackup: false,
 };
 const PUT_BACK: RestartQuestion = {
   ...START_OVER,
@@ -167,6 +168,22 @@ describe("the question of a start-over", () => {
     expect(lines).not.toContain(copy.cancelKeeps);
   });
 
+  it("speaks of no new phrase and no earlier start-over where a first backup goes out", () => {
+    const { firstBackup } = restart;
+    const lines = said({ ...START_OVER, isFirstBackup: true });
+    expect(lines).toContain(firstBackup.effect);
+    expect(lines.at(-1)).toBe(firstBackup.leavesUnfinished);
+    for (const text of [
+      copy.effects.start_over,
+      copy.allJoinAgain,
+      copy.nextPhrase,
+      copy.finishesEarlier,
+      copy.cancelKeeps,
+    ]) {
+      expect(lines).not.toContain(text);
+    }
+  });
+
   it("leaves out a date that the server did not give", () => {
     const lines = said({ ...START_OVER, backup: { ...BACKUP, updatedAt: "yesterday" } });
     expect(lines).toContain(copy.erased);
@@ -234,6 +251,20 @@ describe("what stands above the password", () => {
       important: [copy.otherDeviceFirst, credentials.leavesUnfinished],
     });
   });
+
+  it("asks for the phrase of the first backup where that one goes out", () => {
+    const { firstBackup } = restart;
+    expect(
+      buildRestartCredentialLines(
+        { needsNewPhrase: true, leavesUnfinished: true, isFirstBackup: true },
+        { isStartOver: true, isUnasked: false },
+        restart,
+      ),
+    ).toEqual({
+      explanation: firstBackup.finish,
+      important: [firstBackup.leavesUnfinished],
+    });
+  });
 });
 
 describe("how it ended", () => {
@@ -258,6 +289,14 @@ describe("how it ended", () => {
     [
       { status: "start_over", needsPhraseChange: true },
       [result.done.start_over, result.ownBackup, result.needsPhraseChange],
+    ],
+    [
+      { status: "start_over", isFirstBackup: true },
+      [restart.firstBackup.done, result.ownBackup],
+    ],
+    [
+      { status: "start_over", isFirstBackup: true, needsPhraseChange: true },
+      [restart.firstBackup.done, result.ownBackup, restart.firstBackup.needsPhraseChange],
     ],
   ])("says what was done and which phrase counts: %j", (change, lines) => {
     expect(done(change)).toEqual(lines);

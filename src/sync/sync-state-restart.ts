@@ -106,6 +106,11 @@ export type Restart = {
   /** The start-over of an earlier attempt, which goes out again in place of a new one. */
   waiting: BuiltEntry | null;
   /**
+   * `waiting` is the list of a first backup: the phrase that was confirmed for that opens
+   * it, and nobody has agreed to a start-over yet.
+   */
+  isFirstBackup: boolean;
+  /**
    * With `start_over`: the list went on, or did once, past what the server shows. Another
    * device that has the rest can still put it back, and that would lose nothing.
    */
@@ -160,7 +165,15 @@ export function readRestart(
       return state;
     }
     const hasEarlierPackage = obstacle?.code === "start_over_required";
-    if (state.status === "no_list" && state.leftBehind === null && !hasEarlierPackage) {
+    // The account had a list, as the account service says, and this device holds none.
+    const isListForgotten =
+      obstacle?.code === "named_entry_missing" && obstacle.entryHash === null;
+    if (
+      state.status === "no_list" &&
+      state.leftBehind === null &&
+      !hasEarlierPackage &&
+      !isListForgotten
+    ) {
       return { status: "nothing_there" };
     }
 
@@ -197,13 +210,17 @@ export function readRestart(
         ? "start_over"
         : found;
     const waiting = way === "start_over" ? findWaitingStart(own) : null;
+    const isFirstBackup =
+      waiting !== null && own!.anchor.trust.pending!.phraseFingerprint !== null;
     const trusted = own?.anchor.trust.trusted ?? null;
     const isShown = (hash: string) => registry?.entries.some((entry) => entry.hash === hash);
     const mayComeBack =
       way === "start_over" &&
-      trusted !== null &&
-      (isStuckAt(trusted.hash) || isShown(trusted.hash) !== true);
-    return { status: "restart", restart: { way, own, held, waiting, mayComeBack, server } };
+      (trusted === null
+        ? isListForgotten && entries.length === 0
+        : isStuckAt(trusted.hash) || isShown(trusted.hash) !== true);
+    const restart = { way, own, held, waiting, isFirstBackup, mayComeBack, server };
+    return { status: "restart", restart };
   });
 }
 
@@ -327,7 +344,7 @@ export function isDiaryNewest({ own }: Pick<Restart, "own">): boolean {
  * takes it only while it is still empty.
  */
 export function needsNoAnswer(restart: Restart): boolean {
-  const { way, held, waiting, server } = restart;
+  const { way, held, waiting, isFirstBackup, server } = restart;
   const { entryHash, blob, isEarlierVersion } = server;
   if (way === "put_back") {
     return (
@@ -335,7 +352,8 @@ export function needsNoAnswer(restart: Restart): boolean {
       (blob === null || blob.checksumSHA256 === held!.trust.backup?.checksum)
     );
   }
-  return waiting !== null && entryHash === null && blob === null && !isEarlierVersion;
+  const isEmpty = entryHash === null && blob === null && !isEarlierVersion;
+  return waiting !== null && !isFirstBackup && isEmpty;
 }
 
 /** The entries that the write brings. */
