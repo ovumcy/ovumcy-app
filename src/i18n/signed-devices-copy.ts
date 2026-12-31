@@ -311,7 +311,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "The recovery phrase in use was set on a device that is no longer in the list. Whoever knows it can still open the backup and join again, so it has to be changed.",
       usedOwnDiary: "The diary on this device is now the account's backup.",
       openEverywhere:
-        "Now open the app on every device that stays, so that it receives the new key.",
+        "Now open the app on every device that stays, so that it receives the new key. Until then, a dishonest server could hide this change from such a device, and anyone you have shut out could still open the backups it makes.",
       phraseKnown:
         "If your recovery phrase was ever shown or typed on a device while someone else had it, that person knows the phrase.",
     },
@@ -499,7 +499,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Действующую фразу восстановления задали на устройстве, которого уже нет в списке. Тот, кто её знает, по-прежнему может открыть резервную копию и снова войти, поэтому её нужно сменить.",
       usedOwnDiary: "Дневник на этом устройстве теперь стал резервной копией аккаунта.",
       openEverywhere:
-        "Теперь откройте приложение на каждом устройстве, которое остаётся, чтобы оно получило новый ключ.",
+        "Теперь откройте приложение на каждом устройстве, которое остаётся, чтобы оно получило новый ключ. До этого нечестный сервер может скрыть от такого устройства это изменение, и тогда его резервные копии по-прежнему смогут открыть те, кому вы закрыли доступ.",
       phraseKnown:
         "Если фразу восстановления когда-либо показывали или вводили на устройстве, пока оно было у другого человека, этот человек её знает.",
     },
@@ -688,7 +688,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "La frase de recuperación en uso se estableció en un dispositivo que ya no está en la lista. Quien la conozca todavía puede abrir la copia y volver a entrar, así que hay que cambiarla.",
       usedOwnDiary: "El diario de este dispositivo es ahora la copia de la cuenta.",
       openEverywhere:
-        "Ahora abre la aplicación en cada dispositivo que se queda, para que reciba la clave nueva.",
+        "Ahora abre la aplicación en cada dispositivo que se queda, para que reciba la clave nueva. Hasta entonces, un servidor deshonesto podría ocultarle este cambio, y las personas a las que quitaste el acceso todavía podrían abrir las copias que haga ese dispositivo.",
       phraseKnown:
         "Si tu frase de recuperación se mostró o se escribió alguna vez en un dispositivo mientras lo tenía otra persona, esa persona la conoce.",
     },
@@ -883,7 +883,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Die geltende Wiederherstellungsphrase wurde auf einem Gerät festgelegt, das nicht mehr in der Liste steht. Wer sie kennt, kann die Sicherung weiterhin öffnen und erneut beitreten. Daher muss sie geändert werden.",
       usedOwnDiary: "Das Tagebuch auf diesem Gerät ist jetzt die Sicherung des Kontos.",
       openEverywhere:
-        "Öffnen Sie jetzt die App auf jedem Gerät, das bleibt, damit es den neuen Schlüssel erhält.",
+        "Öffnen Sie jetzt die App auf jedem Gerät, das bleibt, damit es den neuen Schlüssel erhält. Bis dahin könnte ein unehrlicher Server einem solchen Gerät diese Änderung verschweigen. Personen, denen Sie den Zugang genommen haben, könnten seine Sicherungen dann weiterhin öffnen.",
       phraseKnown:
         "Wenn Ihre Wiederherstellungsphrase je auf einem Gerät angezeigt oder eingegeben wurde, während jemand anders es hatte, kennt diese Person die Phrase.",
     },
@@ -1072,7 +1072,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "La phrase de récupération en vigueur a été définie sur un appareil qui n'est plus dans la liste. Toute personne qui la connaît peut encore ouvrir la sauvegarde et rejoindre de nouveau le compte, il faut donc la changer.",
       usedOwnDiary: "Le journal de cet appareil est maintenant la sauvegarde du compte.",
       openEverywhere:
-        "Ouvrez maintenant l'application sur chaque appareil qui reste, pour qu'il reçoive la nouvelle clé.",
+        "Ouvrez maintenant l'application sur chaque appareil qui reste, pour qu'il reçoive la nouvelle clé. D'ici là, un serveur malhonnête pourrait cacher ce changement à un tel appareil, et les personnes à qui vous avez retiré l'accès pourraient encore ouvrir les sauvegardes qu'il crée.",
       phraseKnown:
         "Si votre phrase de récupération a un jour été affichée ou saisie sur un appareil alors que quelqu'un d'autre l'avait, cette personne connaît la phrase.",
     },
@@ -1262,7 +1262,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "La frase di recupero in uso è stata impostata su un dispositivo che non è più nell'elenco. Chi la conosce può ancora aprire il backup ed entrare di nuovo, quindi va cambiata.",
       usedOwnDiary: "Il diario su questo dispositivo è ora il backup dell'account.",
       openEverywhere:
-        "Ora apri l'app su ogni dispositivo che resta, così riceve la nuova chiave.",
+        "Ora apri l'app su ogni dispositivo che resta, così riceve la nuova chiave. Fino ad allora un server disonesto potrebbe nascondere questa modifica a uno di questi dispositivi, e le persone a cui hai tolto l'accesso potrebbero ancora aprire i backup che crea.",
       phraseKnown:
         "Se la tua frase di recupero è mai stata mostrata o scritta su un dispositivo mentre lo aveva un'altra persona, quella persona la conosce.",
     },
@@ -1451,7 +1451,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Den gældende gendannelsesfrase blev valgt på en enhed, der ikke længere er på listen. Den, der kender den, kan stadig åbne backuppen og komme ind igen, så den skal ændres.",
       usedOwnDiary: "Dagbogen på denne enhed er nu kontoens backup.",
       openEverywhere:
-        "Åbn nu appen på hver enhed, der bliver, så den får den nye nøgle.",
+        "Åbn nu appen på hver enhed, der bliver, så den får den nye nøgle. Indtil da kan en uærlig server skjule denne ændring for sådan en enhed, og dem, du har lukket ude, kan så stadig åbne de backupper, den laver.",
       phraseKnown:
         "Hvis din gendannelsesfrase nogensinde er blevet vist eller indtastet på en enhed, mens en anden havde den, kender den person frasen.",
     },
@@ -1642,7 +1642,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Frasa pemulihan yang digunakan sekarang ditetapkan pada peranti yang tiada lagi dalam senarai. Sesiapa yang mengetahuinya masih boleh membuka sandaran dan menyertai semula, jadi ia perlu ditukar.",
       usedOwnDiary: "Diari pada peranti ini kini menjadi sandaran akaun.",
       openEverywhere:
-        "Sekarang buka aplikasi pada setiap peranti yang kekal, supaya ia menerima kunci baharu.",
+        "Sekarang buka aplikasi pada setiap peranti yang kekal, supaya ia menerima kunci baharu. Sebelum itu, pelayan yang tidak jujur boleh menyembunyikan perubahan ini daripada peranti tersebut, dan orang yang telah anda sekat masih boleh membuka sandaran yang dibuatnya.",
       phraseKnown:
         "Jika frasa pemulihan anda pernah dipaparkan atau ditaip pada peranti semasa peranti itu berada pada orang lain, orang itu mengetahui frasa tersebut.",
     },

@@ -120,6 +120,22 @@ it.each([
   expect(failure.changedMeanwhile).toMatch(arrival);
 });
 
+// A device that has not seen a removal or a new phrase cannot notice that the server hides it.
+it.each([
+  ["en", /a dishonest server could hide this change/, /could still open the backups it makes/],
+  ["ru", /нечестный сервер может скрыть/, /по-прежнему смогут открыть/],
+  ["es", /un servidor deshonesto podría ocultarle este cambio/, /todavía podrían abrir/],
+  ["de", /unehrlicher Server .* diese Änderung verschweigen/, /weiterhin öffnen/],
+  ["fr", /un serveur malhonnête pourrait cacher ce changement/, /pourraient encore ouvrir/],
+  ["it", /un server disonesto potrebbe nascondere questa modifica/, /potrebbero ancora aprire/],
+  ["da", /en uærlig server skjule denne ændring/, /stadig åbne/],
+  ["ms", /pelayan yang tidak jujur boleh menyembunyikan perubahan ini/, /masih boleh membuka/],
+] as const)("say why every device that stays has to be opened, in %s", (language, hidden, open) => {
+  const { openEverywhere } = getSignedDevicesCopy(language).result;
+  expect(openEverywhere).toMatch(hidden);
+  expect(openEverywhere).toMatch(open);
+});
+
 it("use no word of the protocol in English", () => {
   const { errors } = getSyncStateRunCopy("en");
   const { recovery_key_refused, recovery_key_refused_named, recovery_key_refused_numbered } = errors;

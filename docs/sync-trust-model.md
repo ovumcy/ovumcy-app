@@ -116,8 +116,9 @@ A stop on the way leaves a device that is signed in and not in the list. It uplo
 
 ### Removing a device, and a new phrase
 
-A removal gives the backup a new key and encrypts it again in the same write. The removed device cannot open anything written from then on. Three things it does not do:
+A removal gives the backup a new key and encrypts it again in the same write. The removed device cannot open anything that a device which knows of the removal writes from then on. Four things it does not do:
 
+- **It does not reach a device by itself.** A device that stays learns of it at its next sync, and a dishonest server can keep it back. Until then the backups of that device still open for the removed one. The app says so after a removal or a new phrase, and asks to be opened on every device that stays.
 - **It takes back nothing.** What the device already holds, its diary included, stays on it.
 - **It does not change the phrase.** The phrase opens the new key too, so whoever knows it can join again. A new phrase is a change of its own. The app asks about devices that the removed one let in and about a phrase that it set, and chooses no answer.
 - **It does not end a partner share.** Those keys are separate; the share has to be ended and started again.
