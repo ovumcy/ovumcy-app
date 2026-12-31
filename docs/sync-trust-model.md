@@ -158,7 +158,7 @@ Devices do not compare what the server showed each of them. The specification de
 
 A start-over deletes the earlier list, sealed keys, headers and backup from the server's database in the same write that stores the new ones. It does not delete device rows and sign-ins; the app then asks the server to end those of devices that are not in the new list. On Ovumcy Cloud the sync server keeps the hash of every replaced entry, without device IDs or keys, until the account is deleted. Deleting the account deletes all of it. Copies that an operator made of the database earlier are outside the protocol; how long Ovumcy Cloud keeps its own is in [the privacy policy](legal/privacy.md), under *Retention*.
 
-Ovumcy Cloud also remembers the hash and the place of the newest list entry and the tag of the phrase, so that a sync server restored from an old copy does not accept a shorter list. While the remembered entry is missing there, the sync server notes its hash, its place and when it was named. A self-hosted server has no such second record.
+Ovumcy Cloud also remembers the hash and the place of the newest list entry and the tag of the phrase, so that a sync server restored from an old copy does not accept a shorter list. While the remembered entry is missing there, the sync server notes its hash, its place and when it was named. A self-hosted server has no such second record. To start over or set a new phrase, the cloud account gives the app a short-lived permission; the sync server stores its hash, what it is for, the tag of the new phrase and when it ends, and deletes this with the write that uses it.
 
 ## Identity Axes, Storefront Doors, and Trust Anchors
 
@@ -832,7 +832,7 @@ Its limit has to be stated with it: rollback only reaches devices that install t
 
 ### Self-hosted: nothing is pinned
 
-Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. An HTTPS connection to a self-hosted server is accepted when the platform accepts its certificate; plain HTTP is refused on Android and iOS, except to the device itself in development builds, and only a web build accepts it, for a private-network address. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
+Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. An HTTPS connection to a self-hosted server is accepted when the platform accepts its certificate; plain HTTP is refused on Android and iOS, except to the device itself and the host of an emulator in debug and local test builds, and only a web build accepts it, for a private-network address. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
 
 So whoever can present a certificate that the phone trusts for that address, or listens on the network of a web build that uses plain HTTP, can read the password and the session token on the way. Health data stays encrypted by the device before the connection.
 
