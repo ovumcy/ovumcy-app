@@ -244,8 +244,8 @@ only in memory for rate limiting.
 ## Security
 Local records are encrypted with XChaCha20-Poly1305 under a key kept in the device's secure
 keystore. Synced and partner-shared data are encrypted on your device before they leave it.
-The app refuses unencrypted HTTP, except to a private-network address for a sync server you
-run yourself. Screenshots are blocked by default; you can allow them in Settings. No system
+The Android and iOS apps refuse unencrypted HTTP; only a web build accepts it, for a
+private-network address of a sync server you run yourself. Screenshots are blocked by default; you can allow them in Settings. No system
 is perfectly secure; report security issues to the address in our security policy.
 
 ## Changes and contact
