@@ -51,7 +51,14 @@ const listed = async (device: AppDevice) => {
   const list = await device.readList();
   return list.ok ? list.devices.map(({ deviceID }) => deviceID) : list.errorCode;
 };
-const CHANGES = ["writeState", "putBackup", "replaceRecoveryPackage", "putBlob", "rekey"];
+const CHANGES = [
+  "writeState",
+  "putBackup",
+  "replaceRecoveryPackage",
+  "putBlob",
+  "putRecoveryKey",
+  "rekey",
+];
 const changesOf = ({ requests }: AppDevice) =>
   requests.filter(({ method }) => CHANGES.includes(method)).length;
 
@@ -156,6 +163,7 @@ describe("a server that hides everything", () => {
       errorCode: "device_list_shortened",
     });
     expect(changesOf(phone)).toBe(count);
+    expect(server.state).toBe(NOTHING);
     expect(phone.asked.joins).toEqual([]);
     expect(await phone.readDays()).toEqual([A]);
   });
