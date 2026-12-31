@@ -943,14 +943,14 @@ describe("the end of a removal", () => {
     await press("signed-devices-close");
     expect(screen.queryByText(escaped(removalFinished))).toBeNull();
     await finish();
-    const said = [removalFinished, ...more].join(" ");
+    const said = [removalFinished, copy.result.openEverywhere, ...more].join(" ");
     expect(await screen.findByText(said)).toBeOnTheScreen();
     expect(screen.queryByTestId("removal-result")).toBeNull();
-    // A banner about a success goes away by itself. One that leaves something to do stays.
+    // A banner about a success goes away by itself. This one leaves something to do.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 3000));
     });
-    expect(screen.queryByText(said) !== null).toBe(sessions !== "ended");
+    expect(screen.getByText(said)).toBeOnTheScreen();
   });
 
   it("does not say that nothing happened when the run throws", async () => {
