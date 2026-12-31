@@ -34,8 +34,6 @@ export function createAccountServer() {
   const account = {
     register: signIn,
     login: signIn,
-    logout: async () => ({ ok: true }),
-    getSession: async () => ({ ok: true, session: { twoFactorEnabled: false } }),
     getCapabilities: async () => ({
       ok: true,
       capabilities: {
@@ -70,6 +68,7 @@ export function createAccountServer() {
   });
   return {
     server,
+    client,
     createDevice: (label: string) => createAppDevice(BASE_URL, label, () => client),
   };
 }
