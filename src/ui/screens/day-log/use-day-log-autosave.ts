@@ -22,10 +22,11 @@ type UseDayLogAutosaveOptions = {
   onSaved?: ((record: DayLogRecord) => Promise<void> | void) | undefined;
 };
 
-type AutosaveStatusState = {
-  message: string;
-  tone: "error" | "info" | "success";
-} | null;
+const STATUS_TONES = {
+  saveFailedLabel: "error",
+  savedLabel: "success",
+  savingLabel: "info",
+} as const;
 
 // Writes the draft: a pause in typing after each edit, at once when the screen
 // is left, the app leaves the foreground or a caller flushes it. One save runs
@@ -39,9 +40,11 @@ export function useDayLogAutosave({
 }: UseDayLogAutosaveOptions) {
   const [hasSaveError, setHasSaveError] = useState(false);
   const [isAutosaving, setIsAutosaving] = useState(false);
-  const [status, setStatus] = useState<AutosaveStatusState>(null);
+  // Which label is shown, never its text: the saved label depends on the data
+  // the save has just changed, so the text is read from the labels of the
+  // present render.
+  const [shownLabel, setShownLabel] = useState<keyof AutosaveLabels | null>(null);
   const isMountedRef = useRef(true);
-  const latestLabelsRef = useRef(labels);
   const latestPersistRef = useRef(onPersist);
   const latestSavedCallbackRef = useRef(onSaved);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,26 +56,12 @@ export function useDayLogAutosave({
   const followUpRecordRef = useRef<DayLogRecord | null>(null);
 
   useEffect(() => {
-    latestLabelsRef.current = labels;
-  }, [labels]);
-
-  useEffect(() => {
     latestPersistRef.current = onPersist;
   }, [onPersist]);
 
   useEffect(() => {
     latestSavedCallbackRef.current = onSaved;
   }, [onSaved]);
-
-  const showStatus = useCallback(
-    (label: keyof AutosaveLabels, tone: "error" | "info" | "success") => {
-      const message = latestLabelsRef.current?.[label];
-      if (message !== undefined) {
-        setStatus({ message, tone });
-      }
-    },
-    [],
-  );
 
   const cancelScheduledSave = useCallback(() => {
     if (timeoutRef.current) {
@@ -87,7 +76,6 @@ export function useDayLogAutosave({
     (record: DayLogRecord) => {
       followUpRecordRef.current = record;
       followUpRef.current ??= (async () => {
-        const savedLabel = latestLabelsRef.current?.savedLabel;
         while (followUpRecordRef.current) {
           const next = followUpRecordRef.current;
           followUpRecordRef.current = null;
@@ -102,8 +90,8 @@ export function useDayLogAutosave({
           return;
         }
         setIsAutosaving(false);
-        if (savedLabel !== undefined && !draft.hasUnsaved()) {
-          setStatus({ message: savedLabel, tone: "success" });
+        if (!draft.hasUnsaved()) {
+          setShownLabel("savedLabel");
         }
       })();
     },
@@ -127,7 +115,7 @@ export function useDayLogAutosave({
       const failedDates = new Set<string>();
       if (isMountedRef.current) {
         setIsAutosaving(true);
-        showStatus("savingLabel", "info");
+        setShownLabel("savingLabel");
       }
 
       for (
@@ -154,7 +142,7 @@ export function useDayLogAutosave({
       if (isMountedRef.current) {
         setHasSaveError(failed);
         if (failed) {
-          showStatus("saveFailedLabel", "error");
+          setShownLabel("saveFailedLabel");
         }
         if (savedRecord && !timeoutRef.current) {
           followUp(savedRecord);
@@ -166,17 +154,17 @@ export function useDayLogAutosave({
     })();
     saveRef.current = run;
     return run;
-  }, [draft, followUp, showStatus]);
+  }, [draft, followUp]);
 
   const scheduleSave = useCallback(() => {
     cancelScheduledSave();
     setHasSaveError(false);
-    showStatus("savingLabel", "info");
+    setShownLabel("savingLabel");
     timeoutRef.current = setTimeout(() => {
       timeoutRef.current = null;
       void save();
     }, debounceMs);
-  }, [cancelScheduledSave, debounceMs, save, showStatus]);
+  }, [cancelScheduledSave, debounceMs, save]);
 
   // Resolves true once nothing typed so far is only in memory.
   const flushPendingDraft = useCallback(async (): Promise<boolean> => {
@@ -223,7 +211,7 @@ export function useDayLogAutosave({
             scheduleSave();
           } else if (removed) {
             setHasSaveError(false);
-            setStatus(null);
+            setShownLabel(null);
           }
         }
       }
@@ -234,7 +222,7 @@ export function useDayLogAutosave({
 
   // Drops the shown status without touching the draft: a queued save still runs.
   const clearStatus = useCallback(() => {
-    setStatus(null);
+    setShownLabel(null);
   }, []);
 
   // The system may stop the app at any moment after it leaves the foreground.
@@ -268,6 +256,9 @@ export function useDayLogAutosave({
     isAutosaving,
     saveNow,
     scheduleSave,
-    status,
+    status:
+      labels && shownLabel
+        ? { message: labels[shownLabel], tone: STATUS_TONES[shownLabel] }
+        : null,
   };
 }

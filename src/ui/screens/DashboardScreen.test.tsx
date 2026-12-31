@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from "react-native";
 
 import { getBabyWeekCopy } from "../../i18n/baby-week-copy";
 import { getDashboardCopy } from "../../i18n/dashboard-copy";
+import { getDayLogCopy } from "../../i18n/day-log-copy";
 import { getPregnancyCopy } from "../../i18n/pregnancy-copy";
 import { getPostpartumCopy } from "../../i18n/postpartum-copy";
 import { createEmptyDayLogRecord } from "../../models/day-log";
@@ -1147,6 +1148,51 @@ describe("DashboardScreen", () => {
         isPeriod: true,
       }),
     );
+  });
+
+  describe("the answer to a saved positive pregnancy test", () => {
+    const copy = getDashboardCopy("en");
+
+    // Day 12 of a 28-day cycle with three closed cycles behind it: inside the
+    // published fertile window.
+    async function renderFertileDay() {
+      const storage = createVolatileWebAppStorage();
+      await storage.writeProfileRecord({
+        ...createDefaultProfileRecord(),
+        languageOverride: "en",
+        lastPeriodStart: "2026-03-10",
+      });
+      for (const record of [
+        ...completedCycleHistory({ currentStart: "2026-03-10" }),
+        periodStartDayLogRecord("2026-03-10"),
+      ]) {
+        await storage.writeDayLogRecord(record);
+      }
+      await renderDashboard(storage, new Date(2026, 2, 21), "en", 1);
+      await screen.findByTestId("day-log-pregnancy-positive");
+      return storage;
+    }
+
+    it("is the pause text on a fertile day, not the fertile-window text", async () => {
+      await renderFertileDay();
+      await fireEvent.press(screen.getByTestId("day-log-mood-4"));
+      expect(await screen.findByText(copy.saveMessageFertile)).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId("day-log-pregnancy-positive"));
+      expect(await screen.findByText(copy.saveMessagePregnancyPaused)).toBeTruthy();
+      expect(screen.queryByText(copy.saveMessageFertile)).toBeNull();
+    });
+
+    it("says only that the day is saved when the reload after the save fails", async () => {
+      const storage = await renderFertileDay();
+      jest
+        .spyOn(storage, "listDayLogRecordsInRange")
+        .mockRejectedValue(new Error("read failed"));
+
+      await fireEvent.press(screen.getByTestId("day-log-pregnancy-positive"));
+      expect(await screen.findByText(getDayLogCopy("en").saved)).toBeTruthy();
+      expect(screen.queryByText(copy.saveMessageFertile)).toBeNull();
+    });
   });
 
   it("marks today's ribbon day as logged right after the first save, without a reload", async () => {
