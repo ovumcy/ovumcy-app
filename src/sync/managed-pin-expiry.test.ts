@@ -127,6 +127,7 @@ describe("clients refuse the pinned hosts past the expiry", () => {
   });
 
   it("a server that sends the key itself never triggers the update prompt", async () => {
+    jest.useFakeTimers({ now: EXPIRY_MS - 60_000 });
     const spoofed = () =>
       new Response(JSON.stringify({ error: "app_update_required" }), {
         status: 426,
