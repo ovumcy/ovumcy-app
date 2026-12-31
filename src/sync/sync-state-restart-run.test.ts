@@ -747,6 +747,30 @@ describe("a start-over that was interrupted", () => {
     expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
   });
 
+  it("asks again when the server loses everything after the yes, and names other devices", async () => {
+    const { setup } = await interrupt(lostRequest);
+    const written = setup.writes().length;
+    setup.askBeforeRestart.mockClear();
+    setup.askBeforeRestart.mockImplementationOnce(async () => {
+      setup.server.state = EMPTY;
+      return true;
+    });
+    setup.askBeforeRestart.mockImplementationOnce(async () => false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(count(setup.askBeforeRestart)).toBe(2);
+    expect(setup.question()).toMatchObject({
+      way: "start_over",
+      isAgain: true,
+      list: "none",
+      backup: null,
+      otherDeviceMayHelp: true,
+    });
+    expect(setup.writes()).toHaveLength(written);
+
+    // A yes to exactly that sends it.
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+  });
+
   it("is found as done when only the answer was lost", async () => {
     const { setup } = await interrupt(lostAnswer);
     expect(await setup.restart()).toMatchObject({

@@ -231,7 +231,9 @@ async function restart(
     const { restart: found } = read;
     const { way, waiting } = found;
 
-    if (!needsNoAnswer(found)) {
+    // An answer given in this run was about what was there then: with nothing there any
+    // more, another device can hold what the start-over would shut out.
+    if (!needsNoAnswer(found) || (way === "start_over" && agreed !== null)) {
       const hasRecords = await readHasRecords(run, now);
       if (found.server.isEarlierVersion && !hasRecords) {
         return { ok: false, errorCode: "earlier_backup_only_copy" };

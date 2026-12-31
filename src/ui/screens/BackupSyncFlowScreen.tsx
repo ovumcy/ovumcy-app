@@ -166,7 +166,7 @@ export type BackupSyncFlowScreenProps = {
   showPartnerSection: boolean;
   partnerStatusMessage: string;
   statusMessage: string;
-  statusTone: "success" | "info";
+  statusTone: "success" | "info" | "error";
   // Pending TOTP challenge from login; non-null only between password
   // verification and code completion. The flow swaps the setup section for a
   // dedicated challenge form while it is present.
