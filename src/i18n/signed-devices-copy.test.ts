@@ -71,7 +71,10 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       "join_list_full_diary_taken",
     ] as const) {
       expect(errors[code]).toContain(copy.openLabel);
-      expect(errors[code].includes(copy.list.addTitle)).toBe(code.includes("list_full"));
+      const isFull = code.includes("list_full");
+      expect(errors[code].includes(copy.list.addTitle)).toBe(isFull);
+      // The way on where no listed device is left.
+      expect(errors[code].includes(getSettingsCopy(language).account.syncNowLabel)).toBe(isFull);
       const places = code.endsWith("ed_named") || code.endsWith("_numbered") ? ["%s"] : [];
       expect(errors[code].match(/%[sd]/g) ?? []).toEqual(places);
     }

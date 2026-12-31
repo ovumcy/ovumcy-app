@@ -334,6 +334,12 @@ describe("what a phrase change needs", () => {
     expect(setup.shown).toEqual([]);
   });
 
+  it("does not call the list full on the word of the server alone", async () => {
+    const setup = await setUpPhrase();
+    setup.server.intercept("writeState", async () => ({ ok: false, errorCode: "registry_full" }));
+    expect(await setup.change()).toMatchObject({ ok: false, errorCode: "generic" });
+  });
+
   it("offers the change with a removal only where it can be asked for", async () => {
     const setup = await setUpPhrase();
     await setPhraseOnTablet(setup);

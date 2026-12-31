@@ -1133,6 +1133,8 @@ describe("a stop after the answer", () => {
     expect(phone.ask).toHaveBeenCalledTimes(1);
     expect(await phone.days()).toEqual([day]);
     expect(idsOf(server)).toHaveLength(2);
+    // The way on where no listed device is left: the screen offers it beside this code.
+    expect(await phone.upload()).toEqual(refusal("device_not_joined"));
   });
 
   it("because the entry could not be built for a full list says so too", async () => {

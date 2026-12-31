@@ -86,7 +86,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "The list of this account's devices is almost full. From now on the recovery phrase can only be changed together with the removal of a device. Nothing was changed.",
       device_list_full:
-        "The list of this account's devices has taken as many changes as it can hold, so no device can be added any more. Nothing was changed. The diary on this device stays. The devices in the list keep their backup. On one of them, open “Devices in this account”: under “Add another device” you see what can be done.",
+        "The list of this account's devices has taken as many changes as it can hold, so no device can be added any more. Nothing was changed. The diary on this device stays. The devices in the list keep their backup. If you still have one of them, open “Devices in this account” there: under “Add another device” you see what can be done. If you have none of them any more, press “Sync now” on this device: nothing is replaced without a question, and the app then shows the way that is left.",
       join_declined:
         "This device was not added to the account. Nothing was changed. The diary on this device stays.",
       join_unfinished:
@@ -98,9 +98,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "The diary from the backup is on this device now, but the device is not yet in the account's list of devices. Leaving a device out needs a new backup, and this account cannot take one now, as a rule because the server accepts none of this size. Enter the recovery phrase again, and this time the codes of all devices in the list: then no new backup is needed. If that is not possible, ask whoever runs the server to allow larger backups.",
       join_list_full:
-        "This device is signed in, but it cannot join the account's list of devices: another change has just taken the last place in it. The diary here is still the earlier one. The devices in the list keep their backup. On one of them, open “Devices in this account”: under “Add another device” you see what can be done.",
+        "This device is signed in, but it cannot join the account's list of devices: another change has just taken the last place in it. The diary here is still the earlier one. The devices in the list keep their backup. If you still have one of them, open “Devices in this account” there: under “Add another device” you see what can be done. If you have none of them any more, press “Sync now” on this device: nothing is replaced without a question, and the app then shows the way that is left.",
       join_list_full_diary_taken:
-        "The diary from the backup is on this device now, but the device cannot join the account's list of devices: another change has just taken the last place in it. The devices in the list keep their backup. On one of them, open “Devices in this account”: under “Add another device” you see what can be done.",
+        "The diary from the backup is on this device now, but the device cannot join the account's list of devices: another change has just taken the last place in it. The devices in the list keep their backup. If you still have one of them, open “Devices in this account” there: under “Add another device” you see what can be done. If you have none of them any more, press “Sync now” on this device: nothing is replaced without a question, and the app then shows the way that is left.",
     },
     otherPhonePrompt:
       "The backup on the server may hold records that another device saved and this device does not have. Uploading now replaces that backup, and those records are lost. Replace it?",
@@ -178,7 +178,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Список устройств этого аккаунта почти заполнен. Теперь фразу восстановления можно сменить только вместе с удалением устройства. Ничего не изменилось.",
       device_list_full:
-        "Список устройств этого аккаунта больше не вмещает изменений, поэтому добавить ещё одно устройство уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся. У устройств из списка резервная копия сохраняется. Откройте на одном из них «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать.",
+        "Список устройств этого аккаунта больше не вмещает изменений, поэтому добавить ещё одно устройство уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся. У устройств из списка резервная копия сохраняется. Если хотя бы одно из них ещё у вас, откройте на нём «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать. Если ни одного уже нет, нажмите на этом устройстве «Синхронизировать сейчас»: без вопроса ничего не заменится, а приложение покажет оставшийся путь.",
       join_declined:
         "Это устройство не добавлено к аккаунту. Ничего не изменено. Дневник на этом устройстве остаётся.",
       join_unfinished:
@@ -190,9 +190,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "Дневник из резервной копии уже на этом устройстве, но в списке устройств аккаунта его ещё нет. Чтобы не оставить какое-то устройство, нужна новая резервная копия, а этот аккаунт её сейчас не принимает: обычно потому, что для сервера она слишком велика. Введите фразу восстановления ещё раз и на этот раз укажите коды всех устройств из списка: тогда новая копия не нужна. Если это невозможно, попросите владельца сервера разрешить копии большего размера.",
       join_list_full:
-        "Вход на этом устройстве выполнен, но попасть в список устройств аккаунта оно не может: последнее место в нём только что заняло другое изменение. Дневник здесь пока прежний. У устройств из списка резервная копия сохраняется. Откройте на одном из них «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать.",
+        "Вход на этом устройстве выполнен, но попасть в список устройств аккаунта оно не может: последнее место в нём только что заняло другое изменение. Дневник здесь пока прежний. У устройств из списка резервная копия сохраняется. Если хотя бы одно из них ещё у вас, откройте на нём «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать. Если ни одного уже нет, нажмите на этом устройстве «Синхронизировать сейчас»: без вопроса ничего не заменится, а приложение покажет оставшийся путь.",
       join_list_full_diary_taken:
-        "Дневник из резервной копии уже на этом устройстве, но попасть в список устройств аккаунта оно не может: последнее место в нём только что заняло другое изменение. У устройств из списка резервная копия сохраняется. Откройте на одном из них «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать.",
+        "Дневник из резервной копии уже на этом устройстве, но попасть в список устройств аккаунта оно не может: последнее место в нём только что заняло другое изменение. У устройств из списка резервная копия сохраняется. Если хотя бы одно из них ещё у вас, откройте на нём «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать. Если ни одного уже нет, нажмите на этом устройстве «Синхронизировать сейчас»: без вопроса ничего не заменится, а приложение покажет оставшийся путь.",
     },
     otherPhonePrompt:
       "В резервной копии на сервере могут быть записи, которые сохранило другое устройство и которых нет на этом. Если отправить копию сейчас, она заменит ту, и эти записи пропадут. Заменить?",
@@ -270,7 +270,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "La lista de dispositivos de esta cuenta está casi llena. A partir de ahora la frase de recuperación solo se puede cambiar junto con la retirada de un dispositivo. No se ha cambiado nada.",
       device_list_full:
-        "La lista de dispositivos de esta cuenta ya no admite más cambios, así que no se puede añadir ningún otro dispositivo. No se ha cambiado nada. El diario de este dispositivo se conserva. Los dispositivos de la lista conservan su copia. En uno de ellos, abre «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer.",
+        "La lista de dispositivos de esta cuenta ya no admite más cambios, así que no se puede añadir ningún otro dispositivo. No se ha cambiado nada. El diario de este dispositivo se conserva. Los dispositivos de la lista conservan su copia. Si aún tienes alguno de ellos, abre en él «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer. Si ya no tienes ninguno, pulsa «Sincronizar ahora» en este dispositivo: no se sustituye nada sin preguntar, y la aplicación te muestra entonces el camino que queda.",
       join_declined:
         "Este dispositivo no se ha añadido a la cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       join_unfinished:
@@ -282,9 +282,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "El diario de la copia ya está en este dispositivo, pero el dispositivo todavía no está en la lista de dispositivos de la cuenta. Para dejar fuera un dispositivo hace falta una copia nueva, y esta cuenta no puede recibirla ahora, normalmente porque el servidor no acepta ninguna de este tamaño. Vuelve a introducir la frase de recuperación y, esta vez, los códigos de todos los dispositivos de la lista: así no hace falta una copia nueva. Si no es posible, pide a quien lleva el servidor que permita copias más grandes.",
       join_list_full:
-        "La sesión está iniciada en este dispositivo, pero no puede entrar en la lista de dispositivos de la cuenta: otro cambio acaba de ocupar el último sitio. El diario que hay aquí sigue siendo el anterior. Los dispositivos de la lista conservan su copia. En uno de ellos, abre «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer.",
+        "La sesión está iniciada en este dispositivo, pero no puede entrar en la lista de dispositivos de la cuenta: otro cambio acaba de ocupar el último sitio. El diario que hay aquí sigue siendo el anterior. Los dispositivos de la lista conservan su copia. Si aún tienes alguno de ellos, abre en él «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer. Si ya no tienes ninguno, pulsa «Sincronizar ahora» en este dispositivo: no se sustituye nada sin preguntar, y la aplicación te muestra entonces el camino que queda.",
       join_list_full_diary_taken:
-        "El diario de la copia ya está en este dispositivo, pero el dispositivo no puede entrar en la lista de dispositivos de la cuenta: otro cambio acaba de ocupar el último sitio. Los dispositivos de la lista conservan su copia. En uno de ellos, abre «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer.",
+        "El diario de la copia ya está en este dispositivo, pero el dispositivo no puede entrar en la lista de dispositivos de la cuenta: otro cambio acaba de ocupar el último sitio. Los dispositivos de la lista conservan su copia. Si aún tienes alguno de ellos, abre en él «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer. Si ya no tienes ninguno, pulsa «Sincronizar ahora» en este dispositivo: no se sustituye nada sin preguntar, y la aplicación te muestra entonces el camino que queda.",
     },
     otherPhonePrompt:
       "La copia del servidor puede contener registros que guardó otro dispositivo y que este no tiene. Si subes ahora, se sustituye esa copia y esos registros se pierden. ¿Sustituirla?",
@@ -362,7 +362,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Die Geräteliste dieses Kontos ist fast voll. Ab jetzt lässt sich die Wiederherstellungsphrase nur noch zusammen mit der Entfernung eines Geräts ändern. Es wurde nichts geändert.",
       device_list_full:
-        "Die Geräteliste dieses Kontos nimmt keine Änderung mehr auf, daher kann kein weiteres Gerät hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Die Geräte in der Liste behalten ihre Sicherung. Öffnen Sie auf einem davon „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist.",
+        "Die Geräteliste dieses Kontos nimmt keine Änderung mehr auf, daher kann kein weiteres Gerät hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Die Geräte in der Liste behalten ihre Sicherung. Wenn Sie noch eines davon haben, öffnen Sie dort „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist. Wenn Sie keines mehr haben, tippen Sie auf diesem Gerät auf „Jetzt synchronisieren“: Ohne Rückfrage wird nichts ersetzt, und die App zeigt dann den Weg, der bleibt.",
       join_declined:
         "Dieses Gerät wurde nicht zum Konto hinzugefügt. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       join_unfinished:
@@ -374,9 +374,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät steht aber noch nicht in der Geräteliste des Kontos. Um ein Gerät wegzulassen, ist eine neue Sicherung nötig, und dieses Konto kann jetzt keine aufnehmen, in der Regel weil der Server keine in dieser Größe annimmt. Geben Sie die Wiederherstellungsphrase noch einmal ein und diesmal die Codes aller Geräte in der Liste: Dann ist keine neue Sicherung nötig. Wenn das nicht möglich ist, bitten Sie den Betreiber des Servers, größere Sicherungen zuzulassen.",
       join_list_full:
-        "Dieses Gerät ist angemeldet, kann aber nicht in die Geräteliste des Kontos kommen: Eine andere Änderung hat gerade den letzten Platz belegt. Das Tagebuch hier ist noch das bisherige. Die Geräte in der Liste behalten ihre Sicherung. Öffnen Sie auf einem davon „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist.",
+        "Dieses Gerät ist angemeldet, kann aber nicht in die Geräteliste des Kontos kommen: Eine andere Änderung hat gerade den letzten Platz belegt. Das Tagebuch hier ist noch das bisherige. Die Geräte in der Liste behalten ihre Sicherung. Wenn Sie noch eines davon haben, öffnen Sie dort „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist. Wenn Sie keines mehr haben, tippen Sie auf diesem Gerät auf „Jetzt synchronisieren“: Ohne Rückfrage wird nichts ersetzt, und die App zeigt dann den Weg, der bleibt.",
       join_list_full_diary_taken:
-        "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät kann aber nicht in die Geräteliste des Kontos kommen: Eine andere Änderung hat gerade den letzten Platz belegt. Die Geräte in der Liste behalten ihre Sicherung. Öffnen Sie auf einem davon „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist.",
+        "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät kann aber nicht in die Geräteliste des Kontos kommen: Eine andere Änderung hat gerade den letzten Platz belegt. Die Geräte in der Liste behalten ihre Sicherung. Wenn Sie noch eines davon haben, öffnen Sie dort „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist. Wenn Sie keines mehr haben, tippen Sie auf diesem Gerät auf „Jetzt synchronisieren“: Ohne Rückfrage wird nichts ersetzt, und die App zeigt dann den Weg, der bleibt.",
     },
     otherPhonePrompt:
       "Die Sicherung auf dem Server kann Einträge enthalten, die ein anderes Gerät gespeichert hat und die auf diesem Gerät fehlen. Wenn Sie jetzt hochladen, wird sie ersetzt, und diese Einträge gehen verloren. Ersetzen?",
@@ -454,7 +454,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "La liste des appareils de ce compte est presque pleine. Désormais, la phrase de récupération ne peut être changée qu'en retirant un appareil en même temps. Rien n'a été modifié.",
       device_list_full:
-        "La liste des appareils de ce compte n'accepte plus aucun changement, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé. Les appareils de la liste gardent leur sauvegarde. Sur l'un d'eux, ouvrez « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire.",
+        "La liste des appareils de ce compte n'accepte plus aucun changement, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé. Les appareils de la liste gardent leur sauvegarde. Si vous avez encore l'un d'eux, ouvrez-y « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire. Si vous n'en avez plus aucun, touchez « Synchroniser maintenant » sur cet appareil : rien n'est remplacé sans question, et l'application indique alors la solution qui reste.",
       join_declined:
         "Cet appareil n'a pas été ajouté au compte. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       join_unfinished:
@@ -466,9 +466,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil n'est pas encore dans la liste des appareils du compte. Pour laisser un appareil de côté, il faut une nouvelle sauvegarde, et ce compte ne peut pas en recevoir pour l'instant, en général parce que le serveur n'en accepte aucune de cette taille. Saisissez de nouveau la phrase de récupération et, cette fois, les codes de tous les appareils de la liste : aucune nouvelle sauvegarde n'est alors nécessaire. Si ce n'est pas possible, demandez à la personne qui gère le serveur d'autoriser des sauvegardes plus grandes.",
       join_list_full:
-        "Cet appareil est connecté, mais il ne peut pas entrer dans la liste des appareils du compte : un autre changement vient d'y prendre la dernière place. Le journal présent ici est toujours le précédent. Les appareils de la liste gardent leur sauvegarde. Sur l'un d'eux, ouvrez « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire.",
+        "Cet appareil est connecté, mais il ne peut pas entrer dans la liste des appareils du compte : un autre changement vient d'y prendre la dernière place. Le journal présent ici est toujours le précédent. Les appareils de la liste gardent leur sauvegarde. Si vous avez encore l'un d'eux, ouvrez-y « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire. Si vous n'en avez plus aucun, touchez « Synchroniser maintenant » sur cet appareil : rien n'est remplacé sans question, et l'application indique alors la solution qui reste.",
       join_list_full_diary_taken:
-        "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil ne peut pas entrer dans la liste des appareils du compte : un autre changement vient d'y prendre la dernière place. Les appareils de la liste gardent leur sauvegarde. Sur l'un d'eux, ouvrez « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire.",
+        "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil ne peut pas entrer dans la liste des appareils du compte : un autre changement vient d'y prendre la dernière place. Les appareils de la liste gardent leur sauvegarde. Si vous avez encore l'un d'eux, ouvrez-y « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire. Si vous n'en avez plus aucun, touchez « Synchroniser maintenant » sur cet appareil : rien n'est remplacé sans question, et l'application indique alors la solution qui reste.",
     },
     otherPhonePrompt:
       "La sauvegarde du serveur peut contenir des entrées enregistrées par un autre appareil et absentes de celui-ci. Un envoi maintenant la remplace, et ces entrées sont perdues. La remplacer ?",
@@ -546,7 +546,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "L'elenco dei dispositivi di questo account è quasi pieno. D'ora in poi la frase di recupero si può cambiare solo insieme alla rimozione di un dispositivo. Non è stato modificato nulla.",
       device_list_full:
-        "L'elenco dei dispositivi di questo account non accetta più modifiche, quindi non si può aggiungere nessun altro dispositivo. Non è stato cambiato nulla. Il diario su questo dispositivo resta. I dispositivi nell'elenco mantengono il loro backup. Su uno di essi, apri «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare.",
+        "L'elenco dei dispositivi di questo account non accetta più modifiche, quindi non si può aggiungere nessun altro dispositivo. Non è stato cambiato nulla. Il diario su questo dispositivo resta. I dispositivi nell'elenco mantengono il loro backup. Se ne hai ancora uno, apri lì «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare. Se non ne hai più nessuno, tocca «Sincronizza ora» su questo dispositivo: nulla viene sostituito senza chiedere, e l'app mostra poi la strada che resta.",
       join_declined:
         "Questo dispositivo non è stato aggiunto all'account. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       join_unfinished:
@@ -558,9 +558,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "Il diario del backup è ora su questo dispositivo, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Per lasciare fuori un dispositivo serve un nuovo backup, e questo account ora non può riceverne uno, di solito perché il server non ne accetta di queste dimensioni. Inserisci di nuovo la frase di recupero e, questa volta, i codici di tutti i dispositivi nell'elenco: così non serve un nuovo backup. Se non è possibile, chiedi a chi gestisce il server di consentire backup più grandi.",
       join_list_full:
-        "Su questo dispositivo l'accesso è stato eseguito, ma il dispositivo non può entrare nell'elenco dei dispositivi dell'account: un'altra modifica ha appena occupato l'ultimo posto. Il diario qui è ancora quello di prima. I dispositivi nell'elenco mantengono il loro backup. Su uno di essi, apri «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare.",
+        "Su questo dispositivo l'accesso è stato eseguito, ma il dispositivo non può entrare nell'elenco dei dispositivi dell'account: un'altra modifica ha appena occupato l'ultimo posto. Il diario qui è ancora quello di prima. I dispositivi nell'elenco mantengono il loro backup. Se ne hai ancora uno, apri lì «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare. Se non ne hai più nessuno, tocca «Sincronizza ora» su questo dispositivo: nulla viene sostituito senza chiedere, e l'app mostra poi la strada che resta.",
       join_list_full_diary_taken:
-        "Il diario del backup è ora su questo dispositivo, ma il dispositivo non può entrare nell'elenco dei dispositivi dell'account: un'altra modifica ha appena occupato l'ultimo posto. I dispositivi nell'elenco mantengono il loro backup. Su uno di essi, apri «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare.",
+        "Il diario del backup è ora su questo dispositivo, ma il dispositivo non può entrare nell'elenco dei dispositivi dell'account: un'altra modifica ha appena occupato l'ultimo posto. I dispositivi nell'elenco mantengono il loro backup. Se ne hai ancora uno, apri lì «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare. Se non ne hai più nessuno, tocca «Sincronizza ora» su questo dispositivo: nulla viene sostituito senza chiedere, e l'app mostra poi la strada che resta.",
     },
     otherPhonePrompt:
       "Il backup sul server può contenere voci salvate da un altro dispositivo che questo non ha. Se carichi ora, quel backup viene sostituito e quelle voci vanno perse. Sostituirlo?",
@@ -638,7 +638,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Listen over enheder på denne konto er næsten fuld. Fra nu af kan gendannelsesfrasen kun ændres sammen med fjernelsen af en enhed. Intet blev ændret.",
       device_list_full:
-        "Listen over kontoens enheder tager ikke imod flere ændringer, så der kan ikke tilføjes flere enheder. Intet blev ændret. Dagbogen på denne enhed bevares. Enhederne på listen beholder deres backup. Åbn “Enheder på denne konto” på en af dem: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres.",
+        "Listen over kontoens enheder tager ikke imod flere ændringer, så der kan ikke tilføjes flere enheder. Intet blev ændret. Dagbogen på denne enhed bevares. Enhederne på listen beholder deres backup. Hvis du stadig har en af dem, så åbn “Enheder på denne konto” på den: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres. Hvis du ikke har nogen af dem længere, så tryk på “Synkronisér nu” på denne enhed: Intet erstattes uden et spørgsmål, og appen viser derefter den vej, der er tilbage.",
       join_declined:
         "Denne enhed blev ikke føjet til kontoen. Intet blev ændret. Dagbogen på denne enhed bevares.",
       join_unfinished:
@@ -650,9 +650,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "Dagbogen fra backuppen er nu på denne enhed, men enheden står endnu ikke på listen over kontoens enheder. Når en enhed skal udelades, kræver det en ny backup, og den kan kontoen ikke tage imod nu, som regel fordi serveren ikke accepterer nogen i den størrelse. Indtast gendannelsesfrasen igen og denne gang koderne for alle enheder på listen: Så er en ny backup ikke nødvendig. Hvis det ikke er muligt, så bed den, der driver serveren, om at tillade større backupper.",
       join_list_full:
-        "Enheden er logget ind, men kan ikke komme på listen over kontoens enheder: En anden ændring har lige taget den sidste plads. Dagbogen her er stadig den tidligere. Enhederne på listen beholder deres backup. Åbn “Enheder på denne konto” på en af dem: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres.",
+        "Enheden er logget ind, men kan ikke komme på listen over kontoens enheder: En anden ændring har lige taget den sidste plads. Dagbogen her er stadig den tidligere. Enhederne på listen beholder deres backup. Hvis du stadig har en af dem, så åbn “Enheder på denne konto” på den: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres. Hvis du ikke har nogen af dem længere, så tryk på “Synkronisér nu” på denne enhed: Intet erstattes uden et spørgsmål, og appen viser derefter den vej, der er tilbage.",
       join_list_full_diary_taken:
-        "Dagbogen fra backuppen er nu på denne enhed, men enheden kan ikke komme på listen over kontoens enheder: En anden ændring har lige taget den sidste plads. Enhederne på listen beholder deres backup. Åbn “Enheder på denne konto” på en af dem: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres.",
+        "Dagbogen fra backuppen er nu på denne enhed, men enheden kan ikke komme på listen over kontoens enheder: En anden ændring har lige taget den sidste plads. Enhederne på listen beholder deres backup. Hvis du stadig har en af dem, så åbn “Enheder på denne konto” på den: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres. Hvis du ikke har nogen af dem længere, så tryk på “Synkronisér nu” på denne enhed: Intet erstattes uden et spørgsmål, og appen viser derefter den vej, der er tilbage.",
     },
     otherPhonePrompt:
       "Backuppen på serveren kan indeholde registreringer, som en anden enhed har gemt, og som denne enhed ikke har. Hvis du uploader nu, erstattes den, og de registreringer går tabt. Vil du erstatte den?",
@@ -730,7 +730,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Senarai peranti akaun ini hampir penuh. Mulai sekarang frasa pemulihan hanya boleh ditukar bersama pembuangan sebuah peranti. Tiada apa-apa yang diubah.",
       device_list_full:
-        "Senarai peranti akaun ini tidak menerima perubahan lagi, jadi tiada peranti lain boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal. Peranti dalam senarai mengekalkan sandarannya. Pada salah satu peranti itu, buka “Peranti dalam akaun ini”: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan.",
+        "Senarai peranti akaun ini tidak menerima perubahan lagi, jadi tiada peranti lain boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal. Peranti dalam senarai mengekalkan sandarannya. Jika anda masih mempunyai salah satu peranti itu, buka “Peranti dalam akaun ini” padanya: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan. Jika tiada satu pun lagi, tekan “Segerak sekarang” pada peranti ini: tiada apa-apa diganti tanpa soalan, dan aplikasi kemudian menunjukkan jalan yang masih ada.",
       join_declined:
         "Peranti ini tidak ditambahkan pada akaun. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       join_unfinished:
@@ -742,9 +742,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       join_backup_not_taken_diary_taken:
         "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini belum berada dalam senarai peranti akaun. Untuk meninggalkan sesuatu peranti, sandaran baharu diperlukan, dan akaun ini tidak dapat menerimanya sekarang, biasanya kerana pelayan tidak menerima sandaran sebesar ini. Masukkan frasa pemulihan sekali lagi dan kali ini kod semua peranti dalam senarai: sandaran baharu tidak diperlukan lagi. Jika itu tidak mungkin, minta orang yang mengendalikan pelayan membenarkan sandaran yang lebih besar.",
       join_list_full:
-        "Peranti ini sudah dilog masuk, tetapi tidak dapat masuk ke dalam senarai peranti akaun: perubahan lain baru sahaja mengambil tempat terakhir. Diari di sini masih yang terdahulu. Peranti dalam senarai mengekalkan sandarannya. Pada salah satu peranti itu, buka “Peranti dalam akaun ini”: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan.",
+        "Peranti ini sudah dilog masuk, tetapi tidak dapat masuk ke dalam senarai peranti akaun: perubahan lain baru sahaja mengambil tempat terakhir. Diari di sini masih yang terdahulu. Peranti dalam senarai mengekalkan sandarannya. Jika anda masih mempunyai salah satu peranti itu, buka “Peranti dalam akaun ini” padanya: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan. Jika tiada satu pun lagi, tekan “Segerak sekarang” pada peranti ini: tiada apa-apa diganti tanpa soalan, dan aplikasi kemudian menunjukkan jalan yang masih ada.",
       join_list_full_diary_taken:
-        "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini tidak dapat masuk ke dalam senarai peranti akaun: perubahan lain baru sahaja mengambil tempat terakhir. Peranti dalam senarai mengekalkan sandarannya. Pada salah satu peranti itu, buka “Peranti dalam akaun ini”: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan.",
+        "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini tidak dapat masuk ke dalam senarai peranti akaun: perubahan lain baru sahaja mengambil tempat terakhir. Peranti dalam senarai mengekalkan sandarannya. Jika anda masih mempunyai salah satu peranti itu, buka “Peranti dalam akaun ini” padanya: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan. Jika tiada satu pun lagi, tekan “Segerak sekarang” pada peranti ini: tiada apa-apa diganti tanpa soalan, dan aplikasi kemudian menunjukkan jalan yang masih ada.",
     },
     otherPhonePrompt:
       "Sandaran pada pelayan mungkin mengandungi rekod yang disimpan oleh peranti lain dan tiada pada peranti ini. Memuat naik sekarang akan menggantikan sandaran itu, dan rekod tersebut akan hilang. Gantikan?",
