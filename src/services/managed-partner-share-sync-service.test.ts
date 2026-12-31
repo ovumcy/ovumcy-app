@@ -1,7 +1,10 @@
-import { createEmptyDayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import type { PartnerSharedProjectionPayload } from "../models/partner-share";
 import { createPostpartumRecord, type PostpartumRecord } from "../models/postpartum";
 import type { PregnancyRecord } from "../models/pregnancy";
+import { createDefaultProfileRecord, type ProfileRecord } from "../models/profile";
+import { buildPregnancySpans } from "./cycle-history-records";
+import { buildCurrentCycleProjection, buildCycleHistorySummary } from "./cycle-history-service";
 import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import {
   createPartnerShareSecretStore,
@@ -141,6 +144,7 @@ describe("syncManagedPartnerSharedProjections", () => {
         postpartumRecords?: PostpartumRecord[];
         pregnancies?: PregnancyRecord[];
       } = {},
+      diary?: { profile: ProfileRecord; dayLogs: DayLogRecord[] },
     ) {
       jest.spyOn(syncSetupService, "loadSyncSetupState").mockResolvedValue({
         hasAuthSession: true,
@@ -199,6 +203,15 @@ describe("syncManagedPartnerSharedProjections", () => {
             birth.postpartumRecords ?? (birth.activePostpartum ? [birth.activePostpartum] : []),
           ),
         listPregnancyRecords: jest.fn().mockResolvedValue(birth.pregnancies ?? []),
+        ...(diary && {
+          readProfileRecord: jest.fn().mockResolvedValue(diary.profile),
+          readDayLogSummary: jest.fn().mockResolvedValue({
+            hasData: true,
+            dateFrom: "2025-10-01",
+            dateTo: "2026-03-20",
+          }),
+          listDayLogRecordsInRange: jest.fn().mockResolvedValue(diary.dayLogs),
+        }),
       });
 
       await syncManagedPartnerSharedProjections(
@@ -211,6 +224,81 @@ describe("syncManagedPartnerSharedProjections", () => {
       expect(uploadSpy).toHaveBeenCalledTimes(1);
       return uploadSpy.mock.calls[0]?.[2].projection as PartnerSharedProjectionPayload;
     }
+
+    describe("an ended pregnancy with no positive test in the diary", () => {
+      // Cycles of 28, 28 and 86 days; a loss on 2026-01-20 falls in the last one.
+      const loss = { pregnancies: [endedPregnancy("loss", "2026-01-20")] };
+      const diaryWith = (overrides: Partial<ProfileRecord> = {}) => ({
+        profile: {
+          ...createDefaultProfileRecord(),
+          cycleLength: 28,
+          lastPeriodStart: "2026-02-20",
+          ...overrides,
+        },
+        dayLogs: ["2025-10-01", "2025-10-29", "2025-11-26", "2026-02-20"].map((date) => ({
+          ...createEmptyDayLogRecord(date),
+          isPeriod: true,
+          cycleStart: true,
+        })),
+      });
+      const push = (
+        level: "summary" | "full",
+        birth: typeof loss | Record<string, never>,
+        diary: ReturnType<typeof diaryWith>,
+      ) =>
+        pushOneGrant(level, { sourceInviteID: "invite-1", accessLevel: level }, birth, diary);
+
+      it("stays out of the figures and dates of a summary", async () => {
+        const diary = diaryWith();
+        const projection = await push("summary", loss, diary);
+
+        const history = buildCycleHistorySummary(
+          diary.profile,
+          diary.dayLogs,
+          FIXED_NOW,
+          buildPregnancySpans(loss.pregnancies, [], FIXED_NOW),
+        );
+        const owner = buildCurrentCycleProjection(
+          diary.profile,
+          history,
+          diary.dayLogs,
+          FIXED_NOW,
+        );
+        expect(projection.summarySnapshot?.metrics).toEqual(
+          expect.objectContaining({ averageCycleLength: 28, lastCycleLength: 28 }),
+        );
+        expect(projection.summarySnapshot?.cycleStatus).toEqual(
+          expect.objectContaining({
+            nextPeriodDate: owner.nextPeriodDate,
+            nextPeriodWindowStartDate: owner.nextPeriodWindowStartDate,
+            nextPeriodWindowEndDate: owner.nextPeriodWindowEndDate,
+          }),
+        );
+      });
+
+      it("adds no field to a summary and names nothing", async () => {
+        const without = await push("summary", {}, diaryWith());
+        jest.restoreAllMocks();
+        const withLoss = await push("summary", loss, diaryWith());
+
+        const fieldsOf = (value: unknown): string[] =>
+          value && typeof value === "object"
+            ? Object.entries(value).flatMap(([key, child]) => [key, ...fieldsOf(child)])
+            : [];
+        expect(fieldsOf(withLoss)).toEqual(fieldsOf(without));
+        expect(JSON.stringify(withLoss)).not.toMatch(/pregnan|loss|2026-01-20/i);
+      });
+
+      // With the interval left out, an irregular cycle has too few cycles for a
+      // date: at full access that would be a new sign.
+      it("changes nothing at full access", async () => {
+        const diary = diaryWith({ irregularCycle: true });
+        const without = await push("full", {}, diary);
+        jest.restoreAllMocks();
+
+        expect(await push("full", loss, diary)).toEqual(without);
+      });
+    });
 
     it("builds a summary projection when the server lists full over a pinned summary", async () => {
       const projection = await pushOneGrant("full", {

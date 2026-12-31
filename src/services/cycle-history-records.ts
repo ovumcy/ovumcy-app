@@ -33,7 +33,7 @@ export function buildPregnancySpans(
 // positive test in `records` (LMP-dated, or a test outside the window) still
 // holds no completed cycle. "on_evidence" reads them only on a positive test in
 // `records` or an active pregnancy/postpartum record the caller already read;
-// the partner projection stays on it, since a partner must learn nothing
+// a full partner projection stays on it, since that partner must learn nothing
 // pregnancy-derived beyond what that gate already lets through. Pass what the
 // caller has already read (`undefined` = not read) so nothing is read twice;
 // `pregnancies` hands the list back (null = not read) for the caller's own
