@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
+import { getRestartCopy } from "../../../i18n/restart-copy";
 import { getSyncStateRunCopy } from "../../../i18n/sync-state-run-copy";
 import {
   clearManagedPartnerInviteToken,
@@ -170,6 +171,7 @@ describe("useBackupSyncActions", () => {
           answers.push(
             await args[4]?.confirmGivingUpPhraseChange?.({
               removes: [{ deviceID: "tablet", name: "Old tablet" }],
+              isStartOver: false,
             }),
           );
           return { ok: false, errorCode: "phrase_change_waiting" } as never;
@@ -251,6 +253,24 @@ describe("useBackupSyncActions", () => {
       expect(isScreenOpen()).toBe(true);
       await unmount();
       expect(isScreenOpen()).toBe(false);
+    });
+
+    it("says that this device lost its records, and not that another one uploaded", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockUploadBackupSyncSnapshot.mockImplementation(async (...args) => {
+        await args[4]?.confirmUploadOverExistingBackup("entry", "lost_diary");
+        return { ok: true, state: core.state! };
+      });
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(() => result.current.handleSyncNow());
+
+      expect(mockOpenConfirmation).toHaveBeenCalledWith(
+        getRestartCopy("en").lostDiaryPrompt,
+        core.viewData.account.uploadOverBackupAccept,
+        core.viewData.common.cancelAction,
+      );
     });
 
     it("says that only the earlier phrase opens a backup that waited since", async () => {
@@ -1302,6 +1322,24 @@ describe("the current recovery phrase after a refused upload", () => {
     expect(kept.core.setState).toHaveBeenCalledWith(standing);
     expect(jest.mocked(kept.core.setErrorState).mock.calls).toEqual([[null]]);
   });
+
+  it.each(["device_not_joined", "device_removed", "device_list_refused"])(
+    "sends a device that was signed out before it had joined back to the sign-in: %s",
+    async (code) => {
+      mockClearUnauthorizedBackupSyncSession.mockResolvedValue({
+        outcome: "signed_out",
+        state: createLoadedSettingsStateFixture({ hasSyncSession: false }),
+      });
+      const { core } = await submit(
+        { ok: false, errorCode: "unauthorized" },
+        { errorState: { code, scope: "sync" } },
+      );
+      expect(core.setErrorState).toHaveBeenLastCalledWith({
+        code: "signed_out_before_join",
+        scope: "sync",
+      });
+    },
+  );
 
   it("changes nothing on a screen that lost its state meanwhile", async () => {
     const { core } = await submit({ ok: true });

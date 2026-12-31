@@ -183,7 +183,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "If you do not have the phrase in use, change it again. This device needs no phrase for that.",
       notChanged:
-        "The change of the recovery phrase did not go through. The earlier phrase stays in use, and the new one that was shown for the change opens nothing.",
+        "The new recovery phrase that was shown on this device did not come into use and opens nothing. The earlier phrase stays in use.",
       changedElsewhere:
         "The recovery phrase was changed on another device. The newest phrase is in use, and the ones before it open no backup made since then.",
       changedOn: "It was changed on, in this order:",
@@ -318,7 +318,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Если действующей фразы у вас нет, смените её ещё раз. На этом устройстве фраза для этого не нужна.",
       notChanged:
-        "Смена фразы восстановления не состоялась. Прежняя фраза продолжает действовать, а новая, которую показали для смены, ничего не открывает.",
+        "Новая фраза восстановления, которую показали на этом устройстве, не вступила в силу и ничего не открывает. Прежняя фраза продолжает действовать.",
       changedElsewhere:
         "Фразу восстановления сменили на другом устройстве. Действует самая новая фраза, а прежние не открывают копий, сделанных после смены.",
       changedOn: "Её сменили, по порядку, на:",
@@ -453,7 +453,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Si no tienes la frase en uso, cámbiala otra vez. Este dispositivo no necesita ninguna frase para eso.",
       notChanged:
-        "El cambio de la frase de recuperación no se hizo. La frase anterior sigue en uso y la nueva que se mostró para el cambio no abre nada.",
+        "La frase de recuperación nueva que se mostró en este dispositivo no ha entrado en uso y no abre nada. La frase anterior sigue en uso.",
       changedElsewhere:
         "La frase de recuperación se cambió en otro dispositivo. Está en uso la más nueva, y las anteriores no abren ninguna copia hecha desde entonces.",
       changedOn: "Se cambió, por este orden, en:",
@@ -591,7 +591,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Wenn Sie die geltende Phrase nicht haben, ändern Sie sie noch einmal. Dieses Gerät braucht dafür keine Phrase.",
       notChanged:
-        "Die Änderung der Wiederherstellungsphrase kam nicht zustande. Die frühere Phrase gilt weiter, und die neue, die dafür angezeigt wurde, öffnet nichts.",
+        "Die neue Wiederherstellungsphrase, die auf diesem Gerät angezeigt wurde, ist nicht in Kraft getreten und öffnet nichts. Die frühere Phrase gilt weiter.",
       changedElsewhere:
         "Die Wiederherstellungsphrase wurde auf einem anderen Gerät geändert. Es gilt die neueste, und die früheren öffnen keine Sicherung, die seitdem entstanden ist.",
       changedOn: "Geändert wurde sie, in dieser Reihenfolge, auf:",
@@ -732,7 +732,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Si vous n'avez pas la phrase en vigueur, changez-la encore une fois. Cet appareil n'a besoin d'aucune phrase pour cela.",
       notChanged:
-        "Le changement de la phrase de récupération n'a pas abouti. La phrase précédente reste en vigueur, et la nouvelle affichée pour ce changement n'ouvre rien.",
+        "La nouvelle phrase de récupération affichée sur cet appareil n'est pas entrée en vigueur et n'ouvre rien. La phrase précédente reste en vigueur.",
       changedElsewhere:
         "La phrase de récupération a été changée sur un autre appareil. La plus récente est en vigueur, et les précédentes n'ouvrent aucune sauvegarde faite depuis.",
       changedOn: "Elle a été changée, dans cet ordre, sur :",
@@ -871,7 +871,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Se non hai la frase in uso, cambiala di nuovo. A questo dispositivo non serve nessuna frase per farlo.",
       notChanged:
-        "Il cambio della frase di recupero non è riuscito. La frase precedente resta in uso e quella nuova mostrata per il cambio non apre nulla.",
+        "La nuova frase di recupero mostrata su questo dispositivo non è entrata in uso e non apre nulla. La frase precedente resta in uso.",
       changedElsewhere:
         "La frase di recupero è stata cambiata su un altro dispositivo. È in uso la più recente, e quelle precedenti non aprono nessun backup fatto da allora.",
       changedOn: "È stata cambiata, in quest'ordine, su:",
@@ -1006,7 +1006,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Hvis du ikke har den frase, der gælder, så skift den igen. Denne enhed behøver ingen frase til det.",
       notChanged:
-        "Skiftet af gendannelsesfrasen blev ikke til noget. Den tidligere frase gælder stadig, og den nye, der blev vist til skiftet, åbner ingenting.",
+        "Den nye gendannelsesfrase, der blev vist på denne enhed, er ikke trådt i kraft og åbner ingenting. Den tidligere frase gælder stadig.",
       changedElsewhere:
         "Gendannelsesfrasen blev skiftet på en anden enhed. Den nyeste gælder, og de tidligere åbner ingen backup, der er lavet siden.",
       changedOn: "Den blev skiftet, i denne rækkefølge, på:",
@@ -1143,7 +1143,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       changeAgain:
         "Jika frasa yang digunakan tiada pada anda, tukar sekali lagi. Peranti ini tidak memerlukan frasa untuk itu.",
       notChanged:
-        "Penukaran frasa pemulihan tidak berjaya. Frasa terdahulu terus digunakan, dan frasa baharu yang dipaparkan untuk penukaran itu tidak membuka apa-apa.",
+        "Frasa pemulihan baharu yang dipaparkan pada peranti ini tidak mula digunakan dan tidak membuka apa-apa. Frasa terdahulu terus digunakan.",
       changedElsewhere:
         "Frasa pemulihan telah ditukar pada peranti lain. Frasa terbaharu digunakan, dan frasa sebelumnya tidak membuka mana-mana sandaran yang dibuat sejak itu.",
       changedOn: "Ia ditukar, mengikut susunan ini, pada:",

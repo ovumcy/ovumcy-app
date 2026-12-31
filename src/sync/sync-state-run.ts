@@ -1,5 +1,6 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
 import type { ListedDevice } from "../security/protocol-v2-device-names";
+import { hasLostDiary } from "../security/registry-trust-record";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
@@ -177,20 +178,21 @@ export function runStateUpload(
     }
     const state = await uploadDiary(run, {
       readSnapshot: snapshotReader(storage, now),
-      confirm: ({ entryHash, checksum }) =>
+      confirm: ({ entryHash, checksum }, isDiaryLost) =>
         requireAnswer(
           uploadOverBackupGuard?.confirmUploadOverExistingBackup(
             `${entryHash}:${checksum}`,
-            "other_phone",
+            isDiaryLost ? "lost_diary" : "other_phone",
           ),
         ),
       confirmEarlierPhrase: (entryHash) =>
         requireAnswer(
           uploadOverBackupGuard?.confirmUploadOverExistingBackup(entryHash, "earlier_phrase"),
         ),
-      confirmGivingUpPhrase: async (removes) => {
-        if ((await uploadOverBackupGuard?.confirmGivingUpPhraseChange?.({ removes })) !== true) {
-          throw refuse("phrase_change_waiting");
+      confirmGivingUpPhrase: async (removes, isStartOver = false) => {
+        const change = { removes, isStartOver };
+        if ((await uploadOverBackupGuard?.confirmGivingUpPhraseChange?.(change)) !== true) {
+          throw refuse(isStartOver ? "start_over_waiting" : "phrase_change_waiting");
         }
       },
     });
@@ -401,12 +403,21 @@ export function holdsSameIdentity(held: OwnIdentity | null, own: OwnIdentity | n
 
 /** Each question rejects unless the person says yes. */
 type UploadQuestions = {
-  /** Put the own diary in the place of this backup. */
-  confirm: (shown: ShownBackup) => Promise<void>;
+  /**
+   * Put the own diary in the place of this backup. `isDiaryLost`: the records that were on
+   * this device are gone, so what is missing here need not come from another one.
+   */
+  confirm: (shown: ShownBackup, isDiaryLost: boolean) => Promise<void>;
   /** Send this waiting first list, which another phrase than the current one opens. */
   confirmEarlierPhrase: (entryHash: string) => Promise<void>;
-  /** Give up a phrase change that can still arrive, and the removal that goes with it. */
-  confirmGivingUpPhrase: (removes: readonly ListedDevice[]) => Promise<void>;
+  /**
+   * Give up a start-over that can still arrive, or a phrase change and the removal that
+   * goes with it.
+   */
+  confirmGivingUpPhrase: (
+    removes: readonly ListedDevice[],
+    isStartOver?: boolean,
+  ) => Promise<void>;
 };
 
 async function uploadDiary(
@@ -433,7 +444,7 @@ async function uploadDiary(
       return settled?.status === "ready" ? settled : saved.state;
     }
     if (saved.status === "ask_first") {
-      await confirm(saved.shown);
+      await confirm(saved.shown, hasLostDiary(saved.state.trust));
       agreed = saved.shown;
     } else if (saved.status === "no_list" && saved.leftBehind === null && !hasTriedToCreate) {
       hasTriedToCreate = true;
@@ -485,7 +496,7 @@ async function finishEarlierChange(
   const startOver = findWaitingStartOver(opened.state);
   if (startOver !== null) {
     // The list is there and this device is in it: the next backup keeps it so.
-    await confirmGivingUpPhrase([]);
+    await confirmGivingUpPhrase([], true);
     return startOver;
   }
   if (waiting === null) {

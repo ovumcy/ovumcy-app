@@ -1,5 +1,6 @@
 import type { JoinAccountCopy } from "../i18n/join-account-copy";
 import type { PhraseChangeCopy } from "../i18n/phrase-change-copy";
+import type { RestartCopy } from "../i18n/restart-copy";
 import type { SignedDevicesCopy } from "../i18n/signed-devices-copy";
 import type { ListedDevice } from "../security/protocol-v2-device-names";
 import type { ToldPhrase } from "../sync/sync-contract";
@@ -23,12 +24,21 @@ export type PhraseTexts = {
   phrase: PhraseChangeCopy;
   copy: SignedDevicesCopy;
   names: JoinAccountCopy;
+  restart: RestartCopy;
 };
 
-export const NO_PHRASE_REPORT: PhraseReport = { newPhrase: null, phraseNews: null };
+/**
+ * What the last run said about the phrase. `isStartOver`: the phrase was shown for a
+ * start-over; the news says it by itself where there is any.
+ */
+export type NotedPhraseReport = PhraseReport & { isStartOver?: boolean };
+
+export const NO_PHRASE_REPORT: NotedPhraseReport = { newPhrase: null, phraseNews: null };
 
 export type PhraseStatement = {
   isUndecided: boolean;
+  /** A start-over is what waits or has arrived: only its own run finishes it. */
+  isStartOver: boolean;
   lines: string[];
   /** For the sync screen, which leads to the list for the rest. */
   summary: string[];
@@ -36,15 +46,22 @@ export type PhraseStatement = {
   told: ToldPhrase | null;
 };
 
+function isNewsOfStartOver(news: PhraseNews): boolean {
+  return (
+    (news.status === "undecided" || news.status === "new_in_force") && news.isStartOver === true
+  );
+}
+
 /** Null when there is nothing to say. */
 export function describePhraseReport(
-  { newPhrase, phraseNews: news }: PhraseReport,
+  { newPhrase, phraseNews: news, isStartOver: isShownForStartOver = false }: NotedPhraseReport,
   devices: readonly ListedDevice[],
-  { phrase: { result }, names }: PhraseTexts,
+  { phrase: { result }, names, restart: { news: startOver, result: restarted } }: PhraseTexts,
 ): PhraseStatement | null {
+  const isStartOver = news === null ? isShownForStartOver : isNewsOfStartOver(news);
   if (news?.status === "undecided" || (newPhrase === "unknown" && news === null)) {
-    const undecided = [result.undecided];
-    return { isUndecided: true, lines: undecided, summary: undecided, told: null };
+    const undecided = [isStartOver ? startOver.undecided : result.undecided];
+    return { isUndecided: true, isStartOver, lines: undecided, summary: undecided, told: null };
   }
   if (newPhrase === null && news === null) {
     return null;
@@ -53,9 +70,17 @@ export function describePhraseReport(
   const main: string[] = isShownUnused ? [result.shownNotInUse] : [];
   const details: string[] = [];
   if (newPhrase === "in_force") {
-    main.push(result.inUse);
+    main.push(isStartOver ? restarted.newPhrase : result.inUse);
   } else if (news === null) {
-    main.push(result.earlierStays);
+    // This device does not always know which phrase the account has.
+    main.push(isStartOver ? startOver.nothingChanged : result.earlierStays);
+  } else if (news.status === "new_in_force" && isStartOver) {
+    main.splice(
+      0,
+      main.length,
+      news.isLastShown && !isShownUnused ? startOver.arrived : startOver.arrivedBefore,
+    );
+    details.push(result.changeAgain);
   } else if (news.status === "not_changed") {
     main.push(isShownUnused ? result.earlierStays : result.notChanged);
   } else if (news.status === "new_in_force") {
@@ -85,6 +110,7 @@ export function describePhraseReport(
   }
   return {
     isUndecided: false,
+    isStartOver,
     lines: [...main, ...details],
     summary: main,
     told: news?.told ?? null,
@@ -112,11 +138,14 @@ function nameChanger(
  * What is known after a read. The phrase that a run has shown is spoken of only beside
  * the news of that run: a change that arrives later can be the one that sets it.
  */
-export function withReadNews(report: PhraseReport, news: PhraseNews | null): PhraseReport {
+export function withReadNews(
+  report: NotedPhraseReport,
+  news: PhraseNews | null,
+): NotedPhraseReport {
   if (isSameNews(report.phraseNews, news)) {
     // Nothing of this device waits or has arrived, so the phrase was never sent.
     return report.newPhrase === "unknown" && news === null
-      ? { newPhrase: "not_in_force", phraseNews: null }
+      ? { ...report, newPhrase: "not_in_force" }
       : report;
   }
   return { newPhrase: null, phraseNews: news };
@@ -127,7 +156,7 @@ function isSameNews(one: PhraseNews | null, other: PhraseNews | null): boolean {
     return one === other;
   }
   if (one.status === "undecided" || other.status === "undecided") {
-    return true;
+    return isNewsOfStartOver(one) === isNewsOfStartOver(other);
   }
   return (
     one.told.known === other.told.known &&
@@ -185,21 +214,26 @@ export function buildBeforeChangeView(
 export function buildCredentialLines(
   { needsNewPhrase, removes, leavesUnfinished }: CredentialQuestion,
   { phrase: { credentials }, names }: PhraseTexts,
-): string[] {
-  return [
-    needsNewPhrase ? credentials.finishExplanation : credentials.explanation,
-    ...(removes.length === 0
-      ? []
-      : [[credentials.removes, ...listDeviceNames(removes, names)].join("\n")]),
-    ...(leavesUnfinished ? [credentials.leavesUnfinished] : []),
-  ];
+): { explanation: string; important: string[] } {
+  return {
+    explanation: needsNewPhrase ? credentials.finishExplanation : credentials.explanation,
+    important: [
+      ...(removes.length === 0
+        ? []
+        : [[credentials.removes, ...listDeviceNames(removes, names)].join("\n")]),
+      ...(leavesUnfinished ? [credentials.leavesUnfinished] : []),
+    ],
+  };
 }
 
-/** Before an upload that gives up a change of the phrase. */
+/** Before an upload that gives up a change of the phrase, or a start-over. */
 export function buildGiveUpPrompt(
-  removes: readonly ListedDevice[],
-  { phrase: { giveUp }, names }: Pick<PhraseTexts, "phrase" | "names">,
+  { removes, isStartOver }: { removes: readonly ListedDevice[]; isStartOver: boolean },
+  { phrase: { giveUp }, names, restart }: Omit<PhraseTexts, "copy">,
 ): string {
+  if (isStartOver) {
+    return [restart.giveUp.prompt, restart.giveUp.question].join("\n\n");
+  }
   return [
     giveUp.prompt,
     ...(removes.length === 0

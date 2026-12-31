@@ -21,7 +21,7 @@ export type PhraseNews =
    * does, and the one shown for it from then on: both are kept. Finishing the change
    * decides it, and so does an upload that gives it up.
    */
-  | { status: "undecided" }
+  | ({ status: "undecided" } & OfStartOver)
   | ({
       /** A change begun here has arrived. */
       status: "new_in_force";
@@ -30,7 +30,8 @@ export type PhraseNews =
        * one shown after it opens nothing.
        */
       isLastShown: boolean;
-    } & Told)
+    } & OfStartOver &
+      Told)
   /** The change begun here did not arrive. The earlier phrase stays. */
   | ({ status: "not_changed" } & Told)
   | ({
@@ -40,6 +41,14 @@ export type PhraseNews =
       /** A phrase shown on this device for a change of its own opens nothing either. */
       voidsOwnChange: boolean;
     } & Told);
+
+/**
+ * The phrase came with a start-over, which brings a list and a backup of its own. One that
+ * waits is finished by `restartSignedState` alone.
+ */
+type OfStartOver = { isStartOver?: true };
+
+const START_OVER = { isStartOver: true } as const;
 
 type Told = {
   /** For `keepPhraseNews`, once the person has seen it. */
@@ -70,7 +79,7 @@ export function findPhraseNews(
   const isElsewhere =
     !isStored && pending?.seq === 0 && pending.expectedEntry !== registry.newest.hash;
   if ((pending !== null && !isElsewhere) || (waiting !== null && changesPhrase(waiting))) {
-    return { status: "undecided" };
+    return { status: "undecided", ...(pending?.seq === 0 && START_OVER) };
   }
   const { setBy, entryHash } = readPhraseOrigin(registry);
   const both = {
@@ -85,7 +94,7 @@ export function findPhraseNews(
   if (setBy === null && (entryHash === attempt || isOwnLateStart)) {
     // A start-over from here: this list began with the phrase that was shown for it.
     const isLastShown = attempt === null || attempt === entryHash;
-    return { status: "new_in_force", isLastShown, ...both };
+    return { status: "new_in_force", isLastShown, ...START_OVER, ...both };
   }
   if (entryHash === known) {
     return attempt === null ? null : { status: "not_changed", ...both };
@@ -128,7 +137,9 @@ export async function readPhraseNewsWithoutList(
   { pending }: Pick<ReadyState["trust"], "pending">,
 ): Promise<PhraseNews | null> {
   const { attempt } = await readPhraseNote(stores);
-  return pending?.seq === 0 && pending.hash === attempt ? { status: "undecided" } : null;
+  return pending?.seq === 0 && pending.hash === attempt
+    ? { status: "undecided", ...START_OVER }
+    : null;
 }
 
 /** A change that was begun after the person was told is not part of what they know. */

@@ -41,6 +41,7 @@ it("offers the phrase field for the first backup and for a device to add", () =>
   const joinCodes = [
     "device_not_joined",
     "device_removed",
+    "device_list_refused",
     "join_unfinished",
     "join_unfinished_diary_taken",
   ];

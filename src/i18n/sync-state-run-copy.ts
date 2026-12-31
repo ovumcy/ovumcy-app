@@ -3,8 +3,12 @@ import type { SyncStateRunErrorCode } from "../sync/sync-client-service";
 
 /** What the sync screen says about backup and restore under protocol v2. */
 export type SyncStateRunCopy = {
-  // The second one refuses keys of its own to a device that follows a list.
-  errors: Record<SyncStateRunErrorCode | "phrase_set_by_device_list", string>;
+  // The second one refuses keys of its own to a device that follows a list. The third one
+  // is a sign-in that the server ended while its device was still to be added.
+  errors: Record<
+    SyncStateRunErrorCode | "phrase_set_by_device_list" | "signed_out_before_join",
+    string
+  >;
   // The backup on the server is not the one the diary here is based on.
   otherPhonePrompt: string;
   // The first backup, not confirmed yet, opens with another phrase than this device has now.
@@ -26,7 +30,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "The sync data of this account was saved by a newer version of the app. Update the app, then try again. Nothing was changed.",
       backup_from_earlier_version:
-        "The backup on the server was made by an earlier version of the app, and this version cannot open or replace it yet. Nothing was changed. The diary on this device stays.",
+        "The backup on the server was made by an earlier version of the app, and this version cannot open it. That earlier version can still open it and export the records to a file. Nothing was changed. The diary on this device stays.",
+      start_over_waiting:
+        "A start-over that was begun on this device is not finished, and nothing else is changed before that is decided. Until then keep both phrases: the earlier one and the new one. To finish it, press “Finish the start-over”. To give it up, upload again and confirm that.",
+      signed_out_before_join:
+        "The server no longer accepts this sign-in. That can happen once when another device changes the list of devices before this one is added. Nothing is broken: sign in again, then enter the recovery phrase again.",
       recovery_phrase_needed:
         "Enter the recovery phrase you saved for this device below. The new backup will open with it. Nothing has been uploaded yet.",
       other_recovery_phrase_valid:
@@ -106,7 +114,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "Данные синхронизации этого аккаунта сохранены более новой версией приложения. Обновите приложение и попробуйте снова. Ничего не изменено.",
       backup_from_earlier_version:
-        "Резервная копия на сервере сделана более ранней версией приложения, и эта версия пока не может её ни открыть, ни заменить. Ничего не изменено. Дневник на этом устройстве остаётся.",
+        "Резервная копия на сервере сделана более ранней версией приложения, и эта версия не может её открыть. Та ранняя версия ещё может открыть её и выгрузить записи в файл. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      start_over_waiting:
+        "Начало заново, запущенное на этом устройстве, не закончено, и до этого ничего другого не меняется. Пока храните обе фразы: прежнюю и новую. Чтобы закончить, нажмите «Закончить начало заново». Чтобы отказаться, отправьте копию ещё раз и подтвердите это.",
+      signed_out_before_join:
+        "Сервер больше не принимает этот вход. Так бывает один раз, когда другое устройство меняет список устройств раньше, чем это в него попало. Ничего не сломалось: войдите снова и ещё раз введите фразу восстановления.",
       recovery_phrase_needed:
         "Введите ниже фразу восстановления, которую вы сохранили для этого устройства. Новая резервная копия будет открываться ею. Пока ничего не отправлено.",
       other_recovery_phrase_valid:
@@ -186,7 +198,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "Los datos de sincronización de esta cuenta los guardó una versión más nueva de la aplicación. Actualiza la aplicación e inténtalo de nuevo. No se ha cambiado nada.",
       backup_from_earlier_version:
-        "La copia del servidor se hizo con una versión anterior de la aplicación, y esta versión aún no puede abrirla ni sustituirla. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+        "La copia del servidor se hizo con una versión anterior de la aplicación, y esta versión no puede abrirla. Esa versión anterior aún puede abrirla y exportar los registros a un archivo. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      start_over_waiting:
+        "Un nuevo comienzo que se inició en este dispositivo no ha terminado, y hasta que se decida no se cambia nada más. Hasta entonces guarda las dos frases: la anterior y la nueva. Para terminarlo, pulsa «Terminar el nuevo comienzo». Para renunciar a él, sube la copia otra vez y confírmalo.",
+      signed_out_before_join:
+        "El servidor ya no acepta este inicio de sesión. Puede pasar una vez, cuando otro dispositivo cambia la lista de dispositivos antes de que se añada este. No hay nada estropeado: inicia sesión de nuevo y vuelve a escribir la frase de recuperación.",
       recovery_phrase_needed:
         "Introduce abajo la frase de recuperación que guardaste para este dispositivo. La nueva copia se abrirá con ella. Todavía no se ha subido nada.",
       other_recovery_phrase_valid:
@@ -266,7 +282,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "Die Sync-Daten dieses Kontos wurden mit einer neueren Version der App gespeichert. Aktualisieren Sie die App und versuchen Sie es dann erneut. Es wurde nichts geändert.",
       backup_from_earlier_version:
-        "Die Sicherung auf dem Server wurde mit einer früheren Version der App erstellt, und diese Version kann sie noch nicht öffnen oder ersetzen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+        "Die Sicherung auf dem Server wurde mit einer früheren Version der App erstellt, und diese Version kann sie nicht öffnen. Die frühere Version kann sie noch öffnen und die Einträge in eine Datei exportieren. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      start_over_waiting:
+        "Ein Neubeginn, der auf diesem Gerät gestartet wurde, ist nicht abgeschlossen. Bis das entschieden ist, wird nichts anderes geändert. Bewahren Sie so lange beide Phrasen auf: die frühere und die neue. Um ihn abzuschließen, tippen Sie auf „Neubeginn abschließen“. Um ihn aufzugeben, laden Sie noch einmal hoch und bestätigen Sie das.",
+      signed_out_before_join:
+        "Der Server nimmt diese Anmeldung nicht mehr an. Das kann einmal passieren, wenn ein anderes Gerät die Geräteliste ändert, bevor dieses hinzugefügt ist. Es ist nichts kaputt: Melden Sie sich noch einmal an und geben Sie die Wiederherstellungsphrase noch einmal ein.",
       recovery_phrase_needed:
         "Geben Sie unten die Wiederherstellungsphrase ein, die Sie für dieses Gerät aufbewahrt haben. Die neue Sicherung lässt sich dann mit ihr öffnen. Es wurde noch nichts hochgeladen.",
       other_recovery_phrase_valid:
@@ -346,7 +366,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "Les données de synchronisation de ce compte ont été enregistrées par une version plus récente de l'application. Mettez l'application à jour, puis réessayez. Rien n'a été modifié.",
       backup_from_earlier_version:
-        "La sauvegarde du serveur a été faite par une version antérieure de l'application, et cette version ne peut pas encore l'ouvrir ni la remplacer. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+        "La sauvegarde du serveur a été faite par une version antérieure de l'application, et cette version-ci ne peut pas l'ouvrir. La version antérieure peut encore l'ouvrir et exporter les entrées dans un fichier. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      start_over_waiting:
+        "Un nouveau départ lancé sur cet appareil n'est pas terminé, et rien d'autre n'est modifié tant que ce n'est pas décidé. D'ici là, gardez les deux phrases : la précédente et la nouvelle. Pour le terminer, appuyez sur « Terminer le nouveau départ ». Pour y renoncer, envoyez à nouveau la sauvegarde et confirmez-le.",
+      signed_out_before_join:
+        "Le serveur n'accepte plus cette connexion. Cela peut arriver une fois, quand un autre appareil modifie la liste des appareils avant que celui-ci y soit ajouté. Rien n'est cassé : reconnectez-vous, puis saisissez à nouveau la phrase de récupération.",
       recovery_phrase_needed:
         "Saisissez ci-dessous la phrase de récupération que vous avez conservée pour cet appareil. La nouvelle sauvegarde s'ouvrira avec elle. Rien n'a encore été envoyé.",
       other_recovery_phrase_valid:
@@ -426,7 +450,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "I dati di sincronizzazione di questo account sono stati salvati da una versione più recente dell'app. Aggiorna l'app, poi riprova. Non è stato cambiato nulla.",
       backup_from_earlier_version:
-        "Il backup sul server è stato creato da una versione precedente dell'app e questa versione non può ancora aprirlo né sostituirlo. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+        "Il backup sul server è stato creato da una versione precedente dell'app e questa versione non può aprirlo. Quella versione precedente può ancora aprirlo ed esportare le voci in un file. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      start_over_waiting:
+        "Un nuovo inizio avviato su questo dispositivo non è completo, e finché non si decide non viene cambiato nient'altro. Fino ad allora conserva entrambe le frasi: la precedente e la nuova. Per completarlo, premi «Completa il nuovo inizio». Per rinunciarvi, carica di nuovo il backup e confermalo.",
+      signed_out_before_join:
+        "Il server non accetta più questo accesso. Può succedere una volta, quando un altro dispositivo cambia l'elenco dei dispositivi prima che questo venga aggiunto. Non c'è nulla di rotto: accedi di nuovo e inserisci ancora la frase di recupero.",
       recovery_phrase_needed:
         "Inserisci qui sotto la frase di recupero che hai conservato per questo dispositivo. Il nuovo backup si aprirà con quella frase. Non è stato ancora caricato nulla.",
       other_recovery_phrase_valid:
@@ -506,7 +534,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "Kontoens synkroniseringsdata er gemt af en nyere version af appen. Opdater appen, og prøv igen. Intet blev ændret.",
       backup_from_earlier_version:
-        "Backuppen på serveren er lavet af en tidligere version af appen, og denne version kan endnu ikke åbne eller erstatte den. Intet blev ændret. Dagbogen på denne enhed bevares.",
+        "Backuppen på serveren er lavet af en tidligere version af appen, og denne version kan ikke åbne den. Den tidligere version kan stadig åbne den og eksportere registreringerne til en fil. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      start_over_waiting:
+        "En ny start, der blev begyndt på denne enhed, er ikke afsluttet, og intet andet ændres, før det er afgjort. Behold indtil da begge fraser: den tidligere og den nye. Tryk på “Afslut den nye start” for at afslutte den. Hvis du vil opgive den, så upload igen, og bekræft det.",
+      signed_out_before_join:
+        "Serveren accepterer ikke længere dette login. Det kan ske én gang, når en anden enhed ændrer listen over enheder, før denne er tilføjet. Intet er i stykker: Log ind igen, og indtast gendannelsesfrasen igen.",
       recovery_phrase_needed:
         "Indtast nedenfor den gendannelsesfrase, du har gemt til denne enhed. Den nye backup kan åbnes med den. Der er ikke uploadet noget endnu.",
       other_recovery_phrase_valid:
@@ -586,7 +618,11 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       sync_data_from_newer_app:
         "Data segerak akaun ini disimpan oleh versi aplikasi yang lebih baharu. Kemas kini aplikasi, kemudian cuba lagi. Tiada apa-apa diubah.",
       backup_from_earlier_version:
-        "Sandaran pada pelayan dibuat oleh versi aplikasi yang lebih lama, dan versi ini belum boleh membuka atau menggantikannya. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+        "Sandaran pada pelayan dibuat oleh versi aplikasi yang lebih lama, dan versi ini tidak boleh membukanya. Versi lama itu masih boleh membukanya dan mengeksport rekod ke dalam fail. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      start_over_waiting:
+        "Permulaan semula yang dimulakan pada peranti ini belum selesai, dan tiada apa-apa lain diubah sebelum itu diputuskan. Sehingga itu simpan kedua-dua frasa: yang terdahulu dan yang baharu. Untuk menyelesaikannya, tekan “Selesaikan permulaan semula”. Untuk membatalkannya, muat naik semula dan sahkannya.",
+      signed_out_before_join:
+        "Pelayan tidak lagi menerima log masuk ini. Ini boleh berlaku sekali apabila peranti lain mengubah senarai peranti sebelum peranti ini ditambah. Tiada apa-apa yang rosak: log masuk semula, kemudian masukkan frasa pemulihan sekali lagi.",
       recovery_phrase_needed:
         "Masukkan di bawah frasa pemulihan yang anda simpan untuk peranti ini. Sandaran baharu akan dibuka dengannya. Belum ada apa-apa dimuat naik.",
       other_recovery_phrase_valid:

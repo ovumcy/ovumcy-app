@@ -611,6 +611,8 @@ export function needsPhraseToJoin(errorCode: string | undefined): boolean {
   switch (errorCode) {
     case "device_not_joined":
     case "device_removed":
+    // Another device can have started over with a list that this one does not know.
+    case "device_list_refused":
     case "join_unfinished":
     case "join_unfinished_diary_taken":
       return true;

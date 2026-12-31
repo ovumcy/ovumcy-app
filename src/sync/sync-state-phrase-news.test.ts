@@ -71,11 +71,16 @@ describe("a list that this device began", () => {
 
   it("is told of where the person last knew the phrase of another list", () => {
     const news = { status: "new_in_force", told: { known: hashOf(first), attempt: null } };
-    expect(newsFor(second, { known })).toMatchObject({ ...news, isLastShown: true });
+    expect(newsFor(second, { known })).toMatchObject({
+      ...news,
+      isLastShown: true,
+      isStartOver: true,
+    });
     // Something was shown after the start-over that landed: that opens nothing.
     expect(newsFor(second, { known, attempt })).toMatchObject({
       status: "new_in_force",
       isLastShown: false,
+      isStartOver: true,
     });
   });
 

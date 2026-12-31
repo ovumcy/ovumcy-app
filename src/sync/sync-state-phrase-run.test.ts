@@ -752,7 +752,8 @@ describe("a phrase change that was interrupted", () => {
         ok: true,
         phraseNews: { status: "not_changed" },
       });
-      expect(confirm.mock.calls).toEqual([[{ removes: [] }], [{ removes: [] }]]);
+      const asked = [{ removes: [], isStartOver: false }];
+      expect(confirm.mock.calls).toEqual([asked, asked]);
       expect(epochOf(setup)).toBe(1);
       expect(await loadDeviceRegistry(setup.input)).toMatchObject({
         anchor: { trust: { pending: null } },
@@ -827,7 +828,9 @@ describe("a phrase change that was interrupted", () => {
       const confirm = jest.fn<Promise<boolean>, [unknown]>().mockResolvedValue(true);
       expect(await upload(setup, confirm)).toMatchObject({ ok: true });
       const { deviceID } = setup.tablet.context;
-      expect(confirm.mock.calls).toEqual([[{ removes: [expect.objectContaining({ deviceID })] }]]);
+      expect(confirm.mock.calls).toEqual([
+        [{ removes: [expect.objectContaining({ deviceID })], isStartOver: false }],
+      ]);
       expect(isListed(setup, setup.tablet)).toBe(true);
     });
 

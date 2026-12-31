@@ -964,6 +964,14 @@ describe("an upload over another phone's backup", () => {
     expect(guard).toHaveBeenCalledTimes(2);
     expect(phone.server.state.blob).toMatchObject({ generation: 3 });
   });
+
+  it("says when it is this phone that lost its records", async () => {
+    const phone = await backUp();
+    jest.spyOn(phone.storage, "readDeviceRegistryEntries").mockResolvedValueOnce([]);
+    const guard = jest.fn(async (_probe?: string, _reason?: string) => false);
+    expect(await phone.upload(guard)).toEqual(refusal("upload_over_backup_declined"));
+    expect(guard.mock.calls).toEqual([[expect.any(String), "lost_diary"]]);
+  });
 });
 
 describe("what ends a run", () => {

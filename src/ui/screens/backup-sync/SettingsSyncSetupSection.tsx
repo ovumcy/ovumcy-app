@@ -73,6 +73,8 @@ type SettingsSyncSetupSectionProps = {
   uploadStepUp?: ReactNode;
   // Shown right under the refusal that asks for the phrase.
   currentPhraseEntry?: ReactNode;
+  // Below both, and without a refusal while a start-over waits.
+  restartOffer?: ReactNode;
   // Shown under step 1 while "Restore access" is still offered.
   existingBackupHint?: string;
   recoveryRotationStepUp?: ReactNode;
@@ -130,6 +132,7 @@ export function SettingsSyncSetupSection({
   accountDeletionStepUp,
   uploadStepUp,
   currentPhraseEntry,
+  restartOffer,
   existingBackupHint,
   recoveryRotationStepUp,
   onDeleteAccount,
@@ -729,6 +732,7 @@ export function SettingsSyncSetupSection({
             />
           ) : null}
           {errorPresentation.syncMessage ? currentPhraseEntry : null}
+          {restartOffer}
 
           {errorPresentation.deleteAccountMessage ? (
             <StatusBanner
