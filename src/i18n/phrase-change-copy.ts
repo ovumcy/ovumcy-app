@@ -101,6 +101,8 @@ export type PhraseChangeCopy = {
     stored: string;
     declined: string;
     failed: string;
+    // Ovumcy Cloud has the phrase that an earlier version of the app registered.
+    registered: string;
   };
   // A signed-out device that makes keys of its own.
   signedOutPrompt: string;
@@ -238,6 +240,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       stored: "The first backup opens with the new phrase. You can upload it now.",
       declined: "The phrase that was just shown opens nothing. Nothing was changed.",
       failed: "The new phrase could not be saved and opens nothing. Please try again.",
+      registered:
+        "An earlier version of the app gave Ovumcy Cloud the recovery phrase of this account, and the first backup is possible only with that one. If you have it, enter it here. If nobody has it, sign out on this device and create a new account: this one has no backup, and your diary stays on this device.",
     },
     signedOutPrompt:
       "This device is signed out. The account you used here keeps its recovery phrase: only that one opens its backup, so keep it. A new phrase from this device opens nothing there. Create a new phrase and new keys on this device?",
@@ -373,6 +377,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       stored: "Первая резервная копия откроется новой фразой. Теперь её можно отправить.",
       declined: "Фраза, которую только что показали, ничего не открывает. Ничего не изменилось.",
       failed: "Новую фразу не удалось сохранить, она ничего не открывает. Попробуйте снова.",
+      registered:
+        "Более ранняя версия приложения уже сообщила Ovumcy Cloud, какая у этого аккаунта фраза восстановления, и первую копию можно сделать только с ней. Если фраза у вас есть, введите её здесь. Если её нет ни у кого, выйдите из аккаунта на этом устройстве и создайте новый: копии в этом аккаунте нет, а дневник останется на устройстве.",
     },
     signedOutPrompt:
       "На этом устройстве выполнен выход. У аккаунта, которым вы здесь пользовались, фраза восстановления остаётся прежней: его резервную копию открывает только она, храните её. Новая фраза этого устройства там ничего не откроет. Создать на этом устройстве новую фразу и новые ключи?",
@@ -508,6 +514,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       stored: "La primera copia se abre con la frase nueva. Ya puedes subirla.",
       declined: "La frase que se acaba de mostrar no abre nada. No se ha cambiado nada.",
       failed: "La frase nueva no se ha podido guardar y no abre nada. Inténtalo de nuevo.",
+      registered:
+        "Una versión anterior de la aplicación registró en Ovumcy Cloud la frase de recuperación de esta cuenta, y la primera copia solo es posible con esa frase. Si la tienes, escríbela aquí. Si no la tiene nadie, cierra la sesión en este dispositivo y crea una cuenta nueva: esta no tiene ninguna copia, y tu diario se queda en este dispositivo.",
     },
     signedOutPrompt:
       "En este dispositivo la sesión está cerrada. La cuenta que usabas aquí conserva su frase de recuperación: solo esa abre su copia, así que guárdala. Una frase nueva de este dispositivo no abre nada allí. ¿Crear una frase y unas claves nuevas en este dispositivo?",
@@ -649,6 +657,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       declined: "Die eben angezeigte Phrase öffnet nichts. Es wurde nichts geändert.",
       failed:
         "Die neue Phrase konnte nicht gespeichert werden und öffnet nichts. Bitte versuchen Sie es erneut.",
+      registered:
+        "Eine frühere Version der App hat die Wiederherstellungsphrase dieses Kontos bei Ovumcy Cloud hinterlegt, und die erste Sicherung ist nur mit dieser möglich. Wenn Sie sie haben, geben Sie sie hier ein. Wenn niemand sie hat, melden Sie sich auf diesem Gerät ab und erstellen Sie ein neues Konto: Dieses hat keine Sicherung, und Ihr Tagebuch bleibt auf diesem Gerät.",
     },
     signedOutPrompt:
       "Dieses Gerät ist abgemeldet. Das Konto, das Sie hier genutzt haben, behält seine Wiederherstellungsphrase: Nur sie öffnet dessen Sicherung, bewahren Sie sie also auf. Eine neue Phrase von diesem Gerät öffnet dort nichts. Auf diesem Gerät eine neue Phrase und neue Schlüssel erstellen?",
@@ -790,6 +800,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       declined: "La phrase qui vient d'être affichée n'ouvre rien. Rien n'a été modifié.",
       failed:
         "La nouvelle phrase n'a pas pu être enregistrée et n'ouvre rien. Veuillez réessayer.",
+      registered:
+        "Une version précédente de l'application a enregistré la phrase de récupération de ce compte auprès d'Ovumcy Cloud, et la première sauvegarde n'est possible qu'avec elle. Si vous l'avez, saisissez-la ici. Si personne ne l'a, déconnectez-vous sur cet appareil et créez un nouveau compte : celui-ci n'a pas de sauvegarde, et votre journal reste sur cet appareil.",
     },
     signedOutPrompt:
       "Cet appareil est déconnecté. Le compte que vous utilisiez ici garde sa phrase de récupération : elle seule ouvre sa sauvegarde, conservez-la donc. Une nouvelle phrase de cet appareil n'y ouvre rien. Créer une nouvelle phrase et de nouvelles clés sur cet appareil ?",
@@ -926,6 +938,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       stored: "Il primo backup si apre con la nuova frase. Ora puoi caricarlo.",
       declined: "La frase appena mostrata non apre nulla. Non è cambiato nulla.",
       failed: "Non è stato possibile salvare la nuova frase, che non apre nulla. Riprova.",
+      registered:
+        "Una versione precedente dell'app ha registrato su Ovumcy Cloud la frase di recupero di questo account, e il primo backup è possibile solo con quella. Se ce l'hai, inseriscila qui. Se non ce l'ha nessuno, esci dall'account su questo dispositivo e creane uno nuovo: questo non ha alcun backup, e il tuo diario resta su questo dispositivo.",
     },
     signedOutPrompt:
       "Su questo dispositivo l'accesso è chiuso. L'account che usavi qui mantiene la sua frase di recupero: solo quella apre il suo backup, quindi conservala. Una nuova frase di questo dispositivo lì non apre nulla. Creare una nuova frase e nuove chiavi su questo dispositivo?",
@@ -1061,6 +1075,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       stored: "Den første backup åbnes med den nye frase. Du kan uploade den nu.",
       declined: "Den frase, der lige blev vist, åbner ingenting. Intet blev ændret.",
       failed: "Den nye frase kunne ikke gemmes og åbner ingenting. Prøv igen.",
+      registered:
+        "En tidligere version af appen har registreret kontoens gendannelsesfrase hos Ovumcy Cloud, og den første backup kan kun laves med den. Hvis du har den, så indtast den her. Hvis ingen har den, så log ud på denne enhed, og opret en ny konto: denne har ingen backup, og din dagbog bliver på enheden.",
     },
     signedOutPrompt:
       "Denne enhed er logget ud. Den konto, du brugte her, beholder sin gendannelsesfrase: kun den åbner kontoens backup, så gem den. En ny frase fra denne enhed åbner ingenting der. Vil du oprette en ny frase og nye nøgler på denne enhed?",
@@ -1199,6 +1215,8 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       declined: "Frasa yang baru sahaja dipaparkan tidak membuka apa-apa. Tiada apa-apa berubah.",
       failed:
         "Frasa baharu tidak dapat disimpan dan tidak membuka apa-apa. Sila cuba lagi.",
+      registered:
+        "Versi aplikasi yang terdahulu telah mendaftarkan frasa pemulihan akaun ini dengan Ovumcy Cloud, dan sandaran pertama hanya boleh dibuat dengan frasa itu. Jika anda mempunyainya, masukkannya di sini. Jika tiada sesiapa mempunyainya, log keluar pada peranti ini dan cipta akaun baharu: akaun ini tiada sandaran, dan diari anda kekal pada peranti ini.",
     },
     signedOutPrompt:
       "Peranti ini telah log keluar. Akaun yang anda gunakan di sini mengekalkan frasa pemulihannya: hanya frasa itu membuka sandarannya, jadi simpannya. Frasa baharu daripada peranti ini tidak membuka apa-apa di sana. Cipta frasa baharu dan kunci baharu pada peranti ini?",
