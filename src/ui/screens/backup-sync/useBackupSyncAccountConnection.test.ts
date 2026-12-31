@@ -1506,6 +1506,7 @@ describe("useBackupSyncAccountConnection", () => {
       expect(core.setState).toHaveBeenCalledWith(disconnectedState);
       expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
         core.viewData.account.status.disconnectedRemoteUnconfirmed,
+        "info",
       );
       expect(core.setAccountStatusMessage).not.toHaveBeenCalledWith(
         core.viewData.account.status.disconnected,

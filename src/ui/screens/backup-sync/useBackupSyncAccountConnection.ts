@@ -586,11 +586,11 @@ export function useBackupSyncAccountConnection(
     setErrorState(null);
     setState(result.state);
     await reloadPartnerAccess(result.state);
-    setAccountStatusMessage(
-      result.remoteSignOut === "confirmed"
-        ? viewData.account.status.disconnected
-        : viewData.account.status.disconnectedRemoteUnconfirmed,
-    );
+    if (result.remoteSignOut === "confirmed") {
+      setAccountStatusMessage(viewData.account.status.disconnected);
+    } else {
+      setAccountStatusMessage(viewData.account.status.disconnectedRemoteUnconfirmed, "info");
+    }
   }
 
   return {

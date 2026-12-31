@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
 import { createSyncSecretsRecord } from "../../security/sync-crypto";
@@ -253,6 +253,37 @@ describe("disconnect after the connection changed mode", () => {
       `${HOME_SERVER}/auth/session`,
     ]);
     expect((await syncSecretStore.readSyncSecrets())?.authSessionToken).toBeNull();
+  });
+
+  // The banner takes only a success ("Done") away by itself.
+  it.each([
+    ["confirmed", 200, account.status.disconnected, "Done"],
+    ["unconfirmed", 500, account.status.disconnectedRemoteUnconfirmed, "Info"],
+  ] as const)("shows a %s sign-out as %s: %s, %s", async (_name, status, message, badge) => {
+    const { storage } = statefulStorage({
+      mode: "self_hosted",
+      endpointInput: HOME_SERVER,
+      normalizedEndpoint: HOME_SERVER,
+      setupStatus: "connected",
+    });
+    const syncSecretStore = createSyncSecretStoreMock(
+      secretsWith({ authSessionToken: "made-up-home", authSessionBaseURL: HOME_SERVER }),
+    );
+    installFetch((call) =>
+      call.url.endsWith("/sync/capabilities")
+        ? homeCapabilities()
+        : json({}, call.method === "DELETE" ? status : 200),
+    );
+
+    await render(
+      <BackupSyncScreen now={NOW} storage={storage} syncSecretStore={syncSecretStore} />,
+    );
+    await press("settings-sync-disconnect-button");
+
+    await screen.findByText(message);
+    expect(
+      within(screen.getByTestId("settings-sync-status-banner")).getByText(badge),
+    ).toBeTruthy();
   });
 
   it.each([false, true])("refuses a cloud sign-in that finished after an own server was connected (sync in the plan: %s)", async (syncAllowed) => {

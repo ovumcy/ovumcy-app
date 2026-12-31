@@ -45,6 +45,7 @@ function createContext() {
     setReminderStatusTone: jest.fn(),
     setState: jest.fn(),
     setTrackingStatusMessage: jest.fn(),
+    setTrackingStatusTone: jest.fn(),
     reminderNow: now as Date | undefined,
     reminderScheduler: { sync: jest.fn().mockResolvedValue("scheduled") },
     locale: "en",

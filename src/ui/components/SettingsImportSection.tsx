@@ -22,6 +22,7 @@ type SettingsImportSectionProps = {
   preview: SettingsImportPreviewViewData | null;
   restoreReminders: boolean;
   statusMessage: string;
+  statusTone: "success" | "info";
   viewData: SettingsViewData["import"];
 };
 
@@ -35,6 +36,7 @@ export function SettingsImportSection({
   preview,
   restoreReminders,
   statusMessage,
+  statusTone,
   viewData,
 }: SettingsImportSectionProps) {
   const styles = useThemedStyles(createStyles);
@@ -55,7 +57,7 @@ export function SettingsImportSection({
       {statusMessage ? (
         <StatusBanner
           message={statusMessage}
-          tone="success"
+          tone={statusTone}
           testID="settings-import-status-banner"
         />
       ) : null}

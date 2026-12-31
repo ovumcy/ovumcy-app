@@ -240,6 +240,30 @@ describe("SettingsScreen", () => {
         }),
       ),
     );
+    const banner = await screen.findByTestId("settings-tracking-status-banner");
+    expect(within(banner).getByText("Done")).toBeTruthy();
+  });
+
+  it("shows a failed save of the tracking settings as an error", async () => {
+    const storage = createSettingsStorageMock();
+    jest.mocked(storage.writeProfileRecord).mockRejectedValue(new Error("disk full"));
+
+    await render(<SettingsScreen now={new Date(2026, 2, 17)} section="tracking" storage={storage} />);
+    await screen.findByTestId("settings-tracking-section");
+    await fireEvent.press(screen.getByTestId("settings-temperature-unit-f"));
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+
+    const banner = await screen.findByTestId("settings-tracking-status-banner");
+    expect(banner.props.role).toBe("alert");
+    expect(within(banner).getByText("Error")).toBeTruthy();
+
+    jest.mocked(storage.writeProfileRecord).mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("settings-tracking-status-banner")).getByText("Done"),
+      ).toBeTruthy(),
+    );
   });
 
   it("saves screenshot protection through interface settings", async () => {
@@ -1780,6 +1804,34 @@ describe("SettingsScreen", () => {
     // Configured device: the backup profile must never replace user settings.
     expect(storage.writeProfileRecord).not.toHaveBeenCalled();
     expect(screen.queryByTestId("settings-import-preview")).toBeNull();
+  });
+
+  // The banner takes only a success ("Done") away by itself.
+  it.each([
+    ["everything", { date: "2026-03-02", mood: 4 }, "Restored 2 days (0 already present, 0 ignored).", "Done"],
+    ["a part", { date: "not a date", mood: 4 }, "Restored 1 day (0 already present, 1 ignored).", "Info"],
+  ])("shows a restore of %s with its own badge", async (_name, day, message, badge) => {
+    const importFilePickerClient = createImportPickerMock(
+      importEnvelopeJSON({
+        profile: undefined,
+        dayLogs: [{ date: "2026-03-01", isPeriod: true, flow: "medium" }, day],
+      }),
+    );
+    await render(
+      <SettingsScreen
+        importFilePickerClient={importFilePickerClient}
+        now={new Date(2026, 2, 17)}
+        section="import"
+        storage={createSettingsStorageMock()}
+      />,
+    );
+    await screen.findByTestId("settings-import-section");
+    await fireEvent.press(screen.getByTestId("settings-import-pick-button"));
+    await fireEvent.press(await screen.findByTestId("settings-import-confirm-button"));
+
+    const banner = within(await screen.findByTestId("settings-import-status-banner"));
+    expect(banner.getByText(message)).toBeTruthy();
+    expect(banner.getByText(badge)).toBeTruthy();
   });
 
   it("previews and restores the pregnancy-mode collections from a v2 import file", async () => {

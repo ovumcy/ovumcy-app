@@ -41,6 +41,7 @@ type SaveSettingsActionContext = {
     update: (current: LoadedSettingsState | null) => LoadedSettingsState | null,
   ) => void;
   setTrackingStatusMessage: (value: string) => void;
+  setTrackingStatusTone: (value: "success" | "error") => void;
   reminderScheduler: LocalReminderScheduler;
   locale: string;
   partnerShareSecretStore: PartnerShareSecretStore;
@@ -79,6 +80,7 @@ export async function runSavePendingSettingsAction(
     setReminderStatusTone,
     setState,
     setTrackingStatusMessage,
+    setTrackingStatusTone,
     partnerShareSecretStore,
     storage,
     syncSecretStore,
@@ -179,11 +181,13 @@ export async function runSavePendingSettingsAction(
     setIsSavingTracking(false);
     if (!trackingResult.ok) {
       setTrackingStatusMessage(viewData.status.saveFailed);
+      setTrackingStatusTone("error");
       return failAfterStoredPlanInputs();
     }
     nextState = trackingResult.state;
     savedSections.tracking = true;
     setTrackingStatusMessage(viewData.status.trackingSaved);
+    setTrackingStatusTone("success");
     await syncManagedPartnerSharedProjections(
       storage,
       syncSecretStore,

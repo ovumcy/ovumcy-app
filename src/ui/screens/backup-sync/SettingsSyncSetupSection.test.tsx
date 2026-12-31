@@ -79,6 +79,7 @@ function createBaseProps(viewData: ReturnType<typeof buildSettingsViewData>["acc
     },
     recoveryPhraseValue: "",
     statusMessage: "",
+    statusTone: "success" as const,
     syncCapabilities: null,
     viewData,
   };

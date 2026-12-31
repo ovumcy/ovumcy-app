@@ -591,6 +591,7 @@ export function useBackupSyncActions(
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(
       formatRestoredStatus(viewData.account.status, result.entriesLeftOut),
+      result.entriesLeftOut > 0 ? "info" : "success",
     );
     setIsRestoringSync(false);
   }

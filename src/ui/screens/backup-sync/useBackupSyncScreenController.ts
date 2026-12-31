@@ -90,7 +90,7 @@ export function useBackupSyncScreenController(
   );
 
   const {
-    accountStatusMessage,
+    accountStatus,
     colors,
     dismissedOfferIDs,
     effectiveNow,
@@ -579,7 +579,8 @@ export function useBackupSyncScreenController(
       showDeviceSection: presentation.canShowSyncActions,
       showPartnerOwnerControls,
       showPartnerSection,
-      statusMessage: accountStatusMessage,
+      statusMessage: accountStatus.message,
+      statusTone: accountStatus.tone,
       pendingTOTPChallenge: connection.pendingTOTPChallenge,
       totpChallengeCode: connection.totpChallengeCode,
       onTOTPChallengeCodeChange: connection.setTotpChallengeCode,

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Platform } from "react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
@@ -37,6 +37,32 @@ describe("StatusBanner", () => {
     await waitFor(() => expect(screen.getByText("Error")).toBeTruthy());
     await fireEvent.press(screen.getByLabelText("Dismiss error"));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes only a success away by itself", async () => {
+    jest.useFakeTimers();
+    try {
+      await render(
+        <AppPreferencesTestProvider>
+          <StatusBanner message="Saved locally" tone="success" />
+          <StatusBanner message="Two entries left out" tone="info" />
+          <StatusBanner message="Could not save" tone="error" />
+        </AppPreferencesTestProvider>,
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(2_799);
+      });
+      expect(screen.getByText("Saved locally")).toBeTruthy();
+
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(screen.queryByText("Saved locally")).toBeNull();
+      expect(screen.getByText("Two entries left out")).toBeTruthy();
+      expect(screen.getByText("Could not save")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("is an alert for errors and a status otherwise", async () => {

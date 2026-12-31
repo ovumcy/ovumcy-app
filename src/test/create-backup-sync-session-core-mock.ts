@@ -126,7 +126,7 @@ export function createBackupSyncSessionCoreMock(
     // Feedback
     errorState: null,
     setErrorState: jest.fn(),
-    accountStatusMessage: "",
+    accountStatus: { message: "", tone: "success" },
     setAccountStatusMessage: jest.fn(),
     resetFeedbackMessages: jest.fn(),
     revertUnsavedSync: jest.fn(),

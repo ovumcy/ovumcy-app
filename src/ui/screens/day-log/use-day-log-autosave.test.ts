@@ -298,10 +298,12 @@ describe("useDayLogAutosave", () => {
   it("shows the answer given for a save, and the plain label for a save that got none", async () => {
     const onSaved = jest
       .fn()
-      .mockImplementationOnce(async (_record: DayLogRecord, answer: (text: string) => void) => {
-        answer("Saved. Paused.");
-        throw new Error("share failed");
-      })
+      .mockImplementationOnce(
+        async (_record: DayLogRecord, answer: (text: string, tone: "info") => void) => {
+          answer("Saved. Paused.", "info");
+          throw new Error("share failed");
+        },
+      )
       .mockRejectedValueOnce(new Error("reload failed"));
     const { edit, result } = await renderAutosave({ onSaved });
 
@@ -309,7 +311,7 @@ describe("useDayLogAutosave", () => {
     await act(async () => {
       await result.current.saveNow();
     });
-    expect(result.current.status).toEqual({ message: "Saved. Paused.", tone: "success" });
+    expect(result.current.status).toEqual({ message: "Saved. Paused.", tone: "info" });
 
     await edit({ mood: 3 });
     await act(async () => {

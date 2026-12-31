@@ -94,6 +94,7 @@ export type SettingsFlowScreenProps = {
   hasUnsavedSettingsChanges: boolean;
   importErrorMessage: string;
   importStatusMessage: string;
+  importStatusTone: "success" | "info";
   interfaceErrorMessage: string;
   interfaceStatusMessage: string;
   isClearingData: boolean;
@@ -189,6 +190,7 @@ export type SettingsFlowScreenProps = {
     toggleLabel: string;
   };
   trackingStatusMessage: string;
+  trackingStatusTone: "success" | "error";
   viewData: SettingsViewData;
 };
 
@@ -212,6 +214,7 @@ export function SettingsFlowScreen({
   hasUnsavedSettingsChanges,
   importErrorMessage,
   importStatusMessage,
+  importStatusTone,
   interfaceErrorMessage,
   interfaceStatusMessage,
   isClearingData,
@@ -294,6 +297,7 @@ export function SettingsFlowScreen({
   syncSummary,
   topBar,
   trackingStatusMessage,
+  trackingStatusTone,
   viewData,
 }: SettingsFlowScreenProps) {
   const styles = useThemedStyles(createSettingsFlowStyles);
@@ -388,6 +392,7 @@ export function SettingsFlowScreen({
           state={state}
           styles={styles}
           trackingStatusMessage={trackingStatusMessage}
+          trackingStatusTone={trackingStatusTone}
           viewData={viewData}
         />
       ) : null}
@@ -480,6 +485,7 @@ export function SettingsFlowScreen({
           preview={importPreview}
           restoreReminders={pendingImportPreview?.restoreReminders ?? false}
           statusMessage={importStatusMessage}
+          statusTone={importStatusTone}
           viewData={viewData.import}
         />
       ) : null}

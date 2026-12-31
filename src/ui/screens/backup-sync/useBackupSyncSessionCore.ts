@@ -161,7 +161,17 @@ export function useBackupSyncSessionCore({
     retryAfterSeconds?: number | undefined;
     deviceName?: string | undefined;
   } | null>(null);
-  const [accountStatusMessage, setAccountStatusMessage] = useState("");
+  const [accountStatus, setAccountStatus] = useState<{
+    message: string;
+    tone: "success" | "info";
+  }>({ message: "", tone: "success" });
+  // "info" for a result that is not all done: the banner takes a success away
+  // after a moment, and such a note has to stay.
+  const setAccountStatusMessage = useCallback(
+    (message: string, tone: "success" | "info" = "success") =>
+      setAccountStatus({ message, tone }),
+    [],
+  );
   const [generatedRecoveryPhrase, setGeneratedRecoveryPhrase] = useState("");
   const [generatedRecoveryCode, setGeneratedRecoveryCode] = useState("");
   // The managed Account ID that arrives with a registration's recovery code;
@@ -570,7 +580,7 @@ export function useBackupSyncSessionCore({
   const resetFeedbackMessages = useCallback(() => {
     setErrorState(null);
     setAccountStatusMessage("");
-  }, []);
+  }, [setAccountStatusMessage]);
 
   const revertUnsavedSync = useCallback(() => {
     resetFeedbackMessages();
@@ -784,7 +794,7 @@ export function useBackupSyncSessionCore({
     // Feedback
     errorState,
     setErrorState,
-    accountStatusMessage,
+    accountStatus,
     setAccountStatusMessage,
     resetFeedbackMessages,
     revertUnsavedSync,

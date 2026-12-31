@@ -160,6 +160,7 @@ export type BackupSyncFlowScreenProps = {
   showPartnerSection: boolean;
   partnerStatusMessage: string;
   statusMessage: string;
+  statusTone: "success" | "info";
   // Pending TOTP challenge from login; non-null only between password
   // verification and code completion. The flow swaps the setup section for a
   // dedicated challenge form while it is present.
@@ -292,6 +293,7 @@ export function BackupSyncFlowScreen({
   showPartnerSection,
   partnerStatusMessage,
   statusMessage,
+  statusTone,
   pendingTOTPChallenge,
   totpChallengeCode,
   onTOTPChallengeCodeChange,
@@ -526,6 +528,7 @@ export function BackupSyncFlowScreen({
         recoveryPhraseValue={recoveryPhraseValue}
         showCardHeader={!showStandaloneHeader}
         statusMessage={statusMessage}
+        statusTone={statusTone}
         viewData={viewData}
       />
       {signedDevicesEntry ? (

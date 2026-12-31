@@ -97,6 +97,7 @@ type SettingsSyncSetupSectionProps = {
   recoveryPhraseValue: string;
   showCardHeader?: boolean;
   statusMessage: string;
+  statusTone: "success" | "info";
   viewData: SettingsViewData["account"];
 };
 
@@ -151,6 +152,7 @@ export function SettingsSyncSetupSection({
   recoveryPhraseValue,
   showCardHeader = true,
   statusMessage,
+  statusTone,
   viewData,
 }: SettingsSyncSetupSectionProps) {
   const styles = useThemedStyles(createStyles);
@@ -313,7 +315,7 @@ export function SettingsSyncSetupSection({
           <StatusBanner
             message={statusMessage}
             testID="settings-sync-status-banner"
-            tone="success"
+            tone={statusTone}
           />
         ) : null}
 

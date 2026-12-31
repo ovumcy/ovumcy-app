@@ -20,6 +20,7 @@ import {
   resolveJournalEntryDate,
   resolveDaySaveMessage,
   resolveDaySaveMessageKey,
+  resolveDaySaveTone,
 } from "./dashboard-view-service";
 import { addDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
@@ -1064,14 +1065,19 @@ describe("dashboard-view-service", () => {
     });
 
     it("resolves the save message with the default English locale when none is passed", () => {
-      const profile = regularProfile();
-      const projection = makeProjection(profile, cycleStartRecords);
+      expect(resolveDaySaveMessage("self_care")).toBe(resolveDaySaveMessage("self_care", "en"));
+    });
 
-      // Omitting the locale argument exercises the default-parameter path; the
-      // resolved copy must match an explicit "en" request.
-      expect(resolveDaySaveMessage("2026-03-10", profile, projection)).toBe(
-        resolveDaySaveMessage("2026-03-10", profile, projection, "en"),
-      );
+    it.each([
+      ["pregnancy_active", "info"],
+      ["pregnancy_paused", "info"],
+      ["pregnancy_concluded", "info"],
+      ["self_care", "success"],
+      ["fertile", "success"],
+      ["neutral", "success"],
+    ] as const)("shows %s as %s: a text on when to seek care is a note that stays", (key, tone) => {
+      expect(resolveDaySaveTone(key)).toBe(tone);
+      expect(/seek medical care/.test(resolveDaySaveMessage(key))).toBe(tone === "info");
     });
   });
 });

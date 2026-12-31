@@ -200,6 +200,7 @@ export function useSettingsScreenController({
   const [isImporting, setIsImporting] = useState(false);
   const [importErrorMessage, setImportErrorMessage] = useState("");
   const [importStatusMessage, setImportStatusMessage] = useState("");
+  const [importStatusTone, setImportStatusTone] = useState<"success" | "info">("success");
   const [pendingImportPreview, setPendingImportPreview] =
     useState<PendingImportPreview | null>(null);
   const [interfaceErrorMessage, setInterfaceErrorMessage] = useState("");
@@ -209,6 +210,7 @@ export function useSettingsScreenController({
     "success" | "error" | "info"
   >("success");
   const [trackingStatusMessage, setTrackingStatusMessage] = useState("");
+  const [trackingStatusTone, setTrackingStatusTone] = useState<"success" | "error">("success");
   const [createSymptomDraft, setCreateSymptomDraft] = useState<SymptomDraftValues>(
     () => createDefaultSymptomDraft(),
   );
@@ -410,6 +412,7 @@ export function useSettingsScreenController({
       setReminderStatusTone,
       setState,
       setTrackingStatusMessage,
+      setTrackingStatusTone,
       reminderNow: now,
       reminderScheduler,
       partnerShareSecretStore,
@@ -572,6 +575,7 @@ export function useSettingsScreenController({
     resetImportMessages,
     setImportErrorMessage,
     setImportStatusMessage,
+    setImportStatusTone,
     setIsImporting,
     setPendingImportPreview,
     setState: commitState,
@@ -622,6 +626,7 @@ export function useSettingsScreenController({
       hasUnsavedSettingsChanges,
       importErrorMessage,
       importStatusMessage,
+      importStatusTone,
       interfaceErrorMessage,
       interfaceStatusMessage: unlessChangedSince(interfaceStatusMessage, isInterfaceDirty),
       isClearingData,
@@ -1012,6 +1017,7 @@ export function useSettingsScreenController({
       state: readyState,
       syncSummary,
       trackingStatusMessage: unlessChangedSince(trackingStatusMessage, isTrackingDirty),
+      trackingStatusTone,
       viewData,
     },
     loadingDescription: shellCopy.loading.settingsDescription,

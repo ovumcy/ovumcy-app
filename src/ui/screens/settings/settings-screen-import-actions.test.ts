@@ -48,6 +48,7 @@ function createContext() {
     resetImportMessages: jest.fn(),
     setImportErrorMessage: jest.fn(),
     setImportStatusMessage: jest.fn(),
+    setImportStatusTone: jest.fn(),
     setIsImporting: jest.fn(),
     setPendingImportPreview: jest.fn(),
     setState: jest.fn(),
