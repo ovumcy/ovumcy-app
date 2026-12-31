@@ -1,10 +1,6 @@
 const WIPE_MARK_STORE_KEY = "ovumcy.wipe-in-progress";
-
-/**
- * What a wipe that was begun still has to delete: "all" the diary and the
- * secrets, "secrets" only the secrets. The entry holds nothing else.
- */
-export type WipeMark = "all" | "secrets";
+const MARK_SET = "wipe";
+const MARK_SPENT = "none";
 
 export interface WipeMarkStoreBackend {
   deleteItem(key: string): Promise<void>;
@@ -12,26 +8,35 @@ export interface WipeMarkStoreBackend {
   setItem(key: string, value: string): Promise<void>;
 }
 
+/**
+ * Notes that a wipe of this device was begun and has not come to its end. The
+ * entry holds nothing else.
+ */
 export interface WipeMarkStore {
   clearWipeMark(): Promise<void>;
-  readWipeMark(): Promise<WipeMark | null>;
-  writeWipeMark(mark: WipeMark): Promise<void>;
+  isWipeMarked(): Promise<boolean>;
+  markWipe(): Promise<void>;
 }
 
 export function createWipeMarkStore(backend: WipeMarkStoreBackend): WipeMarkStore {
   return {
+    // A mark that cannot be deleted is overwritten, so that it never asks for
+    // what is stored after the wipe. The failed delete is still reported.
     async clearWipeMark(): Promise<void> {
-      await backend.deleteItem(WIPE_MARK_STORE_KEY);
+      try {
+        await backend.deleteItem(WIPE_MARK_STORE_KEY);
+      } catch (error) {
+        await backend.setItem(WIPE_MARK_STORE_KEY, MARK_SPENT);
+        throw error;
+      }
     },
 
-    // An unknown value asks for no deletion.
-    async readWipeMark(): Promise<WipeMark | null> {
-      const value = await backend.getItem(WIPE_MARK_STORE_KEY);
-      return value === "all" || value === "secrets" ? value : null;
+    async isWipeMarked(): Promise<boolean> {
+      return (await backend.getItem(WIPE_MARK_STORE_KEY)) === MARK_SET;
     },
 
-    async writeWipeMark(mark: WipeMark): Promise<void> {
-      await backend.setItem(WIPE_MARK_STORE_KEY, mark);
+    async markWipe(): Promise<void> {
+      await backend.setItem(WIPE_MARK_STORE_KEY, MARK_SET);
     },
   };
 }

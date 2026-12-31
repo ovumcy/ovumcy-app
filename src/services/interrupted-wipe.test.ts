@@ -10,7 +10,7 @@ import {
   type InMemorySecureStoreBackend,
 } from "../test/secure-store-inventory";
 import { runAppLaunchTasks } from "./app-launch-tasks";
-import { WIPE_MARK_READ_TIMEOUT_MS } from "./interrupted-wipe-service";
+import { finishInterruptedWipe, WIPE_MARK_READ_TIMEOUT_MS } from "./interrupted-wipe-service";
 import { clearAllLocalSettingsData } from "./settings-danger-zone-service";
 
 jest.mock("./export-artifact-cleanup", () => ({
@@ -34,17 +34,23 @@ const secretKeys = listSecureStoreKeysFromSource()
   .filter((key) => key !== "ovumcy.local-data-key" && key !== MARK_KEY);
 
 async function createPhone() {
-  const storage = createVolatileWebAppStorage();
+  const storage: LocalAppStorage = createVolatileWebAppStorage();
   await storage.writeProfileRecord({ ...createDefaultProfileRecord(), cycleLength: 31 });
-  await storage.writeBootstrapState({
-    ...(await storage.readBootstrapState()),
-    hasCompletedOnboarding: true,
-  });
-  await storage.writeDayLogRecord({ ...createEmptyDayLogRecord(DAY), notes: "before" });
+  await writeDay(storage, "before");
   return { storage, backend: createInMemorySecureStoreBackend(secretKeys) };
 }
 
 type Phone = Awaited<ReturnType<typeof createPhone>>;
+
+async function createMarkedPhone() {
+  const phone = await createPhone();
+  await createSecretStoresOverBackend(phone.backend).wipeScopeSecretStores.wipeMarkStore.markWipe();
+  return phone;
+}
+
+function writeDay(storage: LocalAppStorage, notes: string) {
+  return storage.writeDayLogRecord({ ...createEmptyDayLogRecord(DAY), notes });
+}
 
 // The app as it runs until the system ends it before its `lastStep`-th change:
 // that change and everything after it never happen. They are refused, not left
@@ -68,12 +74,62 @@ function endedBefore(phone: Phone, lastStep: number) {
     deleteItem: (key) => step(() => phone.backend.deleteItem(key)),
     setItem: (key, value) => step(() => phone.backend.setItem(key, value)),
   };
-  return { storage, ...createSecretStoresOverBackend(backend), stepsTaken: () => steps };
+  return {
+    storage,
+    ...createSecretStoresOverBackend(backend),
+    cameToItsEnd: () => steps < lastStep,
+  };
+}
+
+function withFailingDelete(phone: Phone, failing: string): Phone {
+  return {
+    ...phone,
+    backend: {
+      ...phone.backend,
+      deleteItem: async (key) => {
+        if (key === failing) {
+          throw new Error("keychain locked");
+        }
+        await phone.backend.deleteItem(key);
+      },
+    },
+  };
+}
+
+function withFailingReset(phone: Phone): Phone {
+  return {
+    ...phone,
+    storage: {
+      ...phone.storage,
+      clearAllLocalData: jest.fn().mockRejectedValue(new Error("disk full")),
+    },
+  };
 }
 
 async function launch({ storage, backend }: Phone, onSettled?: () => void) {
   const { syncSecretStore, wipeScopeSecretStores } = createSecretStoresOverBackend(backend);
   await runAppLaunchTasks(storage, scheduler, onSettled, syncSecretStore, wipeScopeSecretStores);
+}
+
+function clearLocalData({ storage, backend }: Phone) {
+  const { syncSecretStore, wipeScopeSecretStores } = createSecretStoresOverBackend(backend);
+  return clearAllLocalSettingsData(storage, syncSecretStore, wipeScopeSecretStores);
+}
+
+// What the person stores after a wipe: a day, and the secrets of a new sign-in.
+async function startOver({ storage, backend }: Phone) {
+  await writeDay(storage, "after");
+  for (const key of secretKeys) {
+    await backend.setItem(key, "after");
+  }
+}
+
+async function holdsWhatWasStoredSince({ storage, backend }: Phone) {
+  const secrets = await Promise.all(secretKeys.map((key) => backend.getItem(key)));
+  return (
+    (await storage.readStoredDayLogRecord(DAY))?.notes === "after" &&
+    secrets.every((value) => value === "after")
+  );
 }
 
 async function isWhole({ storage, backend }: Phone) {
@@ -93,38 +149,44 @@ async function isEmpty({ storage, backend }: Phone) {
 
 describe("a wipe that the system ended half way", () => {
   it.each([
-    ["Clear local data", clearAllLocalSettingsData],
+    ["Clear local data", createPhone, 1, clearAllLocalSettingsData],
     [
       "the local part of an account deletion",
+      createPhone,
+      1,
       (...args: Parameters<typeof clearAllLocalSettingsData>) =>
         finishLocalAccountDeletion(...args, scheduler),
     ],
-  ])("is finished at the next start, wherever it stopped (%s)", async (_label, wipe) => {
-    let finished = false;
-    let stops = 0;
-    for (let lastStep = 1; !finished; lastStep += 1) {
-      const phone = await createPhone();
-      const app = endedBefore(phone, lastStep);
-      await wipe(app.storage, app.syncSecretStore, app.wipeScopeSecretStores);
-      finished = app.stepsTaken() < lastStep;
+    // Its mark is there before it starts.
+    ["the finishing start itself", createMarkedPhone, 0, finishInterruptedWipe],
+  ])(
+    "is finished at the next start, wherever it stopped (%s)",
+    async (_label, createWithMark, stepsBeforeTheMark, wipe) => {
+      let finished = false;
+      let stops = 0;
+      for (let lastStep = 1; !finished; lastStep += 1) {
+        const phone = await createWithMark();
+        const app = endedBefore(phone, lastStep);
+        await wipe(app.storage, app.syncSecretStore, app.wipeScopeSecretStores);
+        finished = app.cameToItsEnd();
 
-      if (!finished) {
-        stops += 1;
         // Before the mark is written nothing is deleted either.
-        const untouched = lastStep === 1;
-        expect(await isWhole(phone)).toBe(untouched);
-        await launch(phone);
-        expect(await isWhole(phone)).toBe(untouched);
+        const untouched = lastStep <= stepsBeforeTheMark;
+        if (!finished) {
+          stops += 1;
+          expect(await isWhole(phone)).toBe(untouched);
+          await launch(phone);
+          expect(await isWhole(phone)).toBe(untouched);
+        }
+        expect(await isEmpty(phone)).toBe(!untouched);
       }
-      expect(await isEmpty(phone)).toBe(lastStep > 1);
-    }
-    // The mark, the database, the mark's next stage and every secret.
-    expect(stops).toBeGreaterThan(secretKeys.length);
-  });
+      // The mark, the database and every secret.
+      expect(stops).toBeGreaterThan(secretKeys.length);
+    },
+  );
 
   it("opens no screen before it is finished", async () => {
-    const phone = await createPhone();
-    await phone.backend.setItem(MARK_KEY, "all");
+    const phone = await createMarkedPhone();
     let emptyAtSettle: Promise<boolean> | null = null;
 
     await launch(phone, () => {
@@ -188,138 +250,58 @@ describe("a wipe that the system ended half way", () => {
   });
 });
 
-describe("a finishing wipe that fails", () => {
-  it("clears the rest and tries the failing secret again at the next start, never the new diary", async () => {
-    const phone = await createPhone();
-    await phone.backend.setItem(MARK_KEY, "all");
+describe("a wipe that came to its end with a failure", () => {
+  it.each([
+    ["Clear local data", createPhone, clearLocalData],
+    ["the finishing start", createMarkedPhone, (phone: Phone) => launch(phone)],
+  ])("deletes nothing stored since at a later start (%s)", async (_label, create, wipe) => {
+    const failures = [
+      withFailingReset,
+      (phone: Phone) => withFailingDelete(phone, secretKeys[0] as string),
+      (phone: Phone) => withFailingDelete(phone, MARK_KEY),
+    ];
+    for (const withFailure of failures) {
+      const phone = await create();
+      await wipe(withFailure(phone));
+
+      await startOver(phone);
+      await launch(phone);
+
+      expect(await holdsWhatWasStoredSince(phone)).toBe(true);
+    }
+  });
+
+  it("still deletes everything else when the finishing start cannot delete one part", async () => {
     const failing = secretKeys[0] as string;
+    const keptSecret = await createMarkedPhone();
+    await launch(withFailingDelete(keptSecret, failing));
+    expect(await keptSecret.storage.readStoredDayLogRecord(DAY)).toBeNull();
+    expect(keptSecret.backend.keys()).toEqual([failing]);
 
-    await launch({
-      ...phone,
-      backend: {
-        ...phone.backend,
-        deleteItem: async (key) => {
-          if (key === failing) {
-            throw new Error("keychain locked");
-          }
-          await phone.backend.deleteItem(key);
-        },
-      },
-    });
-    expect(phone.backend.keys()).toEqual([failing, MARK_KEY].sort());
-
-    await phone.storage.writeDayLogRecord({ ...createEmptyDayLogRecord(DAY), notes: "after" });
-    await launch(phone);
-
-    expect(phone.backend.keys()).toEqual([]);
-    expect((await phone.storage.readStoredDayLogRecord(DAY))?.notes).toBe("after");
+    const keptDiary = await createMarkedPhone();
+    await launch(withFailingReset(keptDiary));
+    expect(keptDiary.backend.keys()).toEqual([]);
   });
 
-  it("tries the database again while the old diary is still in it", async () => {
-    const phone = await createPhone();
-    await phone.backend.setItem(MARK_KEY, "all");
-
-    await launch({
-      ...phone,
-      storage: {
-        ...phone.storage,
-        clearAllLocalData: jest.fn().mockRejectedValue(new Error("disk full")),
-      },
+  it("reports the failure when only its mark cannot be deleted", async () => {
+    await expect(clearLocalData(withFailingDelete(await createPhone(), MARK_KEY))).resolves.toEqual({
+      ok: false,
+      errorCode: "generic",
     });
-    expect(await phone.storage.readStoredDayLogRecord(DAY)).not.toBeNull();
-    expect(phone.backend.keys()).toEqual([MARK_KEY]);
-
-    await launch(phone);
-    expect(await isEmpty(phone)).toBe(true);
-  });
-
-  it("does not wipe a new diary when the database was emptied although its reset failed", async () => {
-    const phone = await createPhone();
-    await phone.backend.setItem(MARK_KEY, "all");
-
-    await launch({
-      ...phone,
-      storage: {
-        ...phone.storage,
-        clearAllLocalData: async () => {
-          await phone.storage.clearAllLocalData();
-          throw new Error("old key not deleted");
-        },
-      },
-    });
-    await phone.storage.writeDayLogRecord({ ...createEmptyDayLogRecord(DAY), notes: "after" });
-    await launch(phone);
-
-    expect((await phone.storage.readStoredDayLogRecord(DAY))?.notes).toBe("after");
-  });
-
-  it("keeps trying when the database cannot even be read", async () => {
-    const phone = await createPhone();
-    await phone.backend.setItem(MARK_KEY, "all");
-
-    await launch({
-      ...phone,
-      storage: {
-        ...phone.storage,
-        clearAllLocalData: jest.fn().mockRejectedValue(new Error("not a database")),
-        readBootstrapState: jest.fn().mockRejectedValue(new Error("not a database")),
-      },
-    });
-
-    expect(await phone.backend.getItem(MARK_KEY)).toBe("all");
-  });
-});
-
-describe("a wipe whose failure the person is told of", () => {
-  it("leaves no mark, so a later start wipes nothing entered since", async () => {
-    const phone = await createPhone();
-    const { syncSecretStore, wipeScopeSecretStores } = createSecretStoresOverBackend(phone.backend);
-
-    await expect(
-      clearAllLocalSettingsData(
-        {
-          ...phone.storage,
-          clearAllLocalData: jest.fn().mockRejectedValue(new Error("disk full")),
-        },
-        syncSecretStore,
-        wipeScopeSecretStores,
-      ),
-    ).resolves.toEqual({ ok: false, errorCode: "generic" });
-    await launch(phone);
-
-    expect(phone.backend.keys()).toEqual([]);
-    expect(await phone.storage.readStoredDayLogRecord(DAY)).not.toBeNull();
   });
 
   it("wipes everything also when no mark can be written", async () => {
     const phone = await createPhone();
-    const { syncSecretStore, wipeScopeSecretStores } = createSecretStoresOverBackend({
-      ...phone.backend,
-      setItem: jest.fn().mockRejectedValue(new Error("keychain full")),
-    });
 
     await expect(
-      clearAllLocalSettingsData(phone.storage, syncSecretStore, wipeScopeSecretStores),
+      clearLocalData({
+        ...phone,
+        backend: {
+          ...phone.backend,
+          setItem: jest.fn().mockRejectedValue(new Error("keychain full")),
+        },
+      }),
     ).resolves.toEqual({ ok: true });
     expect(await isEmpty(phone)).toBe(true);
-  });
-
-  it("reports a failure when its mark cannot be deleted", async () => {
-    const phone = await createPhone();
-    const { syncSecretStore, wipeScopeSecretStores } = createSecretStoresOverBackend({
-      ...phone.backend,
-      deleteItem: async (key) => {
-        if (key === MARK_KEY) {
-          throw new Error("keychain locked");
-        }
-        await phone.backend.deleteItem(key);
-      },
-    });
-
-    await expect(
-      clearAllLocalSettingsData(phone.storage, syncSecretStore, wipeScopeSecretStores),
-    ).resolves.toEqual({ ok: false, errorCode: "generic" });
-    // What the mark still asks for is the secrets only.
-    expect(await phone.backend.getItem(MARK_KEY)).toBe("secrets");
   });
 });
