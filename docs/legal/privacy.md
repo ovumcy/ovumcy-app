@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-27. Published at `https://ovumcy.com/privacy`.
+Last updated: 2026-12-31. Published at `https://ovumcy.com/privacy`.
 
 > **Not launched yet.** The Ovumcy app and Ovumcy Cloud have not been released to the public,
 > and nothing can be bought in them. The parts of this policy about the app, purchases, sync
@@ -35,8 +35,8 @@ yourself is controlled by you, not by us.
 | --- | --- | --- |
 | Your device | Everything you enter: periods and cycles, symptoms (including your own symptom names), mood, notes, sexual activity, basal temperature, cervical mucus, ovulation and pregnancy tests, cycle factors, weight, blood pressure, pregnancy, postpartum and screening answers, reminder labels, an optional crisis-support contact, your usage goal and optional age group, and settings. Also the time of your last planned period and fertile-window reminder with the cycle it belongs to | Only you. Record contents are encrypted with a key kept in the device's secure keystore; a few index fields, such as the date of some pregnancy records, are not encrypted |
 | Your device's notification store | Reminder text and its scheduled time. Text is generic unless you choose to show a custom label. The time can reveal predicted dates or a pregnancy | Your operating system |
-| Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
-| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); Google Play purchase records (a hash of each purchase token, the token itself encrypted while it may still be needed, with product, plan, state and end date) and a random store reference (see Buying through Google Play); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
+| Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID, the label you give it, when it was added and when it last connected; for each sign-in a hash of its token, the device it belongs to, and when it began, was last used and ends; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
+| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens, with when each sign-in began, was last used and ends; subscription and entitlement status (plan, billing period, status, price, period dates, store references); Google Play purchase records (a hash of each purchase token, the token itself encrypted while it may still be needed, with product, plan, state and end date) and a random store reference (see Buying through Google Play); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
 | Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We never receive your card details. For an Ovumcy Cloud subscription we receive the purchase details described under Buying through Google Play. The app sends us nothing about a pregnancy & postpartum module purchase; Google may notify our server of one, for example when it is refunded or revoked. As the seller, we also see the store's sales reports and order records |
 
@@ -144,6 +144,12 @@ update it when netcup tells us.
 - **On your device:** until you delete it. Ovumcy never removes records on a schedule.
 - **Sessions:** a sign-in lasts up to 30 days, or up to 90 days between uses on a device
   that renews it. Expired session and reset records are removed daily.
+- **Devices:** the sync server keeps a device's entry (ID, label and times) until you remove
+  the device in Backup & sync, or until the account's data there is deleted. Removing a device
+  ends its sign-in to sync. It erases nothing on that device: the diary stays there, and so
+  does the key that opens your backup. A device signed in to Ovumcy Cloud also keeps that
+  sign-in and can connect to sync again. Changing your password ends the sign-ins of all your
+  other devices.
 - **When a subscription ends:** sync stops at once. Your encrypted backup is kept for 60
   days in case you renew, then deleted. Your account stays until you delete it, or until
   12 months pass without use (see Accounts nobody signs in to).
@@ -230,7 +236,8 @@ directly at support@ovumcy.app. The controller is established in Serbia and offe
 people in the EU. Ovumcy Cloud stores health data only as ciphertext encrypted on the user's device;
 the server holds no key that can decrypt it. The data the server can read is account data:
 a randomly generated account ID, password and recovery-code hashes, an encrypted two-factor secret,
-subscription status, Google Play purchase records and a random store reference, device IDs and labels, partner grant records, and a log of account
+subscription status, Google Play purchase records and a random store reference, device IDs and
+labels, the times of sign-ins and connections, partner grant records, and a log of account
 actions. The service does no tracking or profiling and sends no email. IP addresses are used
 only in memory for rate limiting.
 

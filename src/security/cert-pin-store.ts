@@ -1,6 +1,7 @@
-// cert-pin-store owns the per-host TLS leaf-certificate SPKI fingerprints the
-// device has previously observed and elected to trust under the Trust On First
-// Use (TOFU) model documented in `docs/sync-trust-model.md`.
+// cert-pin-store can hold the TLS leaf-certificate SPKI fingerprint that a
+// device trusts for a host. Nothing in the app writes or checks one today, only
+// a wipe clears the entry: a self-hosted server is not pinned ("Self-hosted:
+// nothing is pinned" in `docs/sync-trust-model.md`).
 //
 // The store deliberately keeps a host -> record map in a single SecureStore
 // entry rather than one entry per host: pins are integrity-critical (an

@@ -86,7 +86,7 @@ The only deliberate exception to "no secret in a URL" is the managed partner inv
 
 ## What the Managed Cloud Sees
 
-The cloud sees a randomly generated Account ID (no email address), billing and entitlement state, device IDs and labels, wrapped-key metadata, blob size, checksum and generation, partner invite and grant metadata, and request metadata. It stores ciphertext for the sync blob and each partner projection and does not hold the master key or any grant key. See [docs/sync-trust-model.md](sync-trust-model.md) for the planes, key hierarchy and what a malicious or compromised cloud can and cannot do.
+The cloud sees a randomly generated Account ID (no email address), billing and entitlement state, device IDs and labels with the times a device was added and last connected, the times of each sign-in and the device it belongs to, wrapped-key metadata, blob size, checksum and generation, partner invite and grant metadata, and request metadata. It stores ciphertext for the sync blob and each partner projection and does not hold the master key or any grant key. See [docs/sync-trust-model.md](sync-trust-model.md) for the planes, key hierarchy and what a malicious or compromised cloud can and cannot do.
 
 ## Partner Share Minimization
 
