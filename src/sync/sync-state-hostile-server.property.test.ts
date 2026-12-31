@@ -163,7 +163,11 @@ async function walk(steps: Step[]) {
       expect(bodies()).toContain(own.entry);
     }
     own.entry = newest();
-    own.generation = server.state.blob?.generation ?? own.generation;
+    // A look at the list verifies no backup, and only a start-over counts from the beginning.
+    if (action !== "list") {
+      const generation = server.state.blob?.generation ?? 0;
+      own.generation = isOtherList ? generation : Math.max(own.generation, generation);
+    }
     if (action === "remove") {
       removals.push({ entry: own.entry, deviceID: target });
     }
