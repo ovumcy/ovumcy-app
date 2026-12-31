@@ -41,7 +41,8 @@ import {
 import { clearStoredSyncSecrets, readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 
 const NOW = new Date("2026-12-26T10:00:00.000Z");
-const LATER = "2027-01-26T10:00:00.000Z";
+// The session refresh compares it with the real clock, so it must stay ahead.
+const LATER = "2099-01-26T10:00:00.000Z";
 const HOME = "https://192.168.1.20:8080";
 const CLOUD = "https://sync.ovumcy.cloud";
 const FLOOR = NOW.getTime() - 60_000;
