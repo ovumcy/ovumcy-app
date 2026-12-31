@@ -92,7 +92,7 @@ export type RestartQuestionView = {
 
 export function buildRestartQuestionView(
   asked: RestartQuestion,
-  { restart: { question: copy, credentials }, names }: RestartTexts,
+  { restart: { question: copy, credentials, firstBackup }, names }: RestartTexts,
   language: InterfaceLanguage,
 ): RestartQuestionView {
   const { way, list, backup } = asked;
@@ -109,7 +109,7 @@ export function buildRestartQuestionView(
   if (replacesOtherList) {
     stress(copy.startedElsewhere);
   }
-  say(copy.effects[way]);
+  say(asked.isFirstBackup ? firstBackup.effect : copy.effects[way]);
   if (asked.finishesEarlier) {
     say(copy.finishesEarlier);
   }
@@ -144,7 +144,9 @@ export function buildRestartQuestionView(
     say([copy.listShown, ...listDeviceNames(others, names)].join("\n"));
   }
   if (isStartOver) {
-    say(copy.allJoinAgain);
+    if (!asked.isFirstBackup) {
+      say(copy.allJoinAgain);
+    }
   } else {
     if (way === "whole_list") {
       say(copy.othersJoinAgain);
@@ -152,11 +154,15 @@ export function buildRestartQuestionView(
     say(copy.listAfter.replace("%d", String(asked.devicesAfter)));
   }
   say(copy.diaryStays);
-  if (isStartOver && !asked.finishesEarlier) {
+  if (isStartOver && !asked.finishesEarlier && !asked.isFirstBackup) {
     say(copy.nextPhrase);
   }
   // One that was begun earlier can arrive whatever is answered here.
-  say(asked.finishesEarlier ? credentials.leavesUnfinished : copy.cancelKeeps);
+  if (asked.isFirstBackup) {
+    say(firstBackup.leavesUnfinished);
+  } else {
+    say(asked.finishesEarlier ? credentials.leavesUnfinished : copy.cancelKeeps);
+  }
 
   const erases = isStartOver && backup !== null;
   return {
@@ -190,19 +196,24 @@ function formatSavedOn(updatedAt: string, language: InterfaceLanguage): string |
  * start-over that was agreed to earlier goes out again, and nothing was asked before it.
  */
 export function buildRestartCredentialLines(
-  { needsNewPhrase, leavesUnfinished }: Pick<CredentialQuestion, "needsNewPhrase" | "leavesUnfinished">,
+  {
+    needsNewPhrase,
+    leavesUnfinished,
+    isFirstBackup = false,
+  }: Pick<CredentialQuestion, "needsNewPhrase" | "leavesUnfinished" | "isFirstBackup">,
   { isStartOver, isUnasked }: { isStartOver: boolean; isUnasked: boolean },
-  { credentials, question }: RestartCopy,
+  { credentials, firstBackup, question }: RestartCopy,
 ): { explanation: string; important: string[] } {
+  const earlier = isFirstBackup ? firstBackup : credentials;
   return {
     explanation: needsNewPhrase
-      ? credentials.finish
+      ? earlier.finish
       : isStartOver
         ? credentials.startOver
         : credentials.restore,
     important: [
       ...(isUnasked ? [question.otherDeviceFirst] : []),
-      ...(leavesUnfinished ? [credentials.leavesUnfinished] : []),
+      ...(leavesUnfinished ? [earlier.leavesUnfinished] : []),
     ],
   };
 }
@@ -214,16 +225,21 @@ export type RestartOutcome = Extract<StateRestartResult, { ok: true }>;
  * leaves the person something to do.
  */
 export function buildRestartOutcomeLines(
-  { status, hasOtherBackup, needsPhraseChange, newPhrase }: RestartOutcome,
-  { result }: RestartCopy,
+  { status, hasOtherBackup, needsPhraseChange, newPhrase, isFirstBackup }: RestartOutcome,
+  { result, firstBackup }: RestartCopy,
 ): string[] {
-  const lines = [result.done[status]];
+  const isStartOver = status === "start_over";
+  const lines = [isStartOver && isFirstBackup ? firstBackup.done : result.done[status]];
   if (!hasOtherBackup) {
     // The other backup is said by the card beside its button.
     lines.push(result.ownBackup);
   }
-  if (status === "start_over") {
-    lines.push(needsPhraseChange ? result.needsPhraseChange : result.newPhrase);
+  if (isStartOver) {
+    if (needsPhraseChange) {
+      lines.push(isFirstBackup ? firstBackup.needsPhraseChange : result.needsPhraseChange);
+    } else if (!isFirstBackup) {
+      lines.push(result.newPhrase);
+    }
   } else if (newPhrase === null) {
     // One that was shown before the server changed is said to be unused by its own card.
     lines.push(result.keptPhrase);

@@ -1057,13 +1057,72 @@ describe("a phone without keys", () => {
       ok: false,
       errorCode: "backup_from_earlier_version",
     });
-    setup.askForCredentials.mockResolvedValue({
-      ...setup.credentials,
-      recoveryPhrase: own.recoveryPhrase,
+    enterOwnPhrase(setup);
+    expect(await setup.restart()).toMatchObject(SENT_AFTER_ALL);
+    expect(setup.question()).toMatchObject({
+      list: "none",
+      hasEarlierPackage: true,
+      otherDeviceMayHelp: false,
+      ...OF_FIRST_BACKUP,
     });
-    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
-    expect(setup.question()).toMatchObject({ list: "none", hasEarlierPackage: true });
     expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
+  });
+
+  /** The phrase that the person confirmed for the first backup is the one that opens it. */
+  const enterOwnPhrase = ({ askForCredentials, credentials }: RestartSetup) =>
+    askForCredentials.mockImplementation(async (question) => {
+      expect(question).toMatchObject({ needsNewPhrase: true, isFirstBackup: true });
+      return { ...credentials, recoveryPhrase: own.recoveryPhrase };
+    });
+  const SENT_AFTER_ALL = {
+    ok: true,
+    status: "start_over",
+    isFirstBackup: true,
+    newPhrase: null,
+    needsPhraseChange: false,
+  };
+  const OF_FIRST_BACKUP = { isFirstBackup: true, finishesEarlier: false };
+
+  /** The server lost everything, and only the account service still knows of a list. */
+  async function setUpForgotten(kind: Kind) {
+    const setup = await setUpRestart(kind);
+    await loseKeys(setup);
+    setup.server.state = EMPTY;
+    setup.server.nameEntry("cd".repeat(32));
+    await confirmRecoveryPhrase(setup.input.secretStore, own.recoveryPhrase);
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "device_list_shortened",
+    });
+    return setup;
+  }
+
+  it("starts over where only the account service still knows of a list", async () => {
+    const setup = await setUpForgotten("managed");
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.server.state).toBe(EMPTY);
+
+    enterOwnPhrase(setup);
+    expect(await setup.restart()).toMatchObject(SENT_AFTER_ALL);
+    expect(setup.question()).toMatchObject({
+      way: "start_over",
+      list: "none",
+      backup: null,
+      hasEarlierPackage: false,
+      otherDeviceMayHelp: true,
+      ...OF_FIRST_BACKUP,
+    });
+    expect(setup.writes().at(-1)).toMatchObject({ operation: "start_over" });
+    expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
+    setup.server.nameEntry(null);
+    expect(await setup.upload()).toMatchObject({ ok: true });
+  });
+
+  it("does not start over because an own server names an entry", async () => {
+    const setup = await setUpForgotten("self_hosted");
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "nothing_to_replace" });
+    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
   });
 });
 

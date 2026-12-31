@@ -589,6 +589,13 @@ async function createList(
     default:
       if (created.status === "unconfirmed" && created.errorCode === "start_over_required") {
         keepObstacle(context, { code: "start_over_required", entryHash: null });
+      } else if (
+        // As in `uploadDiary`: an own server has no second record of the list.
+        run.stored.mode === "managed" &&
+        created.status === "failed" &&
+        created.errorCode === "named_entry_missing"
+      ) {
+        keepObstacle(context, { code: "named_entry_missing", entryHash: null });
       }
       throw refusalOf(created);
   }

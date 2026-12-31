@@ -33,8 +33,8 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of a start-over in %s", 
   });
 
   it("tell every state, warning and end from the others", () => {
-    const { question, result, failure, news, credentials, offer, giveUp } = copy;
-    const said = [question, result, failure, news, credentials, offer, giveUp]
+    const { question, result, failure, news, credentials, firstBackup, offer, giveUp } = copy;
+    const said = [question, result, failure, news, credentials, firstBackup, offer, giveUp]
       .flatMap((part) => textsOf(part))
       // The two ways to say "bring it back" are the title and its button.
       .filter(([key]) => !/^(titles|accept|title|label|earlierVersionLabel)/.test(key))
@@ -61,6 +61,7 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of a start-over in %s", 
 
   it("name twelve words, as many as a phrase has", () => {
     expect(copy.credentials.phraseWrong).toContain("12");
+    expect(copy.firstBackup.phraseWrong).toContain("12");
   });
 });
 

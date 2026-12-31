@@ -65,6 +65,16 @@ export type RestartCopy = {
     leavesUnfinished: string;
     phraseWrong: string;
   };
+  // In place of the words for a start-over where a refused first backup goes out after all:
+  // no new phrase is shown for it.
+  firstBackup: {
+    effect: string;
+    finish: string;
+    leavesUnfinished: string;
+    phraseWrong: string;
+    done: string;
+    needsPhraseChange: string;
+  };
   working: string;
   result: {
     title: string;
@@ -184,6 +194,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "If you cancel now, the start-over stays unfinished and can still arrive. Then keep both phrases: the earlier one and the new one.",
       phraseWrong:
         "This is not the phrase that was shown for the start-over. Check all 12 words, or leave the field empty if you no longer have it.",
+    },
+    firstBackup: {
+      effect:
+        "The app sends the first backup that you began on this device, with the diary as it is now. Only the recovery phrase that you confirmed for it opens that backup. Every other device has to join the account again with that phrase.",
+      finish:
+        "Enter the recovery phrase that you confirmed for the first backup on this device, your account password, and a current code if two-factor sign-in is on. If you no longer have that phrase, leave its field empty. The backup is made all the same, and you can set another phrase right after it.",
+      leavesUnfinished:
+        "If you cancel now, that first backup can still arrive. Keep the recovery phrase that you confirmed for it.",
+      phraseWrong:
+        "This is not the phrase that you confirmed for the first backup. Check all 12 words, or leave the field empty if you no longer have it.",
+      done: "The account has a new list with this device alone. Only the recovery phrase that you confirmed for this backup opens it. On each other device, sign in and enter that phrase, so that it joins again.",
+      needsPhraseChange:
+        "The phrase of this backup was not entered. Without it no other device can join, and if this device is lost, nobody can open the backup. If you do not have the phrase, set another one now. This device needs no phrase for that.",
     },
     working: "The app is working on the backup. Keep it open.",
     result: {
@@ -336,6 +359,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Если отменить сейчас, начало заново останется незаконченным и ещё может дойти. Тогда храните обе фразы: прежнюю и новую.",
       phraseWrong:
         "Это не та фраза, которую показали, когда вы начинали заново. Проверьте все 12 слов или оставьте поле пустым, если фразы у вас уже нет.",
+    },
+    firstBackup: {
+      effect:
+        "Приложение отправит первую копию, которую вы начали делать на этом устройстве, с дневником в его нынешнем виде. Откроет её только та фраза восстановления, которую вы для неё подтвердили. Каждому другому устройству придётся снова войти в аккаунт по этой фразе.",
+      finish:
+        "Введите фразу восстановления, которую вы подтвердили на этом устройстве для первой копии, пароль аккаунта и текущий код, если включён вход с двухфакторной защитой. Если этой фразы у вас уже нет, оставьте её поле пустым: копия всё равно будет сделана, и сразу после этого можно задать другую фразу.",
+      leavesUnfinished:
+        "Если отменить сейчас, первая копия ещё может дойти. Храните фразу восстановления, которую вы для неё подтвердили.",
+      phraseWrong:
+        "Это не та фраза, которую вы подтвердили для первой копии. Проверьте все 12 слов или оставьте поле пустым, если фразы у вас уже нет.",
+      done: "В новом списке аккаунта пока только это устройство. Копию открывает только та фраза восстановления, которую вы для неё подтвердили. На каждом другом устройстве войдите в аккаунт и введите эту фразу, чтобы оно снова в него попало.",
+      needsPhraseChange:
+        "Фразу этой копии вы не ввели. Без неё ни одно другое устройство не сможет войти в аккаунт, а если это устройство пропадёт, копию не откроет никто. Если фразы у вас нет, задайте сейчас другую. Этому устройству фраза для этого не нужна.",
     },
     working: "Приложение работает с резервной копией. Не закрывайте его.",
     result: {
@@ -490,6 +526,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Si cancelas ahora, el nuevo comienzo queda sin terminar y aún puede llegar. En ese caso guarda las dos frases: la anterior y la nueva.",
       phraseWrong:
         "Esta no es la frase que se mostró al empezar de nuevo. Comprueba las 12 palabras, o deja el campo vacío si ya no la tienes.",
+    },
+    firstBackup: {
+      effect:
+        "La aplicación envía la primera copia que empezaste en este dispositivo, con el diario tal como está ahora. Solo la abre la frase de recuperación que confirmaste para ella. Todos los demás dispositivos tendrán que unirse otra vez a la cuenta con esa frase.",
+      finish:
+        "Escribe la frase de recuperación que confirmaste en este dispositivo para la primera copia, la contraseña de tu cuenta y un código actual si usas la verificación en dos pasos. Si ya no tienes esa frase, deja su campo vacío. La copia se hace igualmente, y justo después puedes poner otra frase.",
+      leavesUnfinished:
+        "Si cancelas ahora, esa primera copia aún puede llegar. Guarda la frase de recuperación que confirmaste para ella.",
+      phraseWrong:
+        "Esta no es la frase que confirmaste para la primera copia. Comprueba las 12 palabras, o deja el campo vacío si ya no la tienes.",
+      done: "La cuenta tiene una lista nueva solo con este dispositivo. Solo la frase de recuperación que confirmaste para esta copia la abre. En cada uno de los demás dispositivos, inicia sesión y escribe esa frase para que vuelva a unirse.",
+      needsPhraseChange:
+        "No se escribió la frase de esta copia. Sin ella ningún otro dispositivo puede unirse, y si pierdes este dispositivo, nadie podrá abrir la copia. Si no tienes la frase, pon otra ahora. Este dispositivo no necesita ninguna frase para eso.",
     },
     working: "La aplicación está trabajando con la copia. No la cierres.",
     result: {
@@ -648,6 +697,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       phraseWrong:
         "Das ist nicht die Phrase, die beim Neubeginn angezeigt wurde. Prüfen Sie alle 12 Wörter, oder lassen Sie das Feld leer, wenn Sie sie nicht mehr haben.",
     },
+    firstBackup: {
+      effect:
+        "Die App sendet die erste Sicherung, die Sie auf diesem Gerät begonnen haben, mit dem Tagebuch, wie es jetzt ist. Nur die Wiederherstellungsphrase, die Sie dafür bestätigt haben, öffnet sie. Jedes andere Gerät muss dem Konto mit dieser Phrase neu beitreten.",
+      finish:
+        "Geben Sie die Wiederherstellungsphrase ein, die Sie auf diesem Gerät für die erste Sicherung bestätigt haben, dazu Ihr Kontopasswort und einen aktuellen Code, falls die Zwei-Faktor-Anmeldung aktiv ist. Wenn Sie die Phrase nicht mehr haben, lassen Sie ihr Feld leer. Die Sicherung wird trotzdem erstellt, und gleich danach können Sie eine andere Phrase festlegen.",
+      leavesUnfinished:
+        "Wenn Sie jetzt abbrechen, kann die erste Sicherung noch ankommen. Bewahren Sie die Wiederherstellungsphrase auf, die Sie dafür bestätigt haben.",
+      phraseWrong:
+        "Das ist nicht die Phrase, die Sie für die erste Sicherung bestätigt haben. Prüfen Sie alle 12 Wörter, oder lassen Sie das Feld leer, wenn Sie sie nicht mehr haben.",
+      done: "Das Konto hat eine neue Liste, in der nur dieses Gerät steht. Nur die Wiederherstellungsphrase, die Sie für diese Sicherung bestätigt haben, öffnet sie. Melden Sie sich auf jedem anderen Gerät an und geben Sie diese Phrase ein, damit es wieder beitritt.",
+      needsPhraseChange:
+        "Die Phrase dieser Sicherung wurde nicht eingegeben. Ohne sie kann kein anderes Gerät beitreten, und wenn dieses Gerät verloren geht, kann niemand die Sicherung öffnen. Wenn Sie die Phrase nicht haben, legen Sie jetzt eine andere fest. Dieses Gerät braucht dafür keine Phrase.",
+    },
     working: "Die App arbeitet an der Sicherung. Lassen Sie sie geöffnet.",
     result: {
       title: "Zu Ihrer Sicherung",
@@ -805,6 +867,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       phraseWrong:
         "Ce n'est pas la phrase affichée quand vous avez recommencé. Vérifiez les 12 mots, ou laissez le champ vide si vous ne l'avez plus.",
     },
+    firstBackup: {
+      effect:
+        "L'application envoie la première sauvegarde que vous avez commencée sur cet appareil, avec le journal tel qu'il est maintenant. Seule la phrase de récupération que vous avez confirmée pour elle l'ouvre. Tous les autres appareils devront rejoindre le compte à nouveau avec cette phrase.",
+      finish:
+        "Saisissez la phrase de récupération que vous avez confirmée sur cet appareil pour la première sauvegarde, le mot de passe de votre compte, et un code actuel si la connexion à deux facteurs est activée. Si vous n'avez plus cette phrase, laissez son champ vide. La sauvegarde est faite quand même, et vous pouvez choisir une autre phrase juste après.",
+      leavesUnfinished:
+        "Si vous annulez maintenant, cette première sauvegarde peut encore arriver. Gardez la phrase de récupération que vous avez confirmée pour elle.",
+      phraseWrong:
+        "Ce n'est pas la phrase que vous avez confirmée pour la première sauvegarde. Vérifiez les 12 mots, ou laissez le champ vide si vous ne l'avez plus.",
+      done: "Le compte a une nouvelle liste avec cet appareil seul. Seule la phrase de récupération que vous avez confirmée pour cette sauvegarde l'ouvre. Sur chaque autre appareil, connectez-vous et saisissez cette phrase pour qu'il rejoigne le compte.",
+      needsPhraseChange:
+        "La phrase de cette sauvegarde n'a pas été saisie. Sans elle, aucun autre appareil ne peut rejoindre le compte, et si cet appareil est perdu, personne ne peut ouvrir la sauvegarde. Si vous n'avez pas la phrase, choisissez-en une autre maintenant. Cet appareil n'a besoin d'aucune phrase pour cela.",
+    },
     working: "L'application travaille sur la sauvegarde. Gardez-la ouverte.",
     result: {
       title: "À propos de votre sauvegarde",
@@ -961,6 +1036,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       phraseWrong:
         "Questa non è la frase mostrata quando hai ricominciato. Controlla tutte le 12 parole, o lascia vuoto il campo se non l'hai più.",
     },
+    firstBackup: {
+      effect:
+        "L'app invia il primo backup che avevi iniziato su questo dispositivo, con il diario com'è adesso. Lo apre solo la frase di recupero che hai confermato per quel backup. Tutti gli altri dispositivi dovranno rientrare nell'account con quella frase.",
+      finish:
+        "Inserisci la frase di recupero che hai confermato su questo dispositivo per il primo backup, la password dell'account e un codice attuale se l'accesso a due fattori è attivo. Se non hai più quella frase, lascia vuoto il suo campo. Il backup viene creato lo stesso, e subito dopo puoi impostare un'altra frase.",
+      leavesUnfinished:
+        "Se annulli ora, quel primo backup può ancora arrivare. Conserva la frase di recupero che hai confermato per quel backup.",
+      phraseWrong:
+        "Questa non è la frase che hai confermato per il primo backup. Controlla tutte le 12 parole, o lascia vuoto il campo se non l'hai più.",
+      done: "L'account ha un nuovo elenco con questo solo dispositivo. Solo la frase di recupero che hai confermato per questo backup lo apre. Su ogni altro dispositivo accedi e inserisci quella frase, così rientra.",
+      needsPhraseChange:
+        "La frase di questo backup non è stata inserita. Senza di essa nessun altro dispositivo può entrare, e se questo dispositivo va perso nessuno può aprire il backup. Se non hai la frase, impostane un'altra adesso. A questo dispositivo non serve alcuna frase per farlo.",
+    },
     working: "L'app sta lavorando sul backup. Tienila aperta.",
     result: {
       title: "Il tuo backup",
@@ -1113,6 +1201,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Hvis du annullerer nu, er den nye start ikke afsluttet og kan stadig nå frem. Behold så begge fraser: den tidligere og den nye.",
       phraseWrong:
         "Det er ikke frasen, der blev vist, da du begyndte forfra. Kontrollér alle 12 ord, eller lad feltet stå tomt, hvis du ikke længere har den.",
+    },
+    firstBackup: {
+      effect:
+        "Appen sender den første backup, som du begyndte på på denne enhed, med dagbogen, som den er nu. Kun den gendannelsesfrase, du bekræftede til den, åbner den. Alle andre enheder skal med i kontoen igen ved hjælp af den frase.",
+      finish:
+        "Indtast den gendannelsesfrase, du bekræftede på denne enhed til den første backup, adgangskoden til din konto og en aktuel kode, hvis totrinslogin er slået til. Hvis du ikke længere har frasen, så lad feltet stå tomt. Backuppen laves alligevel, og lige bagefter kan du vælge en anden frase.",
+      leavesUnfinished:
+        "Hvis du annullerer nu, kan den første backup stadig nå frem. Behold den gendannelsesfrase, du bekræftede til den.",
+      phraseWrong:
+        "Det er ikke den frase, du bekræftede til den første backup. Kontrollér alle 12 ord, eller lad feltet stå tomt, hvis du ikke længere har den.",
+      done: "Kontoen har en ny liste med kun denne enhed. Kun den gendannelsesfrase, du bekræftede til denne backup, åbner den. Log ind på hver af de andre enheder, og indtast den frase, så de kommer med igen.",
+      needsPhraseChange:
+        "Frasen til denne backup blev ikke indtastet. Uden den kan ingen anden enhed komme med, og hvis denne enhed går tabt, kan ingen åbne backuppen. Hvis du ikke har frasen, så vælg en anden nu. Denne enhed skal ikke bruge nogen frase til det.",
     },
     working: "Appen arbejder på backuppen. Hold den åben.",
     result: {
@@ -1268,6 +1369,19 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Jika anda batalkan sekarang, permulaan semula itu belum selesai dan masih boleh sampai. Jadi simpan kedua-dua frasa: yang terdahulu dan yang baharu.",
       phraseWrong:
         "Ini bukan frasa yang dipaparkan semasa anda bermula semula. Semak kesemua 12 perkataan, atau biarkan medan itu kosong jika anda tidak lagi mempunyainya.",
+    },
+    firstBackup: {
+      effect:
+        "Aplikasi menghantar sandaran pertama yang anda mulakan pada peranti ini, dengan diari seperti keadaannya sekarang. Hanya frasa pemulihan yang anda sahkan untuknya dapat membukanya. Setiap peranti lain perlu menyertai akaun semula dengan frasa itu.",
+      finish:
+        "Masukkan frasa pemulihan yang anda sahkan pada peranti ini untuk sandaran pertama, kata laluan akaun anda, dan kod semasa jika log masuk dua faktor dihidupkan. Jika anda tidak lagi mempunyai frasa itu, biarkan medannya kosong. Sandaran tetap dibuat, dan anda boleh menetapkan frasa lain sejurus selepasnya.",
+      leavesUnfinished:
+        "Jika anda batalkan sekarang, sandaran pertama itu masih boleh sampai. Simpan frasa pemulihan yang anda sahkan untuknya.",
+      phraseWrong:
+        "Ini bukan frasa yang anda sahkan untuk sandaran pertama. Semak kesemua 12 perkataan, atau biarkan medan itu kosong jika anda tidak lagi mempunyainya.",
+      done: "Akaun ini mempunyai senarai baharu dengan peranti ini sahaja. Hanya frasa pemulihan yang anda sahkan untuk sandaran ini dapat membukanya. Pada setiap peranti lain, log masuk dan masukkan frasa itu supaya ia menyertai semula.",
+      needsPhraseChange:
+        "Frasa sandaran ini tidak dimasukkan. Tanpanya tiada peranti lain dapat menyertai, dan jika peranti ini hilang, tiada sesiapa dapat membuka sandaran itu. Jika anda tidak mempunyai frasa itu, tetapkan frasa lain sekarang. Peranti ini tidak memerlukan sebarang frasa untuk itu.",
     },
     working: "Aplikasi sedang mengusahakan sandaran. Biarkan ia terbuka.",
     result: {
