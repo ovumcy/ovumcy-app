@@ -24,6 +24,7 @@ import {
   describePhraseChangeFailure,
   describePhraseReport,
   NO_PHRASE_REPORT,
+  type NotedPhraseReport,
 } from "../../../services/phrase-change-view-service";
 import {
   buildRestartOfferView,
@@ -187,6 +188,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     ? `${state.savedSyncPreferences.normalizedEndpoint} ${state.savedSyncPreferences.accountId}`
     : null;
   const phraseReport = usePhraseReport(storage, syncSecretStore, account);
+  const accountRef = useRef(account);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
 
   const decline = useCallback(() => {
     const open = questionRef.current;
@@ -215,7 +220,11 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   }, [clearAnswers, decline]);
   const listed = view?.status === "shown" ? view.list.devices : [];
   const statement = describePhraseReport(phraseReport.report, listed, texts);
-  const isStartOverWaiting = statement?.isUndecided === true && statement.isStartOver;
+  const isStartOverWaiting = saysStartOverWaits(phraseReport.report);
+  function saysStartOverWaits(report: NotedPhraseReport): boolean {
+    const said = describePhraseReport(report, [], texts);
+    return said?.isUndecided === true && said.isStartOver;
+  }
   function close() {
     openingRef.current = null;
     setView(null);
@@ -422,6 +431,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       } satisfies PhraseQuestions,
       hasShownPhrase: () => hasShownPhrase,
       readDeclinedCopy: () => declinedCopy,
+      isOfThisAccount: () => accountRef.current === account,
       /** Whether nobody has left it. The stage of a run that was left is gone already. */
       finish: (): boolean => {
         if (runRef.current !== run) {
@@ -438,22 +448,43 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   /**
    * Notes what the run says about the phrase. One that was never on the screen is not
    * spoken of, and one that was is undecided where the run could not say how it ended.
+   * Returns what is known from then on.
    */
   function noteReport(
     result: { ok: boolean } & Partial<PhraseReport>,
     hasShownPhrase: boolean,
     isStartOver = false,
-  ): void {
+  ): NotedPhraseReport {
     const { newPhrase, phraseNews } = result;
+    let noted: NotedPhraseReport;
     if (newPhrase !== undefined && phraseNews !== undefined) {
-      phraseReport.noteReport({
-        newPhrase: hasShownPhrase ? newPhrase : null,
-        phraseNews,
-        isStartOver,
-      });
+      noted = { newPhrase: hasShownPhrase ? newPhrase : null, phraseNews, isStartOver };
     } else if (hasShownPhrase) {
-      phraseReport.noteReport({ newPhrase: "unknown", phraseNews: null, isStartOver });
+      noted = { newPhrase: "unknown", phraseNews: null, isStartOver };
+    } else {
+      return phraseReport.report;
     }
+    phraseReport.noteReport(noted);
+    return noted;
+  }
+
+  /**
+   * Whether nothing on the screen waits for the end of this run any more: it was left, or
+   * another account has taken the place of the one it was begun for.
+   */
+  function isOver(
+    run: ReturnType<typeof startRun>,
+    opening: object | null,
+    wasWaitedFor: boolean,
+  ): boolean {
+    const isShown = openingRef.current === opening;
+    if (isShown && run.isOfThisAccount()) {
+      return false;
+    }
+    if (isShown || wasWaitedFor) {
+      close();
+    }
+    return true;
   }
 
   /** An offer to reveal an earlier phrase, or one still on the screen, is out of date. */
@@ -527,10 +558,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   ) {
     const wasWaitedFor = run.finish();
     noteReport(result, run.hasShownPhrase());
-    if (openingRef.current !== opening) {
-      if (wasWaitedFor) {
-        close();
-      }
+    if (isOver(run, opening, wasWaitedFor)) {
       return;
     }
     // Left while it was being read, it can still have finished an earlier change.
@@ -817,23 +845,25 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
         phraseQuestions: { showNewPhrase, askForCredentials },
       })
       .catch(() => THROWN);
-    const isTold = await keepRestartTold(run.devices, result);
+    const isTold = run.isOfThisAccount() && (await keepRestartTold(run.devices, result));
     const wasWaitedFor = run.finish();
+    let isStillOffered = findRestartOffer(core.errorState?.code) !== null;
     if (isTold) {
       phraseReport.noteReport(NO_PHRASE_REPORT);
-    } else {
-      noteReport(result, run.hasShownPhrase(), true);
+    } else if (saysStartOverWaits(noteReport(result, run.hasShownPhrase(), true))) {
+      isStillOffered = true;
     }
-    if (result.ok) {
+    if (result.ok && run.isOfThisAccount()) {
       settleAfterRestart(result);
     }
-    if (openingRef.current !== opening) {
-      if (wasWaitedFor) {
-        close();
-      }
+    if (isOver(run, opening, wasWaitedFor)) {
       return;
     }
-    await showRestartEnd(run.devices, opening, result, { isFromList, wasWaitedFor });
+    await showRestartEnd(run.devices, opening, result, {
+      isFromList,
+      isStillOffered,
+      wasWaitedFor,
+    });
   }
 
   /**
@@ -886,7 +916,11 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     devices: BackupSyncSignedDevices,
     opening: object,
     result: StateRestartResult | typeof THROWN,
-    { isFromList, wasWaitedFor }: { isFromList: boolean; wasWaitedFor: boolean },
+    {
+      isFromList,
+      isStillOffered,
+      wasWaitedFor,
+    }: { isFromList: boolean; isStillOffered: boolean; wasWaitedFor: boolean },
   ) {
     if (result.ok) {
       if (!isFromList && !wasWaitedFor) {
@@ -942,10 +976,13 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       return;
     }
     close();
-    if (findRestartOffer(errorCode) === null) {
+    if (findRestartOffer(errorCode) !== null) {
+      core.setErrorState({ code: errorCode, scope: "sync" });
+    } else if (isStillOffered) {
       setRestartMessage(failure);
     } else {
-      core.setErrorState({ code: errorCode, scope: "sync" });
+      // The offer that it would stand beside is gone with the start-over that waited.
+      core.setAccountStatusMessage(failure, "error");
     }
   }
 

@@ -163,12 +163,12 @@ export function useBackupSyncSessionCore({
   } | null>(null);
   const [accountStatus, setAccountStatus] = useState<{
     message: string;
-    tone: "success" | "info";
+    tone: "success" | "info" | "error";
   }>({ message: "", tone: "success" });
   // "info" for a result that is not all done: the banner takes a success away
   // after a moment, and such a note has to stay.
   const setAccountStatusMessage = useCallback(
-    (message: string, tone: "success" | "info" = "success") =>
+    (message: string, tone: "success" | "info" | "error" = "success") =>
       setAccountStatus({ message, tone }),
     [],
   );

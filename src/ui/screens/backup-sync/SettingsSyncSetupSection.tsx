@@ -99,7 +99,7 @@ type SettingsSyncSetupSectionProps = {
   recoveryPhraseValue: string;
   showCardHeader?: boolean;
   statusMessage: string;
-  statusTone: "success" | "info";
+  statusTone: "success" | "info" | "error";
   viewData: SettingsViewData["account"];
 };
 

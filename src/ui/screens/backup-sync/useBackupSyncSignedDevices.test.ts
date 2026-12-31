@@ -507,6 +507,82 @@ describe("bringing the backup back", () => {
     },
   );
 
+  /** A newer sign-in takes the place of the account without a signed-out screen between. */
+  function signInToAnother(core: BackupSyncSessionCore) {
+    const state = core.state!;
+    const accountId = "another-account";
+    Object.assign(core, {
+      state: { ...state, savedSyncPreferences: { ...state.savedSyncPreferences, accountId } },
+    });
+  }
+
+  it("settles nothing of an account that has taken the place of its own", async () => {
+    const run = held<StateRestartResult>();
+    devices.restart.mockReturnValue(run.promise);
+    const { core, result, rerender } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    signInToAnother(core);
+    await rerender(undefined);
+    await run.finish(STARTED_OVER);
+    // Its own unread phrase and the time of its last backup stay as they are.
+    expect(core.setAccountChangeRecoveryPhrase).not.toHaveBeenCalled();
+    expect(core.setGeneratedRecoveryPhrase).not.toHaveBeenCalled();
+    expect(core.setState).not.toHaveBeenCalled();
+    expect(devices.keepPhraseNewsTold).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({
+      view: null,
+      stage: null,
+      restarted: null,
+      statement: null,
+    });
+  });
+
+  it("leaves the phrase of another account alone after a change in the list too", async () => {
+    const run = held<StatePhraseChangeResult>();
+    devices.changePhrase.mockReturnValue(run.promise);
+    const { core, result, rerender } = await onSyncScreen();
+    await act(async () => void result.current.changePhrase());
+    expect(devices.changePhrase).toHaveBeenCalledTimes(1);
+    signInToAnother(core);
+    await rerender(undefined);
+    await run.finish({
+      ...REMOVED,
+      status: "phrase_changed",
+      newPhrase: "in_force",
+    } as unknown as StatePhraseChangeResult);
+    expect(core.setAccountChangeRecoveryPhrase).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ view: null, outcome: null });
+    expect(devices.read).not.toHaveBeenCalled();
+  });
+
+  it("says why it failed also where nothing waits any more and the offer is gone", async () => {
+    mockLocalNews.mockResolvedValue({ status: "undecided", isStartOver: true });
+    devices.restart.mockResolvedValue({
+      ok: false,
+      errorCode: "network_failed",
+      newPhrase: null,
+      phraseNews: { status: "not_changed", canStillArrive: false, told },
+    });
+    const { core, result } = await onSyncScreen();
+    expect(result.current.syncOffer).not.toBeNull();
+    await act(() => result.current.restart());
+    expect(result.current).toMatchObject({ syncOffer: null, restartMessage: "" });
+    expect(core.setAccountStatusMessage).toHaveBeenLastCalledWith(
+      getRestartCopy("en").failure.noAnswer,
+      "error",
+    );
+  });
+
+  it("says it beside the offer while the start-over still waits", async () => {
+    mockLocalNews.mockResolvedValue({ status: "undecided", isStartOver: true });
+    devices.restart.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    const { core, result } = await onSyncScreen();
+    await act(() => result.current.restart());
+    expect(result.current.syncOffer).not.toBeNull();
+    expect(result.current.restartMessage).toBe(getRestartCopy("en").failure.noAnswer);
+    expect(core.setAccountStatusMessage).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["another phrase was shown last", { isLastShown: false }],
     ["an earlier one can still arrive", { canStillArrive: true }],
