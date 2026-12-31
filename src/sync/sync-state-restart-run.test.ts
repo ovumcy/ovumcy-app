@@ -1119,6 +1119,25 @@ describe("a phone without keys", () => {
     expect(await setup.upload()).toMatchObject({ ok: true });
   });
 
+  it("keeps one phrase, and says so, when the answer to that start-over was lost", async () => {
+    const setup = await setUpForgotten("managed");
+    enterOwnPhrase(setup);
+    const { getRegistry } = setup.client;
+    setup.server.intercept("writeState", async () => {
+      setup.client.getRegistry = async () => LOST;
+      return LOST;
+    });
+    const undecided = { status: "undecided", isStartOver: true, isFirstBackup: true };
+    expect(await setup.restart()).toMatchObject({ ok: false, phraseNews: undecided });
+    const { keyStore, storage, secretStore } = setup.input;
+    expect(await readKnownPhraseNews({ keyStore, storage, secretStore })).toEqual(undecided);
+
+    setup.client.getRegistry = getRegistry;
+    expect(await setup.restart()).toMatchObject(SENT_AFTER_ALL);
+    expect(setup.shown).toEqual([]);
+    expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
+  });
+
   it("does not start over because an own server names an entry", async () => {
     const setup = await setUpForgotten("self_hosted");
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "nothing_to_replace" });

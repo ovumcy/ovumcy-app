@@ -2,6 +2,7 @@ import type { ListedDevice } from "../security/protocol-v2-device-names";
 import { findListedDevice } from "../security/protocol-v2-registry";
 import { readPhraseOrigin } from "../security/protocol-v2-registry-origins";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
+import type { PendingEntry } from "../security/registry-trust-record";
 import type { DeviceRegistryStores } from "./device-registry-state";
 import { readPhraseNote, updatePhraseNote } from "./phrase-note";
 import type { PhraseNote, ToldPhrase } from "./sync-contract";
@@ -21,7 +22,11 @@ export type PhraseNews =
    * does, and the one shown for it from then on: both are kept. Finishing the change
    * decides it, and so does an upload that gives it up.
    */
-  | ({ status: "undecided" } & OfStartOver)
+  | ({
+      status: "undecided";
+      /** The start-over sends a first backup: the one phrase is that confirmed for it. */
+      isFirstBackup?: true;
+    } & OfStartOver)
   | ({
       /** A change begun here has arrived. */
       status: "new_in_force";
@@ -79,7 +84,7 @@ export function findPhraseNews(
   const isElsewhere =
     !isStored && pending?.seq === 0 && pending.expectedEntry !== registry.newest.hash;
   if ((pending !== null && !isElsewhere) || (waiting !== null && changesPhrase(waiting))) {
-    return { status: "undecided", ...(pending?.seq === 0 && START_OVER) };
+    return pending?.seq === 0 ? undecidedStart(pending) : { status: "undecided" };
   }
   const { setBy, entryHash } = readPhraseOrigin(registry);
   const both = {
@@ -138,8 +143,17 @@ export async function readPhraseNewsWithoutList(
 ): Promise<PhraseNews | null> {
   const { attempt } = await readPhraseNote(stores);
   return pending?.seq === 0 && pending.hash === attempt
-    ? { status: "undecided", ...START_OVER }
+    ? undecidedStart(pending)
     : null;
+}
+
+/** Only the entry of a first backup carries the fingerprint of its phrase. */
+function undecidedStart({ phraseFingerprint }: PendingEntry): PhraseNews {
+  return {
+    status: "undecided",
+    ...START_OVER,
+    ...(phraseFingerprint !== null && { isFirstBackup: true }),
+  };
 }
 
 /** A change that was begun after the person was told is not part of what they know. */

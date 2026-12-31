@@ -101,6 +101,15 @@ describe("where the way back is offered", () => {
     expect(lines[0]).toBe(restart.news.undecided);
     expect(lines[1]).toContain("“$& now”");
   });
+
+  it("speaks of the one phrase there is where a first backup waits", () => {
+    const { firstBackup, waiting } = restart;
+    expect(buildRestartOfferView("first_backup_waiting", restart, "Sync now")).toEqual({
+      title: waiting.title,
+      lines: [firstBackup.undecided, firstBackup.howToEnd],
+      label: waiting.finishLabel,
+    });
+  });
 });
 
 describe("the question of a start-over", () => {

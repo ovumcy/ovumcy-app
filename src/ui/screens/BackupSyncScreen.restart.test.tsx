@@ -621,6 +621,16 @@ describe("a start-over that waits", () => {
     ]);
   });
 
+  it("names one phrase to keep where it is the first backup that waits", async () => {
+    const { firstBackup } = copy;
+    mockNews.mockResolvedValue({ ...UNDECIDED, isFirstBackup: true } as PhraseNews);
+    await openScreen();
+    const offer = await screen.findByTestId("restart-offer");
+    expect(offer).toHaveTextContent(escaped(firstBackup.undecided));
+    expect(offer).toHaveTextContent(escaped(firstBackup.howToEnd));
+    expect(screen.queryByText(escaped(news.undecided))).toBeNull();
+  });
+
   it("asks for the phrase of a first backup that goes out after all", async () => {
     const { firstBackup } = copy;
     const asked = { ...FINISHES, isFirstBackup: true };

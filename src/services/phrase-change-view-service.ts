@@ -52,15 +52,22 @@ function isNewsOfStartOver(news: PhraseNews): boolean {
   );
 }
 
+/** The start-over that waits sends a first backup, for which no other phrase was shown. */
+export function isFirstBackupWaiting(news: PhraseNews | null): boolean {
+  return news?.status === "undecided" && news.isFirstBackup === true;
+}
+
 /** Null when there is nothing to say. */
 export function describePhraseReport(
   { newPhrase, phraseNews: news, isStartOver: isShownForStartOver = false }: NotedPhraseReport,
   devices: readonly ListedDevice[],
-  { phrase: { result }, names, restart: { news: startOver, result: restarted } }: PhraseTexts,
+  { phrase: { result }, names, restart }: PhraseTexts,
 ): PhraseStatement | null {
+  const { news: startOver, result: restarted, firstBackup } = restart;
   const isStartOver = news === null ? isShownForStartOver : isNewsOfStartOver(news);
   if (news?.status === "undecided" || (newPhrase === "unknown" && news === null)) {
-    const undecided = [isStartOver ? startOver.undecided : result.undecided];
+    const ofStartOver = isFirstBackupWaiting(news) ? firstBackup : startOver;
+    const undecided = [isStartOver ? ofStartOver.undecided : result.undecided];
     return { isUndecided: true, isStartOver, lines: undecided, summary: undecided, told: null };
   }
   if (newPhrase === null && news === null) {

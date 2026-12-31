@@ -23,6 +23,7 @@ import {
   buildBeforeChangeView,
   describePhraseChangeFailure,
   describePhraseReport,
+  isFirstBackupWaiting,
   NO_PHRASE_REPORT,
   type NotedPhraseReport,
 } from "../../../services/phrase-change-view-service";
@@ -1061,7 +1062,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     const { declined, failed, registered } = phraseCopy.first;
     if (errorCode === "recovery_phrase_needed") {
       // Asked for here it would lead back to this very button.
-      setFirstPhraseMessage(registered);
+      setFirstPhraseMessage(run.hasShownPhrase() ? `${declined} ${registered}` : registered);
     } else if (!run.hasShownPhrase()) {
       setFirstPhraseMessage(errorCode === "first_phrase_declined" ? "" : describeRefusal(result));
     } else if (errorCode === "generic" || errorCode === "sync_not_prepared") {
@@ -1366,7 +1367,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   const syncOffer = !isOffered
     ? null
     : isStartOverWaiting
-      ? "waiting"
+      ? isFirstBackupWaiting(phraseReport.report.phraseNews)
+        ? "first_backup_waiting"
+        : "waiting"
       : findRestartOffer(core.errorState?.code);
   // The card about the phrase finishes a start-over that waits.
   const listOffer = isStartOverWaiting ? null : findListOffer(refusedCode);

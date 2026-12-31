@@ -153,6 +153,12 @@ describe("what is said about the phrase", () => {
       true,
     ],
     [
+      "waits as the first backup",
+      { phraseNews: { status: "undecided", isStartOver: true, isFirstBackup: true } },
+      [restart.firstBackup.undecided],
+      true,
+    ],
+    [
       "ended without a word",
       { newPhrase: "unknown", isStartOver: true },
       [restart.news.undecided],
