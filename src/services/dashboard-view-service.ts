@@ -634,7 +634,8 @@ export function buildDashboardViewData(
           // A null anchor drops the current-cycle fertility signals (thermal
           // shift, LH peak, ovulation confirmation) while suppression holds --
           // the same lever stats-view-service pulls for its equivalent card.
-          suppressPredictions || postpartumAwaitingCycle
+          // Unpredictable mode shows recorded facts only, so it drops them too.
+          suppressPredictions || postpartumAwaitingCycle || profile.unpredictableCycle
             ? null
             : projectedCycle.cycleAnchorDate,
           profile.temperatureUnit,
