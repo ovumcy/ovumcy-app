@@ -18,6 +18,7 @@ import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createDefaultProfileRecord } from "../../models/profile";
 import * as importService from "../../services/import-service";
 import type { LocalReminderScheduler } from "../../services/local-reminder-scheduler-contract";
+import { createVolatileWebAppStorage } from "../../storage/local/volatile-web-app-storage";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
 import { mockWindowWidth } from "../../test/press-and-window";
@@ -1778,7 +1779,11 @@ describe("SettingsScreen", () => {
     expect(
       screen.getByText("Days already on this device (kept unchanged): 1"),
     ).toBeTruthy();
-    expect(screen.getByText("Your current settings stay unchanged.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "This backup has settings that will not be applied, because this device was already set up.",
+      ),
+    ).toBeTruthy();
     // A v1 file must preview exactly as it did before the v2 pregnancy-mode
     // collections existed: none of the new rows appear.
     expect(screen.queryByText(/New pregnancy records/)).toBeNull();
@@ -2156,6 +2161,59 @@ describe("SettingsScreen", () => {
     );
   });
 
+  it("takes a backup's settings on a device that was set up only after the preview opt-in is switched on", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      lastPeriodStart: "2026-03-10",
+    });
+
+    await render(
+      <SettingsScreen
+        importFilePickerClient={createImportPickerMock(
+          importEnvelopeJSON({
+            dayLogs: [],
+            profile: {
+              ...createDefaultProfileRecord(),
+              cycleLength: 31,
+              crisisContactName: "Mum",
+              crisisContactPhone: "07700 900000",
+            },
+          }),
+        )}
+        now={new Date(2026, 2, 17)}
+        section="import"
+        storage={storage}
+      />,
+    );
+
+    await screen.findByTestId("settings-import-section");
+    await fireEvent.press(screen.getByTestId("settings-import-pick-button"));
+
+    const optIn = await screen.findByTestId("settings-import-settings-opt-in");
+    expect(optIn.props.accessibilityState).toEqual({ checked: false });
+    expect(
+      screen.getByText(
+        "This backup has settings that will not be applied, because this device was already set up.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Support contact that will be added/)).toBeNull();
+
+    await fireEvent.press(optIn);
+    expect(
+      screen.getByText("Support contact that will be added: Mum, 07700 900000"),
+    ).toBeTruthy();
+    expect((await storage.readProfileRecord()).cycleLength).toBe(28);
+
+    await fireEvent.press(screen.getByTestId("settings-import-confirm-button"));
+    await screen.findByTestId("settings-import-status-banner");
+    expect(await storage.readProfileRecord()).toMatchObject({
+      lastPeriodStart: "2026-03-10",
+      cycleLength: 31,
+      crisisContactName: "Mum",
+    });
+  });
+
   it("maps a picker rejection to the generic restore-failed message", async () => {
     const storage = createSettingsStorageMock();
     const importFilePickerClient = {
@@ -2180,7 +2238,7 @@ describe("SettingsScreen", () => {
   });
 
   it("announces the whole import preview as one summary, including the nothing-new line", async () => {
-    // Every day in the backup is already on this device, so the preview adds
+    // Every day and setting in the backup is already on this device, so the preview adds
     // its "nothing new" line. The summary of what confirm is about to apply is
     // announced as one element, so it is heard whole before the write.
     const storage = createSettingsStorageMock({
@@ -2190,7 +2248,7 @@ describe("SettingsScreen", () => {
       })),
     });
     const importFilePickerClient = createImportPickerMock(
-      importEnvelopeJSON({ profile: { lastPeriodStart: null, cycleLength: 30 } }),
+      importEnvelopeJSON({ profile: { lastPeriodStart: null, cycleLength: 28 } }),
     );
 
     await render(

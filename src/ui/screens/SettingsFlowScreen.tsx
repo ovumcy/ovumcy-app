@@ -143,6 +143,7 @@ export type SettingsFlowScreenProps = {
   onImportConfirm: () => void | Promise<void>;
   onImportPickFile: () => void | Promise<void>;
   onImportRestoreRemindersChange: (value: boolean) => void;
+  onImportTakeSettingsChange: (value: boolean) => void;
   onInterfaceLanguageSelect: (value: InterfaceLanguage) => void;
   onInterfaceThemeSelect: (value: ThemePreference) => void;
   onInterfaceFirstDayOfWeekSelect: (value: WeekStartDay) => void;
@@ -260,6 +261,7 @@ export function SettingsFlowScreen({
   onImportConfirm,
   onImportPickFile,
   onImportRestoreRemindersChange,
+  onImportTakeSettingsChange,
   onInterfaceLanguageSelect,
   onInterfaceThemeSelect,
   onInterfaceFirstDayOfWeekSelect,
@@ -317,6 +319,7 @@ export function SettingsFlowScreen({
         viewData.import,
         locale,
         pendingImportPreview.restoreReminders,
+        pendingImportPreview.takeSettings,
       )
     : null;
   const hubNavigation = buildSettingsHubNavigation(viewData);
@@ -482,10 +485,12 @@ export function SettingsFlowScreen({
           onConfirm={onImportConfirm}
           onPickFile={onImportPickFile}
           onRestoreRemindersChange={onImportRestoreRemindersChange}
+          onTakeSettingsChange={onImportTakeSettingsChange}
           preview={importPreview}
           restoreReminders={pendingImportPreview?.restoreReminders ?? false}
           statusMessage={importStatusMessage}
           statusTone={importStatusTone}
+          takeSettings={pendingImportPreview?.takeSettings ?? false}
           viewData={viewData.import}
         />
       ) : null}

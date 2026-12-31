@@ -19,11 +19,13 @@ type SettingsImportSectionProps = {
   onConfirm: () => void | Promise<void>;
   onPickFile: () => void | Promise<void>;
   onRestoreRemindersChange: (value: boolean) => void;
+  onTakeSettingsChange: (value: boolean) => void;
   preview: SettingsImportPreviewViewData | null;
   restoreReminders: boolean;
   statusMessage: string;
   statusTone: "success" | "info";
-  viewData: SettingsViewData["import"];
+  takeSettings: boolean;
+  viewData:SettingsViewData["import"];
 };
 
 export function SettingsImportSection({
@@ -33,10 +35,12 @@ export function SettingsImportSection({
   onConfirm,
   onPickFile,
   onRestoreRemindersChange,
+  onTakeSettingsChange,
   preview,
   restoreReminders,
   statusMessage,
   statusTone,
+  takeSettings,
   viewData,
 }: SettingsImportSectionProps) {
   const styles = useThemedStyles(createStyles);
@@ -84,11 +88,25 @@ export function SettingsImportSection({
                 {line}
               </Text>
             ))}
-            <Text style={styles.previewText}>{preview.profileLine}</Text>
+            {preview.profileLine ? (
+              <Text style={styles.previewText}>{preview.profileLine}</Text>
+            ) : null}
             {preview.nothingNewLine ? (
               <Text style={styles.previewText}>{preview.nothingNewLine}</Text>
             ) : null}
           </View>
+
+          {/* Off by default: this device was set up, so the backup's settings
+              are its own only when asked for. */}
+          {preview.settingsOptInLabel ? (
+            <BinaryToggleCard
+              compact
+              label={preview.settingsOptInLabel}
+              onValueChange={onTakeSettingsChange}
+              testID="settings-import-settings-opt-in"
+              value={takeSettings}
+            />
+          ) : null}
 
           {/* Off by default: a backup's reminders schedule notifications on
               this device, so they are restored only when asked for. */}

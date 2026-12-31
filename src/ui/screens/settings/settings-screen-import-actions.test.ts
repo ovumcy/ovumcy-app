@@ -6,6 +6,7 @@ import {
   buildSettingsViewData,
   type LoadedSettingsState,
 } from "../../../services/settings-view-service";
+import { createVolatileWebAppStorage } from "../../../storage/local/volatile-web-app-storage";
 import { createSettingsStorageMock } from "../../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../../test/create-sync-secret-store-mock";
 import { pushPartnerProjectionInBackground } from "../pregnancy/push-partner-projection-in-background";
@@ -191,6 +192,48 @@ describe("offline JSON restore gates", () => {
 
     expect(storage.writeProfileRecord).toHaveBeenCalledWith(
       expect.objectContaining({ cycleLength: 31, dailyLogReminderEnabled: true }),
+    );
+  });
+
+  it("starts with the settings opt-in off, and applies the taken theme and language at once", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      lastPeriodStart: "2026-03-10",
+    });
+    const context = { ...createContext().context, storage };
+    context.importFilePickerClient.pick.mockResolvedValue({
+      status: "picked",
+      content: JSON.stringify({
+        ...JSON.parse(backupJSON),
+        dayLogs: [],
+        profile: {
+          ...createDefaultProfileRecord(),
+          cycleLength: 31,
+          themeOverride: "dark",
+          languageOverride: "fr",
+        },
+      }),
+    });
+    await runPickImportFileAction(context);
+    const pending = context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
+    expect(pending.takeSettings).toBe(false);
+    expect(pending.outcome.settingsOnOffer).toBe(true);
+
+    await runConfirmImportAction(context, await loadReadyState(), {
+      ...pending,
+      takeSettings: true,
+    });
+
+    expect(await storage.readProfileRecord()).toMatchObject({
+      lastPeriodStart: "2026-03-10",
+      cycleLength: 31,
+    });
+    expect(context.setState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cycleValues: expect.objectContaining({ cycleLength: 31 }) }),
+    );
+    expect(context.syncProfilePreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ themeOverride: "dark", languageOverride: "fr" }),
     );
   });
 });

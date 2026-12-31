@@ -68,6 +68,7 @@ import {
   runConfirmImportAction,
   runPickImportFileAction,
   withRestoreReminders,
+  withTakeSettings,
   type PendingImportPreview,
 } from "./settings-screen-import-actions";
 import {
@@ -865,6 +866,9 @@ export function useSettingsScreenController({
       },
       onImportRestoreRemindersChange: (value) => {
         setPendingImportPreview((pending) => withRestoreReminders(pending, value));
+      },
+      onImportTakeSettingsChange: (value) => {
+        setPendingImportPreview((pending) => withTakeSettings(pending, value));
       },
       onInterfaceLanguageSelect: (value) => {
         applyInterfaceValues({

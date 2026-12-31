@@ -81,7 +81,9 @@ import { convertWebExportFile, readWebExportFile, withStoredStart } from "./web-
 //     stored day log, i.e. no user-entered data yet). Any user-entered value —
 //     even a language override — or any local day log blocks the profile
 //     restore, so a restore can never clobber the user's current configuration
-//     or reinterpret existing history.
+//     or reinterpret existing history. On such a device the settings still at
+//     their defaults can be taken from the file, on an explicit opt-in only
+//     (fillDefaultSettings); a value the person set is never replaced.
 //   - pregnancy records / kick-count sessions / contraction sessions (written
 //     by formatVersion 2 and later exports; the parser reads these
 //     collections under any accepted formatVersion and treats a missing one as
@@ -194,10 +196,21 @@ export type ImportOutcome = {
   // The restorable profile turns on at least one reminder. Reminders are
   // restored only on an explicit opt-in (ImportApplyOptions.restoreReminders).
   reminderSettingsAvailable: boolean;
+  // The device was set up or holds days, so the profile is not restored whole.
+  deviceHasSettings: boolean;
+  // Such a device still has defaults that the file has other values for. They are
+  // taken only on an explicit opt-in (ImportApplyOptions.takeSettings).
+  settingsOnOffer: boolean;
+  // Settings or reminders were taken that way; always false in a preview.
+  settingsTaken: boolean;
+  // The support contact that goes over with the profile or with the settings on
+  // offer, for the preview to name; "" when none does.
+  crisisContact: string;
 };
 
 export type ImportApplyOptions = {
   restoreReminders?: boolean;
+  takeSettings?: boolean;
 };
 
 export type RestoreFromJSONResult =
@@ -381,6 +394,10 @@ async function walkBackupEnvelope(
     cycleStartsLeftOut: 0,
     symptomsOverLimit: 0,
     reminderSettingsAvailable: false,
+    deviceHasSettings: false,
+    settingsOnOffer: false,
+    settingsTaken: false,
+    crisisContact: "",
   };
 
   const profileResult = await restorePristineProfile(
@@ -391,6 +408,9 @@ async function walkBackupEnvelope(
   );
   outcome.profileRestored = profileResult.restored;
   outcome.reminderSettingsAvailable = profileResult.reminderSettingsAvailable;
+  outcome.deviceHasSettings = profileResult.deviceHasSettings;
+  outcome.settingsOnOffer = profileResult.settingsOnOffer;
+  outcome.crisisContact = profileResult.crisisContact;
 
   const fileDayLogs = envelope.dayLogs;
   const storedStart = profileResult.restored
@@ -574,6 +594,10 @@ async function walkBackupEnvelope(
     kickSessionResult.leftOut +
     contractionSessionResult.leftOut +
     postpartumResult.leftOut;
+
+  if (apply && !profileResult.restored) {
+    outcome.settingsTaken = await takeBackupSettings(storage, envelope.profile, options);
+  }
 
   return outcome;
 }
@@ -1027,8 +1051,20 @@ async function restorePristineProfile(
   candidate: unknown,
   apply: boolean,
   restoreReminders: boolean,
-): Promise<{ restored: boolean; reminderSettingsAvailable: boolean }> {
-  const notRestored = { restored: false, reminderSettingsAvailable: false };
+): Promise<{
+  restored: boolean;
+  reminderSettingsAvailable: boolean;
+  deviceHasSettings: boolean;
+  settingsOnOffer: boolean;
+  crisisContact: string;
+}> {
+  const notRestored = {
+    restored: false,
+    reminderSettingsAvailable: false,
+    deviceHasSettings: false,
+    settingsOnOffer: false,
+    crisisContact: "",
+  };
   const sanitized = sanitizeImportedProfileRecord(candidate);
   if (sanitized === null) {
     return notRestored;
@@ -1042,25 +1078,31 @@ async function restorePristineProfile(
     return notRestored;
   }
 
-  const current = await storage.readProfileRecord();
-  if (!profileFieldsEqual(current, defaults)) {
-    return notRestored;
-  }
-
   // A default profile under existing day logs is not an empty device: the
   // restored cycle start and lengths would reinterpret that history. The
   // check precedes any write of the walk, so preview and apply read the same
   // answer.
-  const localLogs = await storage.readDayLogSummary();
-  if (localLogs.totalEntries > 0) {
-    return notRestored;
+  const current = await storage.readProfileRecord();
+  if (
+    !profileFieldsEqual(current, defaults) ||
+    (await storage.readDayLogSummary()).totalEntries > 0
+  ) {
+    const settings = fillDefaultSettings(current, sanitized, { takeSettings: true });
+    const reminders = fillDefaultSettings(current, sanitized, { restoreReminders: true });
+    return {
+      restored: false,
+      reminderSettingsAvailable: !profileFieldsEqual(reminders, current),
+      deviceHasSettings: true,
+      settingsOnOffer: !profileFieldsEqual(settings, current),
+      crisisContact: describeAddedCrisisContact(settings, current),
+    };
   }
 
   const withoutReminders = applyImportedDeviceSettingRules(sanitized, defaults, false);
   const reminderSettingsAvailable = !profileFieldsEqual(withReminders, withoutReminders);
   const imported = restoreReminders ? withReminders : withoutReminders;
   if (profileFieldsEqual(imported, defaults)) {
-    return { restored: false, reminderSettingsAvailable };
+    return { ...notRestored, reminderSettingsAvailable };
   }
 
   if (apply) {
@@ -1070,7 +1112,99 @@ async function restorePristineProfile(
       current.appLockEnabled === true ? { ...imported, appLockEnabled: true } : imported,
     );
   }
-  return { restored: true, reminderSettingsAvailable };
+  return {
+    ...notRestored,
+    restored: true,
+    reminderSettingsAvailable,
+    crisisContact: describeAddedCrisisContact(imported, current),
+  };
+}
+
+const REMINDER_SETTINGS: readonly (keyof ProfileRecord)[] = [
+  "dailyLogReminderEnabled",
+  "upcomingPeriodReminderEnabled",
+  "fertileWindowReminderEnabled",
+  "kickCountReminderEnabled",
+  "reminderTime",
+  "reminderLeadDays",
+  "cycleDayReminders",
+];
+
+// Settings that mean something only together: taken as one, or not at all.
+const JOINT_SETTINGS: readonly (readonly (keyof ProfileRecord)[])[] = [
+  ["cycleLength", "periodLength"],
+  ["irregularCycle", "unpredictableCycle"],
+  ["showCycleRing", "showCycleRibbon"],
+  ["crisisContactName", "crisisContactPhone"],
+];
+
+// Never taken by a device that has settings of its own: the cycle start is a
+// record and goes onto its day (resolveBackupStoredStart), the protection is on
+// by default and an import never turns it off, and closed notices are no choice.
+const SETTINGS_NOT_TAKEN: readonly (keyof ProfileRecord)[] = [
+  "lastPeriodStart",
+  "screenCaptureProtectionEnabled",
+  "dismissedCalendarPredictionNoticeKey",
+  "dismissedOnboardingHelperNoticeKey",
+];
+
+// Fills the settings a device still has at their defaults from the file. A value
+// that differs from its default was set here and stays.
+function fillDefaultSettings(
+  current: ProfileRecord,
+  imported: ProfileRecord,
+  options: ImportApplyOptions,
+): ProfileRecord {
+  const defaults = createDefaultProfileRecord();
+  const grouped = new Set([...REMINDER_SETTINGS, ...JOINT_SETTINGS.flat(), ...SETTINGS_NOT_TAKEN]);
+  const singles = (Object.keys(defaults) as (keyof ProfileRecord)[])
+    .filter((field) => !grouped.has(field))
+    .map((field) => [field]);
+  const groups = [
+    ...(options.takeSettings === true ? [...JOINT_SETTINGS, ...singles] : []),
+    ...(options.restoreReminders === true ? [REMINDER_SETTINGS] : []),
+  ];
+
+  let filled = current;
+  for (const group of groups) {
+    const pick = (from: ProfileRecord) =>
+      Object.fromEntries(group.map((field) => [field, from[field]]));
+    if (profileFieldsEqual({ ...defaults, ...pick(current) }, defaults)) {
+      filled = { ...filled, ...pick(imported) };
+    }
+  }
+  return filled;
+}
+
+// Runs after every record: their restore reads the profile, and the preview
+// counted them with the settings this device has.
+async function takeBackupSettings(
+  storage: LocalAppStorage,
+  candidate: unknown,
+  options: ImportApplyOptions,
+): Promise<boolean> {
+  const imported = sanitizeImportedProfileRecord(candidate);
+  if (
+    imported === null ||
+    (options.takeSettings !== true && options.restoreReminders !== true)
+  ) {
+    return false;
+  }
+
+  let taken = false;
+  await storage.updateDayLogs(async (stored) => {
+    const current = await stored.readProfileRecord();
+    const profile = fillDefaultSettings(current, imported, options);
+    taken = !profileFieldsEqual(profile, current);
+    return taken ? { writes: [], deletes: [], profile } : null;
+  });
+  return taken;
+}
+
+function describeAddedCrisisContact(next: ProfileRecord, current: ProfileRecord): string {
+  const describe = ({ crisisContactName, crisisContactPhone }: ProfileRecord) =>
+    [crisisContactName, crisisContactPhone].filter(Boolean).join(", ");
+  return describe(next) === describe(current) ? "" : describe(next);
 }
 
 // Device settings a backup must not change silently: screen-capture

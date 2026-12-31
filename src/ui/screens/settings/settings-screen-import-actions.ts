@@ -23,13 +23,21 @@ import { pushPartnerProjectionInBackground } from "../pregnancy/push-partner-pro
 import { resolveSettingsImportErrorMessage } from "./settings-screen-messages";
 
 // The parsed envelope held between the preview and the explicit confirm. It
-// stays in memory only — never persisted, never logged. restoreReminders is
-// the preview's opt-in, off until the user turns it on.
+// stays in memory only — never persisted, never logged. restoreReminders and
+// takeSettings are the preview's opt-ins, off until the user turns them on.
 export type PendingImportPreview = {
   envelope: ImportEnvelope;
   outcome: ImportOutcome;
   restoreReminders: boolean;
+  takeSettings: boolean;
 };
+
+export function withTakeSettings(
+  pending: PendingImportPreview | null,
+  takeSettings: boolean,
+): PendingImportPreview | null {
+  return pending ? { ...pending, takeSettings } : null;
+}
 
 export function withRestoreReminders(
   pending: PendingImportPreview | null,
@@ -100,6 +108,7 @@ export async function runPickImportFileAction(context: ImportActionContext) {
       envelope: parsed.envelope,
       outcome,
       restoreReminders: false,
+      takeSettings: false,
     });
   } catch {
     setImportErrorMessage(
@@ -153,15 +162,17 @@ export async function runConfirmImportAction(
     applying = true;
     const outcome = await importBackupEnvelope(storage, pending.envelope, {
       restoreReminders: pending.restoreReminders,
+      takeSettings: pending.takeSettings,
     });
+    const profileChanged = outcome.profileRestored || outcome.settingsTaken;
     const nextState = await refreshSettingsStateAfterImport(
       storage,
       readyState,
       effectiveNow,
-      outcome.profileRestored,
+      profileChanged,
     );
     setState(nextState);
-    if (outcome.profileRestored) {
+    if (profileChanged) {
       // A restored profile may carry language/theme overrides; apply them
       // app-wide the same way the interface-settings save path does.
       syncProfilePreferences(nextState.interfaceValues);
