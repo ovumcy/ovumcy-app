@@ -65,6 +65,29 @@ const nameOf = ({ deviceID }: typeof phone) => ({ deviceID, name: expect.any(Str
 
 afterEach(() => jest.restoreAllMocks());
 
+describe("a list that this device began", () => {
+  const known = "cd".repeat(32);
+  const attempt = "ab".repeat(32);
+
+  it("is told of where the person last knew the phrase of another list", () => {
+    const news = { status: "new_in_force", told: { known: hashOf(first), attempt: null } };
+    expect(newsFor(second, { known })).toMatchObject({ ...news, isLastShown: true });
+    // Something was shown after the start-over that landed: that opens nothing.
+    expect(newsFor(second, { known, attempt })).toMatchObject({
+      status: "new_in_force",
+      isLastShown: false,
+    });
+  });
+
+  it("is no news where nothing says what the person knew, nor on another device", () => {
+    expect(newsFor(second, {})).toBeNull();
+    const { registry, epochKey } = second;
+    const trust = { ...NO_REGISTRY_TRUST, epochKey };
+    const note = { ...nothing, known };
+    expect(findPhraseNews({ registry, device: tablet, trust }, note, null)).toBeNull();
+  });
+});
+
 describe("what is told about the phrase", () => {
   const byTablet = change(second, tablet, otherPhrase);
   const byPhone = change(byTablet, phone, keysNamed("third phrase"));
