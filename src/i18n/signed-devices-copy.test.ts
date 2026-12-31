@@ -120,6 +120,19 @@ it.each([
   expect(failure.changedMeanwhile).toMatch(arrival);
 });
 
+it.each([
+  ["en", /that this device makes/],
+  ["ru", /которую это устройство сделает/],
+  ["es", /que haga este dispositivo/],
+  ["de", /die dieses Gerät/],
+  ["fr", /que cet appareil fera/],
+  ["it", /che questo dispositivo farà/],
+  ["da", /som denne enhed laver/],
+  ["ms", /oleh peranti ini/],
+] as const)("promise after a new phrase only what this device can keep, in %s", (language, own) => {
+  expect(getPhraseChangeCopy(language).result.inUse).toMatch(own);
+});
+
 // A device that has not seen a removal or a new phrase cannot notice that the server hides it.
 it.each([
   ["en", /a dishonest server could hide this change/, /could still open the backups it makes/],
