@@ -43,6 +43,10 @@ import { getSymptomDisplayLabel } from "./symptom-presentation-service";
 // data, which could be misleading to the partner.
 const PARTNER_SNAPSHOT_STALE_DAYS = 14;
 
+// A longer completed interval enters none of the figures and dates the
+// partner's phone computes itself.
+const PARTNER_LONGEST_COUNTED_CYCLE_DAYS = 90;
+
 const exportFlagToBuiltinSymptomID = {
   cramps: "cramps",
   headache: "headache",
@@ -336,10 +340,11 @@ function resolvePartnerCycleStatus(
   profile: ProfileRecord,
   dayLogs: DayLogRecord[],
   now: Date,
-  // Known on the owner's device only; the partner's recomputation has none.
-  pregnancySpans?: readonly PregnancySpan[],
+  // Intervals holding one of these days are no cycle: pregnancies on the owner's
+  // device, every long interval in the partner's recomputation.
+  excludedSpans?: readonly PregnancySpan[],
 ) {
-  const history = buildCycleHistorySummary(profile, dayLogs, now, pregnancySpans);
+  const history = buildCycleHistorySummary(profile, dayLogs, now, excludedSpans);
   const projection = buildCurrentCycleProjection(profile, history, dayLogs, now);
   const state: PartnerSharedReadState["cycleStatus"]["state"] = profile.unpredictableCycle
     ? "facts_only"
@@ -356,6 +361,18 @@ function resolvePartnerCycleStatus(
     state,
     explanationKind: resolvePredictionExplanationKind(profile, projection),
   };
+}
+
+// The payload never says why an interval is long, so all of them are treated
+// alike: a span on its first day drops that interval and no other.
+function findLongIntervals(
+  profile: ProfileRecord,
+  dayLogs: DayLogRecord[],
+  now: Date,
+): PregnancySpan[] {
+  return buildCycleHistorySummary(profile, dayLogs, now)
+    .completedCycles.filter((cycle) => cycle.cycleLength > PARTNER_LONGEST_COUNTED_CYCLE_DAYS)
+    .map((cycle) => ({ start: cycle.startDate, end: cycle.startDate }));
 }
 
 export function buildPartnerSharedReadState(
@@ -433,6 +450,7 @@ export function buildPartnerSharedReadState(
     profile,
     payload.dayLogs,
     now,
+    findLongIntervals(profile, payload.dayLogs, now),
   );
 
   return {

@@ -646,6 +646,60 @@ describe("partner-shared-projection-service", () => {
     expect(readState.recentRows[0]?.date).toBe("2026-04-02");
   });
 
+  describe("intervals over 90 days at full access", () => {
+    const readFull = (starts: string[]) =>
+      buildPartnerSharedReadState(
+        buildPartnerSharedProjectionPayload({
+          accessLevel: "full",
+          dayLogs: starts.map((date) => ({
+            ...createEmptyDayLogRecord(date),
+            isPeriod: true,
+            cycleStart: true,
+          })),
+          generatedAt: "2025-12-20T09:00:00.000Z",
+          generation: 1,
+          grantID: "grant-1",
+          ownerAccountID: "owner-1",
+          profile: {
+            ...createDefaultProfileRecord(),
+            lastPeriodStart: starts[starts.length - 1] ?? null,
+          },
+          symptomRecords: [],
+        }),
+        new Date("2025-12-20T10:00:00.000Z"),
+        "en",
+      );
+
+    it("leaves a completed interval over 90 days out of the partner's figures and dates", () => {
+      const readState = readFull(["2024-12-04", "2025-01-01", "2025-01-29", "2025-12-15"]);
+
+      expect(readState.summaryMetrics).toEqual({
+        averageCycleLength: 28,
+        averagePeriodLength: 1,
+        lastCycleLength: 28,
+        topSymptoms: [],
+        totalLoggedDays: 4,
+      });
+      expect(readState.cycleStatus.nextPeriodDate).toBe("2026-01-12");
+    });
+
+    it("still counts an interval of exactly 90 days", () => {
+      expect(readFull(["2025-08-15", "2025-11-13"]).summaryMetrics.lastCycleLength).toBe(90);
+      expect(readFull(["2025-08-14", "2025-11-13"]).summaryMetrics.lastCycleLength).toBe(0);
+    });
+
+    it("reads like a history with no completed cycle when only a long interval is there", () => {
+      const onlyLong = readFull(["2025-01-29", "2025-12-15"]);
+      const noCycleYet = readFull(["2025-12-15"]);
+
+      expect(onlyLong.cycleStatus).toEqual(noCycleYet.cycleStatus);
+      expect(onlyLong.summaryMetrics).toEqual({
+        ...noCycleYet.summaryMetrics,
+        totalLoggedDays: 2,
+      });
+    });
+  });
+
   it("full projection strips pregnancyTest even when record has a non-none value (regression)", () => {
     const profile = createDefaultProfileRecord();
     const record = {

@@ -926,6 +926,26 @@ describe("PartnerSharedScreen state orchestration", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("shows the usual empty figures when the only completed interval is over 90 days", async () => {
+    const base = createProjectionPayload();
+    setupMocksWithPayload({
+      ...base,
+      generatedAt: "2026-04-05T09:00:00.000Z",
+      profile: { ...base.profile, lastPeriodStart: "2026-03-30" },
+      dayLogs: [
+        { ...createEmptyDayLogRecord("2025-06-02"), isPeriod: true, cycleStart: true },
+        { ...createEmptyDayLogRecord("2026-03-30"), isPeriod: true, cycleStart: true },
+      ],
+      symptomRecords: [],
+    });
+
+    await renderPartnerSharedScreen("en", new Date("2026-04-05T10:00:00.000Z"));
+
+    await screen.findByTestId("partner-shared-summary-card");
+    expect(screen.getByLabelText("Last cycle. —.")).toBeTruthy();
+    expect(screen.getByLabelText("Average cycle. —.")).toBeTruthy();
+  });
+
   it("shows a projected next-period date range once three completed cycles exist", async () => {
     const base = createProjectionPayload();
     const payload: PartnerSharedProjectionPayload = {
