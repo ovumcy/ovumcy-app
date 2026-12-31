@@ -581,9 +581,11 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
         core.setAccountStatusMessage(
           [
             phraseCopy.result.removalFinished,
+            copy.result.openEverywhere,
             ...(result.sessions === "ended" ? [] : [copy.result.sessionsLeftOpen]),
           ].join(" "),
-          result.sessions === "ended" ? "success" : "info",
+          // A success goes away by itself, and this leaves something to do.
+          "info",
         );
       }
       return;

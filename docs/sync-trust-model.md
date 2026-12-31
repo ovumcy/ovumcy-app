@@ -118,14 +118,14 @@ A stop on the way leaves a device that is signed in and not in the list. It uplo
 
 A removal gives the backup a new key and encrypts it again in the same write. The removed device cannot open anything that a device which knows of the removal writes from then on. Four things it does not do:
 
-- **It does not reach a device by itself.** A device that stays learns of it at its next sync, and a dishonest server can keep it back. Until then the backups of that device still open for the removed one. The app says so after a removal or a new phrase, and asks to be opened on every device that stays.
+- **It does not reach a device by itself.** A device that stays learns of it at its next sync, and a dishonest server can keep it back. Until then the backups of that device still open for the removed one. After a removal the app says so, and asks to be opened on every device that stays.
 - **It takes back nothing.** What the device already holds, its diary included, stays on it.
 - **It does not change the phrase.** The phrase opens the new key too, so whoever knows it can join again. A new phrase is a change of its own. The app asks about devices that the removed one let in and about a phrase that it set, and chooses no answer.
 - **It does not end a partner share.** Those keys are separate; the share has to be ended and started again.
 
 The sign-in of the removed device is a separate matter. The app asks the server to end the sign-ins it links to that device, and says that they have ended only when the server has none left. A sign-in that the server links to no device stays until it expires or the password is changed. On Ovumcy Cloud this ends the sync sign-in alone: the device keeps its sign-in to the cloud account and can get another sync sign-in with it, until the password is changed or that sign-in ends. It then sees what the server sees, and no new backup opens for it.
 
-A new phrase also comes with a new key. Whoever knows only the earlier phrase opens nothing written after the change; a copy they made before stays open to them.
+A new phrase also comes with a new key. Whoever knows only the earlier phrase opens nothing that a device which knows of the change writes from then on; the backups of a device that has not seen it yet still open for them, and so does a copy they made before.
 
 The list holds 512 changes, not devices. In the last 64 places a listed device can make only changes that take a device out; whoever has the phrase can still add one. A full list still takes uploads and restores. No device can be added or removed, and the phrase cannot be changed, until the person starts over.
 
