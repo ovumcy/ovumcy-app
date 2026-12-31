@@ -14,6 +14,7 @@ import {
   deleteAllPregnancyData,
   endPregnancy,
   loadPregnancyStartDefaults,
+  resolveLatestEndWithoutBirth,
   startPregnancy,
   updateEddForActivePregnancy,
   formatDisplayDate,
@@ -683,6 +684,28 @@ describe("loadPregnancyStartDefaults after an earlier pregnancy", () => {
       expect((await loadPregnancyStartDefaults(storage, NOW)).defaultLmp).toBe(start);
     },
   );
+
+  it("prefills the last period while no pregnancy has an end date", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({ ...createDefaultProfileRecord(), lastPeriodStart: LMP });
+    await storage.writePregnancyRecord(activeRecord());
+    expect((await loadPregnancyStartDefaults(storage, NOW)).defaultLmp).toBe(LMP);
+  });
+});
+
+describe("resolveLatestEndWithoutBirth", () => {
+  it("takes no end from an ended pregnancy that has no end date", () => {
+    const undated = {
+      ...activeRecord(),
+      status: "ended" as const,
+      endReason: "loss" as const,
+      endedAt: null,
+    };
+    const dated = { ...undated, id: "dated", endedAt: "2026-02-10" };
+
+    expect(resolveLatestEndWithoutBirth([undated], [])).toBeNull();
+    expect(resolveLatestEndWithoutBirth([undated, dated], [])).toBe("2026-02-10");
+  });
 });
 
 describe("buildPregnancyStartPreview", () => {
