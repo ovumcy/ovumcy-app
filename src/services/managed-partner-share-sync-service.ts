@@ -1,3 +1,4 @@
+import type { PartnerShareAccessLevel } from "../models/partner-share";
 import { computePartnerShareContentFingerprintHex } from "../security/partner-share-crypto";
 import {
   isPartnerShareStoreClearedError,
@@ -168,15 +169,22 @@ async function readProjectionSource(storage: LocalAppStorage, now: Date) {
     summary.hasData && summary.dateFrom && summary.dateTo
       ? await storage.listDayLogRecordsInRange(summary.dateFrom, summary.dateTo)
       : [];
-  const pregnancyRead = await loadPregnancySpans(storage, dayLogs, now, "on_evidence", {
+  const evidenceRead = await loadPregnancySpans(storage, dayLogs, now, "on_evidence", {
     activePregnancy,
     activePostpartum,
   });
-  const latestBirthDate = await readLatestBirthDate(storage, pregnancyRead);
+  const everyRead = await loadPregnancySpans(storage, dayLogs, now, "always", {
+    pregnancies: evidenceRead.pregnancies ?? undefined,
+    postpartumRecords: evidenceRead.postpartumRecords ?? undefined,
+  });
+  const latestBirthDate = await readLatestBirthDate(storage, everyRead);
   return {
     records: { dayLogs, profile, symptomRecords },
-    options: {
-      pregnancySpans: pregnancyRead.spans,
+    optionsFor: (accessLevel: PartnerShareAccessLevel) => ({
+      // A summary shows the owner's own figures, so every recorded pregnancy
+      // stays out of them. A full payload carries no figures: there the spans
+      // could only hold back predictions, which would be a new sign.
+      pregnancySpans: accessLevel === "summary" ? everyRead.spans : evidenceRead.spans,
       // Mirrors the stats/calendar suppressPredictions pattern: an ACTIVE pregnancy
       // record must suppress partner-facing predictions even when the
       // day-log pause itself has already been lifted by a later period
@@ -185,7 +193,7 @@ async function readProjectionSource(storage: LocalAppStorage, now: Date) {
       // survive the day-log pregnancyTest redaction.
       suppressPredictions: activePregnancy !== null,
       ...(latestBirthDate !== null ? { latestBirthDate } : {}),
-    },
+    }),
   };
 }
 
@@ -203,7 +211,7 @@ function createContentReader(
       content = describePartnerSharedContent(
         { ...source.records, accessLevel },
         now,
-        source.options,
+        source.optionsFor(accessLevel),
       );
       byLevel.set(accessLevel, content);
     }
@@ -375,19 +383,20 @@ async function projectManagedPartnerShares(
       grant.id,
       clearEpoch,
     );
+    const accessLevel = resolveManagedPartnerProjectionAccessLevel(
+      partnerShareSecrets.grantKeysByGrantID[grant.id]?.accessLevel,
+      grant.accessLevel,
+    );
     const projection = buildPartnerSharedProjectionPayload(
       {
         ...source.records,
-        accessLevel: resolveManagedPartnerProjectionAccessLevel(
-          partnerShareSecrets.grantKeysByGrantID[grant.id]?.accessLevel,
-          grant.accessLevel,
-        ),
+        accessLevel,
         generatedAt: now.toISOString(),
         generation,
         grantID: grant.id,
         ownerAccountID: grant.ownerAccountID,
       },
-      source.options,
+      source.optionsFor(accessLevel),
     );
 
     const uploadResult = await uploadManagedPartnerProjection(
