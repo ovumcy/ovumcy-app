@@ -334,8 +334,17 @@ describe("unsaved settings edits when a backup's settings are taken", () => {
 
     await runConfirmImportAction(
       context,
-      { ...loaded, cycleValues: { ...loaded.cycleValues, cycleLength: 33 } },
+      {
+        ...loaded,
+        cycleValues: { ...loaded.cycleValues, cycleLength: 33 },
+        interfaceValues: { ...loaded.interfaceValues, screenCaptureProtectionEnabled: false },
+      },
       { ...pending, takeSettings: true },
+    );
+
+    // The running app follows what is stored, not the edit.
+    expect(context.syncProfilePreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ screenCaptureProtectionEnabled: true }),
     );
 
     const next = context.setState.mock.calls.at(-1)?.[0] as LoadedSettingsState;

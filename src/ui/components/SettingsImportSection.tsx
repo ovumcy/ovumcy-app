@@ -25,7 +25,7 @@ type SettingsImportSectionProps = {
   statusMessage: string;
   statusTone: "success" | "info";
   takeSettings: boolean;
-  viewData:SettingsViewData["import"];
+  viewData: SettingsViewData["import"];
 };
 
 export function SettingsImportSection({
