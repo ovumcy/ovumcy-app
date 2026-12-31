@@ -86,7 +86,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "The list of this account's devices is almost full. From now on the recovery phrase can only be changed together with the removal of a device. Nothing was changed.",
       device_list_full:
-        "The list of this account's devices has taken as many changes as it can hold, so no device can be added any more. Nothing was changed. The diary on this device stays. The devices in the list keep their backup. If you still have one of them, open “Devices in this account” there: under “Add another device” you see what can be done. If you have none of them any more, press “Sync now” on this device: nothing is replaced without a question, and the app then shows the way that is left.",
+        "The list of this account's devices has taken as many changes as it can hold, so no device can be added any more. Nothing was changed. The diary on this device stays. The devices in the list keep their backup. If you still have one of them, open “Devices in this account” there: under “Add another device” you see what can be done. If you have none of them any more, press “Sync now” on this device: nothing is replaced without a question, and the app then shows the way that is left. If that button is not there, first choose “Create recovery phrase” and sign in to the account.",
       join_declined:
         "This device was not added to the account. Nothing was changed. The diary on this device stays.",
       join_unfinished:
@@ -178,7 +178,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Список устройств этого аккаунта почти заполнен. Теперь фразу восстановления можно сменить только вместе с удалением устройства. Ничего не изменилось.",
       device_list_full:
-        "Список устройств этого аккаунта больше не вмещает изменений, поэтому добавить ещё одно устройство уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся. У устройств из списка резервная копия сохраняется. Если хотя бы одно из них ещё у вас, откройте на нём «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать. Если ни одного уже нет, нажмите на этом устройстве «Синхронизировать сейчас»: без вопроса ничего не заменится, а приложение покажет оставшийся путь.",
+        "Список устройств этого аккаунта больше не вмещает изменений, поэтому добавить ещё одно устройство уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся. У устройств из списка резервная копия сохраняется. Если хотя бы одно из них ещё у вас, откройте на нём «Устройства этого аккаунта»: там, под заголовком «Добавить другое устройство», видно, что можно сделать. Если ни одного уже нет, нажмите на этом устройстве «Синхронизировать сейчас»: без вопроса ничего не заменится, а приложение покажет оставшийся путь. Если этой кнопки нет, сначала выберите «Создать фразу восстановления» и войдите в аккаунт.",
       join_declined:
         "Это устройство не добавлено к аккаунту. Ничего не изменено. Дневник на этом устройстве остаётся.",
       join_unfinished:
@@ -270,7 +270,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "La lista de dispositivos de esta cuenta está casi llena. A partir de ahora la frase de recuperación solo se puede cambiar junto con la retirada de un dispositivo. No se ha cambiado nada.",
       device_list_full:
-        "La lista de dispositivos de esta cuenta ya no admite más cambios, así que no se puede añadir ningún otro dispositivo. No se ha cambiado nada. El diario de este dispositivo se conserva. Los dispositivos de la lista conservan su copia. Si aún tienes alguno de ellos, abre en él «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer. Si ya no tienes ninguno, pulsa «Sincronizar ahora» en este dispositivo: no se sustituye nada sin preguntar, y la aplicación te muestra entonces el camino que queda.",
+        "La lista de dispositivos de esta cuenta ya no admite más cambios, así que no se puede añadir ningún otro dispositivo. No se ha cambiado nada. El diario de este dispositivo se conserva. Los dispositivos de la lista conservan su copia. Si aún tienes alguno de ellos, abre en él «Dispositivos de esta cuenta»: en «Añadir otro dispositivo» verás qué se puede hacer. Si ya no tienes ninguno, pulsa «Sincronizar ahora» en este dispositivo: no se sustituye nada sin preguntar, y la aplicación te muestra entonces el camino que queda. Si ese botón no aparece, elige primero «Crear frase de recuperación» e inicia sesión en la cuenta.",
       join_declined:
         "Este dispositivo no se ha añadido a la cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       join_unfinished:
@@ -362,7 +362,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Die Geräteliste dieses Kontos ist fast voll. Ab jetzt lässt sich die Wiederherstellungsphrase nur noch zusammen mit der Entfernung eines Geräts ändern. Es wurde nichts geändert.",
       device_list_full:
-        "Die Geräteliste dieses Kontos nimmt keine Änderung mehr auf, daher kann kein weiteres Gerät hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Die Geräte in der Liste behalten ihre Sicherung. Wenn Sie noch eines davon haben, öffnen Sie dort „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist. Wenn Sie keines mehr haben, tippen Sie auf diesem Gerät auf „Jetzt synchronisieren“: Ohne Rückfrage wird nichts ersetzt, und die App zeigt dann den Weg, der bleibt.",
+        "Die Geräteliste dieses Kontos nimmt keine Änderung mehr auf, daher kann kein weiteres Gerät hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Die Geräte in der Liste behalten ihre Sicherung. Wenn Sie noch eines davon haben, öffnen Sie dort „Geräte dieses Kontos“: Unter „Weiteres Gerät hinzufügen“ sehen Sie, was möglich ist. Wenn Sie keines mehr haben, tippen Sie auf diesem Gerät auf „Jetzt synchronisieren“: Ohne Rückfrage wird nichts ersetzt, und die App zeigt dann den Weg, der bleibt. Wenn diese Schaltfläche fehlt, wählen Sie zuerst „Wiederherstellungsphrase erstellen“ und melden Sie sich beim Konto an.",
       join_declined:
         "Dieses Gerät wurde nicht zum Konto hinzugefügt. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       join_unfinished:
@@ -454,7 +454,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "La liste des appareils de ce compte est presque pleine. Désormais, la phrase de récupération ne peut être changée qu'en retirant un appareil en même temps. Rien n'a été modifié.",
       device_list_full:
-        "La liste des appareils de ce compte n'accepte plus aucun changement, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé. Les appareils de la liste gardent leur sauvegarde. Si vous avez encore l'un d'eux, ouvrez-y « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire. Si vous n'en avez plus aucun, touchez « Synchroniser maintenant » sur cet appareil : rien n'est remplacé sans question, et l'application indique alors la solution qui reste.",
+        "La liste des appareils de ce compte n'accepte plus aucun changement, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé. Les appareils de la liste gardent leur sauvegarde. Si vous avez encore l'un d'eux, ouvrez-y « Appareils de ce compte » : sous « Ajouter un autre appareil », vous verrez ce qu'il est possible de faire. Si vous n'en avez plus aucun, touchez « Synchroniser maintenant » sur cet appareil : rien n'est remplacé sans question, et l'application indique alors la solution qui reste. Si ce bouton n'apparaît pas, choisissez d'abord « Créer la phrase de récupération » et connectez-vous au compte.",
       join_declined:
         "Cet appareil n'a pas été ajouté au compte. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       join_unfinished:
@@ -546,7 +546,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "L'elenco dei dispositivi di questo account è quasi pieno. D'ora in poi la frase di recupero si può cambiare solo insieme alla rimozione di un dispositivo. Non è stato modificato nulla.",
       device_list_full:
-        "L'elenco dei dispositivi di questo account non accetta più modifiche, quindi non si può aggiungere nessun altro dispositivo. Non è stato cambiato nulla. Il diario su questo dispositivo resta. I dispositivi nell'elenco mantengono il loro backup. Se ne hai ancora uno, apri lì «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare. Se non ne hai più nessuno, tocca «Sincronizza ora» su questo dispositivo: nulla viene sostituito senza chiedere, e l'app mostra poi la strada che resta.",
+        "L'elenco dei dispositivi di questo account non accetta più modifiche, quindi non si può aggiungere nessun altro dispositivo. Non è stato cambiato nulla. Il diario su questo dispositivo resta. I dispositivi nell'elenco mantengono il loro backup. Se ne hai ancora uno, apri lì «Dispositivi di questo account»: in «Aggiungi un altro dispositivo» vedrai che cosa si può fare. Se non ne hai più nessuno, tocca «Sincronizza ora» su questo dispositivo: nulla viene sostituito senza chiedere, e l'app mostra poi la strada che resta. Se il pulsante non c'è, scegli prima «Crea frase di recupero» e accedi all'account.",
       join_declined:
         "Questo dispositivo non è stato aggiunto all'account. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       join_unfinished:
@@ -638,7 +638,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Listen over enheder på denne konto er næsten fuld. Fra nu af kan gendannelsesfrasen kun ændres sammen med fjernelsen af en enhed. Intet blev ændret.",
       device_list_full:
-        "Listen over kontoens enheder tager ikke imod flere ændringer, så der kan ikke tilføjes flere enheder. Intet blev ændret. Dagbogen på denne enhed bevares. Enhederne på listen beholder deres backup. Hvis du stadig har en af dem, så åbn “Enheder på denne konto” på den: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres. Hvis du ikke har nogen af dem længere, så tryk på “Synkronisér nu” på denne enhed: Intet erstattes uden et spørgsmål, og appen viser derefter den vej, der er tilbage.",
+        "Listen over kontoens enheder tager ikke imod flere ændringer, så der kan ikke tilføjes flere enheder. Intet blev ændret. Dagbogen på denne enhed bevares. Enhederne på listen beholder deres backup. Hvis du stadig har en af dem, så åbn “Enheder på denne konto” på den: Under “Tilføj en anden enhed” kan du se, hvad der kan gøres. Hvis du ikke har nogen af dem længere, så tryk på “Synkronisér nu” på denne enhed: Intet erstattes uden et spørgsmål, og appen viser derefter den vej, der er tilbage. Hvis knappen ikke er der, så vælg først “Opret gendannelsesfrase”, og log ind på kontoen.",
       join_declined:
         "Denne enhed blev ikke føjet til kontoen. Intet blev ændret. Dagbogen på denne enhed bevares.",
       join_unfinished:
@@ -730,7 +730,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Senarai peranti akaun ini hampir penuh. Mulai sekarang frasa pemulihan hanya boleh ditukar bersama pembuangan sebuah peranti. Tiada apa-apa yang diubah.",
       device_list_full:
-        "Senarai peranti akaun ini tidak menerima perubahan lagi, jadi tiada peranti lain boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal. Peranti dalam senarai mengekalkan sandarannya. Jika anda masih mempunyai salah satu peranti itu, buka “Peranti dalam akaun ini” padanya: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan. Jika tiada satu pun lagi, tekan “Segerak sekarang” pada peranti ini: tiada apa-apa diganti tanpa soalan, dan aplikasi kemudian menunjukkan jalan yang masih ada.",
+        "Senarai peranti akaun ini tidak menerima perubahan lagi, jadi tiada peranti lain boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal. Peranti dalam senarai mengekalkan sandarannya. Jika anda masih mempunyai salah satu peranti itu, buka “Peranti dalam akaun ini” padanya: di bawah “Tambah peranti lain”, anda akan melihat apa yang boleh dilakukan. Jika tiada satu pun lagi, tekan “Segerak sekarang” pada peranti ini: tiada apa-apa diganti tanpa soalan, dan aplikasi kemudian menunjukkan jalan yang masih ada. Jika butang itu tiada, pilih “Cipta frasa pemulihan” dahulu dan log masuk ke akaun.",
       join_declined:
         "Peranti ini tidak ditambahkan pada akaun. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       join_unfinished:

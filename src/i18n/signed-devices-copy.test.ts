@@ -74,7 +74,10 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       const isFull = code.includes("list_full");
       expect(errors[code].includes(copy.list.addTitle)).toBe(isFull);
       // The way on where no listed device is left.
-      expect(errors[code].includes(getSettingsCopy(language).account.syncNowLabel)).toBe(isFull);
+      const { syncNowLabel, prepareLabel } = getSettingsCopy(language).account;
+      expect(errors[code].includes(syncNowLabel)).toBe(isFull);
+      // The only one of them that a person who is not signed in can meet.
+      expect(errors[code].includes(prepareLabel)).toBe(code === "device_list_full");
       const places = code.endsWith("ed_named") || code.endsWith("_numbered") ? ["%s"] : [];
       expect(errors[code].match(/%[sd]/g) ?? []).toEqual(places);
     }
