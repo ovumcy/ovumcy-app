@@ -434,6 +434,11 @@ export type PhraseNote = {
   attempt: string | null;
   /** The entry that `attempt` follows. While it is the newest one, the place is free. */
   follows: string | null;
+  /**
+   * The newest entry of the list that this device sent in the place of another one, until
+   * the sessions of that one have ended. The phrase stays, so nothing else tells of it.
+   */
+  replacing?: string | undefined;
 };
 
 /** What of a note the person has been told. */

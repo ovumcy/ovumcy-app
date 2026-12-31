@@ -39,7 +39,7 @@ import {
 } from "./device-registry-state";
 import { updatePhraseNote } from "./phrase-note";
 import type { SyncStateAuthorization } from "./sync-api-client";
-import type { SyncBlobRecord } from "./sync-contract";
+import type { PhraseNote, SyncBlobRecord } from "./sync-contract";
 import {
   BACKUP_SCHEMA_VERSION,
   decodeBlob,
@@ -430,6 +430,9 @@ export function sendRestart(
     const writer = { device: keys, wipeEpoch };
     if (start !== null) {
       await savePendingStart(context, writer, start, own, server);
+    } else if (way === "whole_list") {
+      // First: after a restart nothing else says that sessions of the other list can be left.
+      await saveNote(context, { replacing: registry.newest.hash });
     }
     requireSaved(await saveUpload(stores, writer, upload.state));
 
@@ -496,8 +499,17 @@ function sealObjects(
   return isWhole ? { deliveries, recoveryPackage } : null;
 }
 
-async function savePendingStart(
+async function saveNote(
   { stores, wipeEpoch }: WriteContext,
+  begun: Partial<PhraseNote>,
+): Promise<void> {
+  if (!(await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, ...begun })))) {
+    throw new SyncStateStopError({ status: "not_stored", reason: "chain_not_stored" });
+  }
+}
+
+async function savePendingStart(
+  context: WriteContext,
   writer: DeviceRegistryWriter,
   start: BuiltEntry,
   own: OwnRegistry | null,
@@ -505,9 +517,7 @@ async function savePendingStart(
 ): Promise<void> {
   // First: after a restart nothing else says that a phrase shown here may be in force.
   const begun = { attempt: start.registry.newest.hash, follows: entryHash };
-  if (!(await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, ...begun })))) {
-    throw new SyncStateStopError({ status: "not_stored", reason: "chain_not_stored" });
-  }
+  await saveNote(context, begun);
   const expected = {
     expectedEntry: entryHash,
     expectedGeneration: blob?.generation ?? 0,
@@ -521,5 +531,6 @@ async function savePendingStart(
     phraseFingerprint:
       waitingAtRead?.hash === begun.attempt ? waitingAtRead.phraseFingerprint : null,
   };
-  requireSaved(await readLocally(savePendingEntry(stores, writer, start, expected, options)));
+  const saved = savePendingEntry(context.stores, writer, start, expected, options);
+  requireSaved(await readLocally(saved));
 }
