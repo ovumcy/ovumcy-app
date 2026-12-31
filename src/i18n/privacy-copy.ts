@@ -46,7 +46,7 @@ const privacyCopyEn: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "When data leaves this device",
-      body: "Only through an optional feature you turn on yourself, and only after this device has encrypted it. Encrypted backup and sync uploads records the server cannot read. An Ovumcy Cloud account holds your login, two-factor settings, subscription state, and partner invitations — never readable health data. Partner sharing creates an encrypted extract for the person you invite, at the access level you choose, and you can revoke it at any time.",
+      body: "Only through an optional feature you turn on yourself, and only after this device has encrypted it. Encrypted backup and sync uploads records the server cannot read. What the sync server can see is each device's ID, the name you give it, when it was added and when it connected; it keeps this until you remove the device or the account is deleted. An Ovumcy Cloud account holds your login, two-factor settings, subscription state, and partner invitations — never readable health data. Partner sharing creates an encrypted extract for the person you invite, at the access level you choose, and you can revoke it at any time.",
     },
     storePurchase: {
       title: "Buying through Google Play",
@@ -99,7 +99,7 @@ const privacyCopyDe: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Wann Daten dieses Gerät verlassen",
-      body: "Nur über eine optionale Funktion, die Sie selbst einschalten, und erst nachdem dieses Gerät die Daten verschlüsselt hat. Verschlüsselte Sicherung und Synchronisierung lädt Einträge hoch, die der Server nicht lesen kann. Ein Ovumcy-Cloud-Konto enthält Ihren Login, die Zwei-Faktor-Einstellungen, den Abostatus und Partner-Einladungen — nie lesbare Gesundheitsdaten. Die Partnerfreigabe erzeugt einen verschlüsselten Auszug für die eingeladene Person, auf der von Ihnen gewählten Zugriffsstufe, und Sie können sie jederzeit widerrufen.",
+      body: "Nur über eine optionale Funktion, die Sie selbst einschalten, und erst nachdem dieses Gerät die Daten verschlüsselt hat. Verschlüsselte Sicherung und Synchronisierung lädt Einträge hoch, die der Server nicht lesen kann. Sichtbar sind für den Sync-Server die Kennung jedes Geräts, der Name, den Sie ihm geben, und wann es hinzugefügt wurde und sich verbunden hat; das bleibt gespeichert, bis Sie das Gerät entfernen oder das Konto gelöscht wird. Ein Ovumcy-Cloud-Konto enthält Ihren Login, die Zwei-Faktor-Einstellungen, den Abostatus und Partner-Einladungen — nie lesbare Gesundheitsdaten. Die Partnerfreigabe erzeugt einen verschlüsselten Auszug für die eingeladene Person, auf der von Ihnen gewählten Zugriffsstufe, und Sie können sie jederzeit widerrufen.",
     },
     storePurchase: {
       title: "Kauf über Google Play",
@@ -152,7 +152,7 @@ const privacyCopyFr: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Quand des données quittent cet appareil",
-      body: "Uniquement via une fonction optionnelle que vous activez vous-même, et seulement après chiffrement par cet appareil. La sauvegarde et la synchronisation chiffrées envoient des enregistrements que le serveur ne peut pas lire. Un compte Ovumcy Cloud contient votre identifiant, vos réglages de double authentification, l'état de votre abonnement et les invitations de partenaire — jamais de données de santé lisibles. Le partage avec un partenaire crée un extrait chiffré pour la personne invitée, au niveau d'accès que vous choisissez, et vous pouvez le révoquer à tout moment.",
+      body: "Uniquement via une fonction optionnelle que vous activez vous-même, et seulement après chiffrement par cet appareil. La sauvegarde et la synchronisation chiffrées envoient des enregistrements que le serveur ne peut pas lire. Ce que le serveur de synchronisation voit, c'est l'identifiant de chaque appareil, le nom que vous lui donnez, la date de son ajout et celle de sa connexion ; il les conserve jusqu'à ce que vous retiriez l'appareil ou que le compte soit supprimé. Un compte Ovumcy Cloud contient votre identifiant, vos réglages de double authentification, l'état de votre abonnement et les invitations de partenaire — jamais de données de santé lisibles. Le partage avec un partenaire crée un extrait chiffré pour la personne invitée, au niveau d'accès que vous choisissez, et vous pouvez le révoquer à tout moment.",
     },
     storePurchase: {
       title: "Achat via Google Play",
@@ -205,7 +205,7 @@ const privacyCopyRu: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Когда данные покидают устройство",
-      body: "Только через дополнительную функцию, которую Вы включаете сами, и только после того, как устройство их зашифрует. Зашифрованные резервная копия и синхронизация выгружают записи, которые сервер прочитать не может. Аккаунт Ovumcy Cloud хранит логин, настройки двухфакторной аутентификации, состояние подписки и приглашения партнёра — но никогда читаемые данные о здоровье. Доступ для партнёра создаёт зашифрованную выборку для приглашённого человека на выбранном Вами уровне доступа, и его можно отозвать в любой момент.",
+      body: "Только через дополнительную функцию, которую Вы включаете сами, и только после того, как устройство их зашифрует. Зашифрованные резервная копия и синхронизация выгружают записи, которые сервер прочитать не может. Серверу синхронизации видны идентификатор каждого устройства, имя, которое Вы ему дали, время его добавления и подключения; они хранятся, пока Вы не уберёте устройство или пока аккаунт не будет удалён. Аккаунт Ovumcy Cloud хранит логин, настройки двухфакторной аутентификации, состояние подписки и приглашения партнёра — но никогда читаемые данные о здоровье. Доступ для партнёра создаёт зашифрованную выборку для приглашённого человека на выбранном Вами уровне доступа, и его можно отозвать в любой момент.",
     },
     storePurchase: {
       title: "Покупка через Google Play",
@@ -258,7 +258,7 @@ const privacyCopyEs: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Cuándo salen datos de este dispositivo",
-      body: "Solo mediante una función opcional que actives tú, y solo después de que este dispositivo los cifre. La copia de seguridad y la sincronización cifradas suben registros que el servidor no puede leer. Una cuenta de Ovumcy Cloud guarda tu acceso, la configuración de doble factor, el estado de la suscripción y las invitaciones de pareja, nunca datos de salud legibles. El acceso para tu pareja crea un extracto cifrado para la persona que invitas, con el nivel de acceso que elijas, y puedes revocarlo cuando quieras.",
+      body: "Solo mediante una función opcional que actives tú, y solo después de que este dispositivo los cifre. La copia de seguridad y la sincronización cifradas suben registros que el servidor no puede leer. Lo que el servidor de sincronización sí ve es el identificador de cada dispositivo, el nombre que le das, cuándo se añadió y cuándo se conectó; lo guarda hasta que quites el dispositivo o se elimine la cuenta. Una cuenta de Ovumcy Cloud guarda tu acceso, la configuración de doble factor, el estado de la suscripción y las invitaciones de pareja, nunca datos de salud legibles. El acceso para tu pareja crea un extracto cifrado para la persona que invitas, con el nivel de acceso que elijas, y puedes revocarlo cuando quieras.",
     },
     storePurchase: {
       title: "Compra a través de Google Play",
@@ -311,7 +311,7 @@ const privacyCopyIt: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Quando i dati lasciano questo dispositivo",
-      body: "Solo tramite una funzione opzionale che attivi tu e solo dopo che questo dispositivo li ha cifrati. Backup e sincronizzazione cifrati caricano dati che il server non può leggere. Un account Ovumcy Cloud contiene le credenziali, le impostazioni a due fattori, lo stato dell'abbonamento e gli inviti per il partner, mai dati sanitari leggibili. La condivisione con il partner crea un estratto cifrato per la persona che inviti, al livello di accesso che scegli, e puoi revocarla in qualsiasi momento.",
+      body: "Solo tramite una funzione opzionale che attivi tu e solo dopo che questo dispositivo li ha cifrati. Backup e sincronizzazione cifrati caricano dati che il server non può leggere. Il server di sincronizzazione vede invece l'identificativo di ogni dispositivo, il nome che gli dai, quando è stato aggiunto e quando si è connesso; li conserva finché non rimuovi il dispositivo o l'account non viene eliminato. Un account Ovumcy Cloud contiene le credenziali, le impostazioni a due fattori, lo stato dell'abbonamento e gli inviti per il partner, mai dati sanitari leggibili. La condivisione con il partner crea un estratto cifrato per la persona che inviti, al livello di accesso che scegli, e puoi revocarla in qualsiasi momento.",
     },
     storePurchase: {
       title: "Acquisto tramite Google Play",
@@ -364,7 +364,7 @@ const privacyCopyDa: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Når data forlader denne enhed",
-      body: "Kun gennem en valgfri funktion, som du selv slår til, og først efter at denne enhed har krypteret dem. Krypteret backup og synkronisering uploader registreringer, som serveren ikke kan læse. En Ovumcy Cloud-konto indeholder dit login, indstillinger for totrinsbekræftelse, abonnementsstatus og partnerinvitationer — aldrig læselige sundhedsdata. Deling med en partner laver et krypteret udtræk til den person, du inviterer, med det adgangsniveau, du vælger, og du kan til enhver tid fjerne adgangen.",
+      body: "Kun gennem en valgfri funktion, som du selv slår til, og først efter at denne enhed har krypteret dem. Krypteret backup og synkronisering uploader registreringer, som serveren ikke kan læse. Det, synkroniseringsserveren kan se, er hver enheds id, det navn, du giver den, og hvornår den blev tilføjet og havde forbindelse; det gemmes, indtil du fjerner enheden, eller kontoen bliver slettet. En Ovumcy Cloud-konto indeholder dit login, indstillinger for totrinsbekræftelse, abonnementsstatus og partnerinvitationer — aldrig læselige sundhedsdata. Deling med en partner laver et krypteret udtræk til den person, du inviterer, med det adgangsniveau, du vælger, og du kan til enhver tid fjerne adgangen.",
     },
     storePurchase: {
       title: "Køb via Google Play",
@@ -417,7 +417,7 @@ const privacyCopyMs: PrivacyNoticeCopy = {
     },
     leavesDevice: {
       title: "Apabila data meninggalkan peranti ini",
-      body: "Hanya melalui ciri pilihan yang anda hidupkan sendiri, dan hanya selepas peranti ini menyulitkannya. Sandaran dan penyegerakan tersulit memuat naik rekod yang tidak dapat dibaca oleh pelayan. Akaun Ovumcy Cloud menyimpan log masuk, tetapan dua faktor, status langganan dan jemputan pasangan anda - tidak pernah data kesihatan yang boleh dibaca. Perkongsian pasangan mencipta ekstrak tersulit untuk orang yang anda jemput, pada tahap akses yang anda pilih, dan anda boleh membatalkannya pada bila-bila masa.",
+      body: "Hanya melalui ciri pilihan yang anda hidupkan sendiri, dan hanya selepas peranti ini menyulitkannya. Sandaran dan penyegerakan tersulit memuat naik rekod yang tidak dapat dibaca oleh pelayan. Yang dapat dilihat oleh pelayan segerak ialah ID setiap peranti, nama yang anda berikan kepadanya, serta bila ia ditambahkan dan bila ia bersambung; maklumat ini disimpan sehingga anda membuang peranti itu atau akaun dipadamkan. Akaun Ovumcy Cloud menyimpan log masuk, tetapan dua faktor, status langganan dan jemputan pasangan anda - tidak pernah data kesihatan yang boleh dibaca. Perkongsian pasangan mencipta ekstrak tersulit untuk orang yang anda jemput, pada tahap akses yang anda pilih, dan anda boleh membatalkannya pada bila-bila masa.",
     },
     storePurchase: {
       title: "Membeli melalui Google Play",

@@ -28,10 +28,12 @@ The sync model is intended to be zero-knowledge with respect to health content:
 
 What the sync server may still see:
 
-- account/session metadata;
-- device IDs and device labels;
+- account/session metadata, with the times a session was created and last used and the device it belongs to;
+- device IDs and device labels, with the times a device was added and last connected;
 - blob generation, size, checksum, and timestamps;
 - wrapped recovery-key package metadata.
+
+What it would see under the next sync protocol is in *Signed Device List* below.
 
 What the sync server should not see:
 
@@ -99,6 +101,64 @@ This is a privacy tradeoff, not a support bug: the server is not supposed to kno
 A self-hosted server that reports `atomic_rekey: true` receives a new or replaced recovery-key package together with the blob in one `PUT /sync/rekey`: both land or neither does, so a refused upload leaves the stored package and backup as they were. On an older server the upload writes a missing package first, then the blob; it never replaces a different stored package there (`rekey_server_unsupported`, nothing written), because a blob the server then refused would leave the old backup under a package that wraps a new key. Replacing the key on such an account needs a server that offers the rekey; the account's current phrase, entered below that message, lets the device use the stored key instead.
 
 On Ovumcy Cloud the recovery action changes the phrase only once the device holds a rollback floor for the account. Before the first upload or restore it is disabled with a hint, because a new local key would be refused by the managed sync host. A successful guest-account upgrade binds the device to the upgraded account like a sign-in: a key last used with another account is replaced and its new phrase goes through the same gated reveal. Every sign-in, registration or upgrade that would replace a key bound to another account first asks for an explicit confirm and device authentication; declining leaves the stored key and session as they were, and a registration or upgrade is then never sent.
+
+## Signed Device List (next sync protocol)
+
+Status: the code is in the app and switched off in every build, so nothing in this section happens today. It describes what the switch turns on. The formats and rules are in [the protocol specification](security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md), part 2; the promises that have tests are in the claim table of `SECURITY.md`.
+
+Today one key opens the backup, and every device that ever held it can open every later backup. The next protocol gives each device keys of its own and the account a list of its devices. Each entry of the list is signed by a listed device or with the recovery phrase and names the entry before it. The server stores the list and cannot add to it, because it holds no key that signs. The backup key is sealed to each listed device and to the recovery phrase.
+
+### Joining
+
+A device joins with the recovery phrase. To keep the devices that are already there, the person types the code that each of them shows; a device whose code is not entered is left out, and the backup gets a new key. The code is no secret and opens nothing. It has to come from the device in the person's own hands, because the name beside a device is only what that device wrote. The backup replaces a diary that is not based on it, after a question that says what is lost.
+
+A stop on the way leaves a device that is signed in and not in the list. It uploads nothing until the phrase is entered again.
+
+### Removing a device, and a new phrase
+
+A removal gives the backup a new key and encrypts it again in the same write. The removed device cannot open anything written from then on. Three things it does not do:
+
+- **It takes back nothing.** What the device already holds, its diary included, stays on it.
+- **It does not change the phrase.** The phrase opens the new key too, so whoever knows it can join again. A new phrase is a change of its own. The app asks about devices that the removed one let in and about a phrase that it set, and chooses no answer.
+- **It does not end a partner share.** Those keys are separate; the share has to be ended and started again.
+
+The sign-in of the removed device is a separate matter. The app asks the server to end it and says so only when the server has confirmed it. On Ovumcy Cloud this ends the sync sign-in alone: the device keeps its sign-in to the cloud account and can get another sync sign-in with it, until the password is changed or that sign-in ends. It then sees what the server sees, and no new backup opens for it.
+
+A new phrase also comes with a new key. Whoever knows only the earlier phrase opens nothing written after the change; a copy they made before stays open to them.
+
+The list holds 512 changes, not devices. In the last 64 places a listed device can make only changes that take a device out; whoever has the phrase can still add one. A full list still takes uploads and restores. No device can be added or removed, and the phrase cannot be changed, until the person starts over.
+
+### A server that loses, shortens or withholds the list
+
+Each device remembers the newest entry and the newest backup it has verified, and accepts neither an older one nor a list that does not contain that entry.
+
+- **The server has nothing, or only the beginning of the list.** A device that still has the whole list sends the missing part again, with its diary. It asks first where the server's backup is older or this device's diary is not based on the newest one it knows.
+- **The server shows another list, or a backup that does not open.** The app refuses it, says what it found, and never calls it a wrong phrase. It cannot tell an attack from a server that was restored from an old copy, and does not claim to.
+- **Nothing can be brought back.** The start-over replaces the list and the backup by new ones from the diary on this device, with a new phrase. The old backup is then gone from the account for good. Every other device has to join again with the new phrase. It takes a typed word, the device lock and the account password; the question first says what goes and whether another device could still bring everything back.
+
+Where a removal or a new phrase puts this device's diary in the place of a backup that could not be used, the replaced copy stays on this device, still encrypted, until the first sync after 14 days. A start-over keeps no copy.
+
+### What the app proves, what it takes on trust, and what it cannot notice
+
+| | |
+| --- | --- |
+| **Proves** | Every listed device was let in by a listed device or by the phrase. A backup was made by a listed device, under the present key, and is not older than the newest one this device has verified. The keys a removal seals go only to the devices that stay and to the phrase. |
+| **Takes on trust from the server** | The date of a backup: the list and the backup carry no time that is signed. That a sign-in has ended. That the server has deleted what it was asked to delete. |
+| **Takes on trust from a listed device** | Its name. That it handed the right key to the others: a wrong one is noticed when it does not open, and the app names the device that sent it. |
+| **Cannot notice** | A newer list or backup that the server keeps back, as long as this device has not seen it. On a new device, that the list and the backup are older genuine ones, from before a removal for example: the phrase alone does not show it, so the app shows the list and asks for the codes. A removed device that goes on with the older list together with the server, for a device that has not seen the removal; opening the app on every device that stays shortens that time. Who read a phrase while it was shown or typed. |
+
+Devices do not compare what the server showed each of them. The specification describes such a comparison; it is not in the app.
+
+### What the sync server stores for it
+
+- **The list:** for each entry the device IDs, public keys, the name of each device as ciphertext of one fixed length, and which device or phrase signed it. So the server knows how many devices there are and which one added or removed which. The entries carry no time, and the server stores none beside them. Entries about a removed device stay in the list.
+- **Keys sealed to the listed devices and to the phrase**, for the present key only, and a one-way tag of the phrase's public key.
+- **For up to 1,024 backups, the signed header of each:** its number, the device that made it and a checksum, without a time.
+- **The device rows of today's protocol,** with the device ID, when it was added and when it last connected. The name field holds the same word for everyone, and the server empties names that were stored there before.
+
+A start-over deletes the earlier list, sealed keys, headers and backup from the server's database in the same write that stores the new ones. It does not delete device rows and sign-ins; the app then asks the server to end those of devices that are not in the new list. Deleting the account deletes all of it. Copies that an operator made of the database earlier are outside the protocol; how long Ovumcy Cloud keeps its own is in [the privacy policy](legal/privacy.md), under *Retention*.
+
+Ovumcy Cloud also remembers the hash and the place of the newest list entry and the tag of the phrase, so that a sync server restored from an old copy does not accept a shorter list. A self-hosted server has no such second record.
 
 ## Identity Axes, Storefront Doors, and Trust Anchors
 
@@ -770,11 +830,13 @@ The lever is a release that drops the managed hosts from `plugins/managed-cert-p
 
 Its limit has to be stated with it: rollback only reaches devices that install the new release. An install already refusing to connect stays broken until its user updates, and a remote kill switch cannot help, because fetching it would use the pinned connection that is broken. On Android the damage is bounded by the pin-set expiration — a year after the build that install falls back to CA-chain trust on its own. iOS has no such bound. That asymmetry is why the pre-release checklist below matters more than the rollback does.
 
-### Self-hosted: unchanged, still unwired, out of scope here
+### Self-hosted: nothing is pinned
 
-Nothing in this decision applies to community self-hosted sync. That path pins the operator's own certificate under the Trust On First Use model `cert-pin-store` implements — a leaf pin is the right shape there, since a self-hoster may use a private CA or a self-signed certificate, and no public root is a meaningful anchor.
+Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. A connection to a self-hosted server is accepted when the platform accepts its certificate. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
 
-Owner-entered pins remain unwired, and the work that path still needs is unchanged from the 2026-07-20 note: a setup-form input field, format validation on entry, a mismatch warning screen distinguishing operator-initiated rotation from active MITM, and copy across all six locales. Deliberately not in scope here. The threat model for self-hosted stays dominated by the operator's own infrastructure choices, which they already control.
+So whoever can present a certificate that the phone trusts for that address can read the password and the session token on the way. Health data stays encrypted by the device before the connection.
+
+A pin that the owner enters would still need an input field, a check of its format, a screen for a changed pin that separates a renewed certificate from an attack, and texts in every interface language. A leaf pin would fit there, since a self-hoster may use a private CA and no public root is a meaningful anchor.
 
 ### What shipped
 
