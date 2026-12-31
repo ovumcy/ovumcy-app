@@ -146,10 +146,10 @@ update it when netcup tells us.
   that renews it. Expired session and reset records are removed daily.
 - **Devices:** the sync server keeps a device's entry (ID, label and times) until you remove
   the device in Backup & sync, or until the account's data there is deleted. Removing a device
-  ends its sign-in to sync. It erases nothing on that device: the diary stays there, and so
-  does the key that opens your backup. A device signed in to Ovumcy Cloud also keeps that
-  sign-in and can connect to sync again. Changing your password ends the sign-ins of all your
-  other devices.
+  ends the sync sign-ins that the server links to it. It erases nothing on that device: the
+  diary stays there, and so does the key that opens your backup. A device signed in to Ovumcy
+  Cloud also keeps that sign-in and can connect to sync again. Changing your password ends the
+  sign-ins of all your other devices.
 - **When a subscription ends:** sync stops at once. Your encrypted backup is kept for 60
   days in case you renew, then deleted. Your account stays until you delete it, or until
   12 months pass without use (see Accounts nobody signs in to).
