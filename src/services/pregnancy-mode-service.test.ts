@@ -2,6 +2,7 @@ import { getBabyWeekCopy } from "../i18n/baby-week-copy";
 import { getPregnancyCopy } from "../i18n/pregnancy-copy";
 import { createDefaultProfileRecord } from "../models/profile";
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord, type Chorionicity, type FetusCount } from "../models/pregnancy";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -12,6 +13,7 @@ import {
   buildPregnancyStartPreview,
   deleteAllPregnancyData,
   endPregnancy,
+  loadPregnancyStartDefaults,
   startPregnancy,
   updateEddForActivePregnancy,
   formatDisplayDate,
@@ -630,6 +632,57 @@ describe("buildPregnancyStartDefaults", () => {
       buildPregnancyStartDefaults(profile, [periodStart(LMP), positive], NOW).defaultLmp,
     ).toBe(LMP);
   });
+});
+
+describe("loadPregnancyStartDefaults after an earlier pregnancy", () => {
+  const NOW = new Date(2026, 1, 20);
+  const periodStart = (date: string): DayLogRecord => ({
+    ...createEmptyDayLogRecord(date),
+    isPeriod: true,
+    cycleStart: true,
+  });
+
+  async function seed(endReason: "loss" | "birth", rows: DayLogRecord[]) {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({ ...createDefaultProfileRecord(), lastPeriodStart: LMP });
+    for (const row of rows) {
+      await storage.writeDayLogRecord(row);
+    }
+    await storage.writePregnancyRecord({
+      ...activeRecord(),
+      status: "ended",
+      endedAt: "2026-02-10",
+      endReason,
+    });
+    return storage;
+  }
+
+  it.each(["loss", "birth"] as const)(
+    "leaves the form blank when the last period belongs to the pregnancy that ended (%s)",
+    async (endReason) => {
+      const storage = await seed(endReason, [periodStart(LMP)]);
+      expect(await loadPregnancyStartDefaults(storage, NOW)).toEqual({
+        defaultLmp: null,
+        defaultEdd: null,
+      });
+    },
+  );
+
+  it("leaves the form blank when a deleted pregnancy's birth is still on a postpartum record", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({ ...createDefaultProfileRecord(), lastPeriodStart: LMP });
+    await storage.writePostpartumRecord(createPostpartumRecord({ startedAt: "2026-02-10" }));
+    expect((await loadPregnancyStartDefaults(storage, NOW)).defaultLmp).toBeNull();
+  });
+
+  it.each(["2026-02-10", "2026-02-15"])(
+    "prefills a period that began on or after the day it ended (%s)",
+    async (start) => {
+      const storage = await seed("loss", [periodStart(LMP), periodStart(start)]);
+      await storage.writeProfileRecord({ ...createDefaultProfileRecord(), lastPeriodStart: start });
+      expect((await loadPregnancyStartDefaults(storage, NOW)).defaultLmp).toBe(start);
+    },
+  );
 });
 
 describe("buildPregnancyStartPreview", () => {

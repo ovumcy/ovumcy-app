@@ -6,6 +6,7 @@ import {
   formatLocalDate,
   parseLocalDate,
 } from "../../../services/profile-settings-policy";
+import { createVolatileWebAppStorage } from "../../../storage/local/volatile-web-app-storage";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
 import { getContractionTimerCopy } from "../../../i18n/contraction-timer-copy";
@@ -315,6 +316,44 @@ describe("ContractionTimerScreen", () => {
     await waitFor(() => {
       expect(screen.getByTestId("contraction-timer-history-row-contraction_finish")).toBeTruthy();
     });
+  });
+
+  it("lists no session of an earlier pregnancy, on opening or after a change", async () => {
+    mockOpenConfirmation.mockResolvedValue(true);
+    const at = (id: string, startedAt: Date) =>
+      contractionSession({
+        id,
+        date: formatLocalDate(startedAt),
+        startedAt: startedAt.toISOString(),
+        contractions: [entry(startedAt.toISOString(), 40)],
+      });
+    const storage = createVolatileWebAppStorage();
+    await storage.writePregnancyRecord({
+      ...activeRecord(),
+      id: "pregnancy_lost",
+      edd: "2026-07-20",
+      lmpDate: "2025-10-13",
+      status: "ended",
+      endedAt: "2026-01-03",
+      endReason: "loss",
+    });
+    await storage.writePregnancyRecord(activeRecord());
+    await storage.writeContractionSession(at("contraction_lost", new Date(2026, 0, 2, 9)));
+    await storage.writeContractionSession(at("contraction_first", new Date(2026, 4, 20, 9)));
+    await storage.writeContractionSession(at("contraction_second", new Date(2026, 4, 25, 9)));
+    await renderScreen(storage);
+
+    expect(await screen.findByTestId("contraction-timer-history-row-contraction_first")).toBeTruthy();
+    expect(screen.queryByTestId("contraction-timer-history-row-contraction_lost")).toBeNull();
+
+    await fireEvent.press(
+      screen.getByTestId("contraction-timer-history-delete-contraction_second"),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("contraction-timer-history-row-contraction_second")).toBeNull(),
+    );
+    expect(screen.getByTestId("contraction-timer-history-row-contraction_first")).toBeTruthy();
+    expect(screen.queryByTestId("contraction-timer-history-row-contraction_lost")).toBeNull();
   });
 
   it("deletes a past session from history after an explicit confirm", async () => {

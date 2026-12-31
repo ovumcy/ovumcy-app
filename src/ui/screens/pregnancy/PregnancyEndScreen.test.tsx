@@ -2221,6 +2221,83 @@ describe("PregnancyEndScreen postpartum start from a birth date", () => {
     expect(screen.queryByTestId("pregnancy-end-direct-start-form")).toBeNull();
   });
 
+  describe("after a pregnancy that ended without a birth", () => {
+    const endedOn = (endedAt: string, endReason: "birth" | "loss" | "other") => ({
+      ...endedRecord(),
+      id: `pregnancy_${endReason}_${endedAt}`,
+      endedAt,
+      endReason,
+    });
+
+    it.each(["loss", "other"] as const)(
+      "names no birth and shows no pregnancy footer when it ended as %s",
+      async (endReason) => {
+        await renderDirect(
+          emptyStorage({
+            listPregnancyRecords: jest.fn().mockResolvedValue([
+              endedOn("2024-02-01", "birth"),
+              endedOn("2026-05-01", endReason),
+            ]),
+          }),
+        );
+
+        await screen.findByTestId("pregnancy-end-manage-card");
+        expect(screen.queryByTestId("pregnancy-end-direct-start-card")).toBeNull();
+        expect(screen.queryByTestId("pregnancy-end-disclaimer")).toBeNull();
+      },
+    );
+
+    it("offers the birth-date start again once a later pregnancy could have reached its due date", async () => {
+      await renderDirect(
+        emptyStorage({
+          listPregnancyRecords: jest.fn().mockResolvedValue([endedOn("2025-09-08", "loss")]),
+        }),
+      );
+
+      expect(await screen.findByTestId("pregnancy-end-direct-start-card")).toBeTruthy();
+      expect(screen.queryByTestId("pregnancy-end-disclaimer")).toBeNull();
+    });
+
+    it("keeps hiding the birth-date start on the day before that", async () => {
+      await renderDirect(
+        emptyStorage({
+          listPregnancyRecords: jest.fn().mockResolvedValue([endedOn("2025-09-09", "loss")]),
+        }),
+      );
+
+      await screen.findByTestId("pregnancy-end-manage-card");
+      expect(screen.queryByTestId("pregnancy-end-direct-start-card")).toBeNull();
+    });
+
+    it.each([
+      ["a later recorded birth", [endedOn("2026-05-01", "birth")], []],
+      [
+        "a later postpartum record",
+        [],
+        [
+          {
+            ...createPostpartumRecord({ startedAt: "2026-05-01" }),
+            status: "ended" as const,
+            endedAt: "2026-05-20",
+            endReason: "manual" as const,
+          },
+        ],
+      ],
+    ])("reads as after a birth once there is %s", async (_label, births, postpartum) => {
+      await renderDirect(
+        emptyStorage({
+          listPregnancyRecords: jest
+            .fn()
+            .mockResolvedValue([endedOn("2025-06-01", "loss"), ...births]),
+          listPostpartumRecords: jest.fn().mockResolvedValue(postpartum),
+        }),
+      );
+
+      await screen.findByTestId("pregnancy-end-manage-card");
+      expect(screen.getByTestId("pregnancy-end-disclaimer")).toBeTruthy();
+    });
+  });
+
   it("offers no birth-date start while a pregnancy is active", async () => {
     await renderDirect(
       emptyStorage({

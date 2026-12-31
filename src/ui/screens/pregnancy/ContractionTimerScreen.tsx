@@ -13,6 +13,7 @@ import {
   discardSession,
   formatMinSecLabel,
   hasContractions,
+  listPregnancyContractionSessions,
   resumeOrCreateSession,
   startContraction,
   startNextSession,
@@ -70,11 +71,11 @@ export function ContractionTimerScreen({
     let isMounted = true;
 
     void (async () => {
-      const [pregnancy, resumedSession, allSessions] = await Promise.all([
+      const [pregnancy, resumedSession] = await Promise.all([
         storage.readActivePregnancy(),
         resumeOrCreateSession(storage, effectiveNow),
-        storage.listContractionSessions(),
       ]);
+      const allSessions = await listPregnancyContractionSessions(storage, pregnancy);
       if (!isMounted) {
         return;
       }
@@ -113,7 +114,7 @@ export function ContractionTimerScreen({
 
   // Called once isSaving is off: a failed read must not leave the timer locked.
   async function refreshHistory(activeSessionId: string) {
-    const all = await storage.listContractionSessions();
+    const all = await listPregnancyContractionSessions(storage, activePregnancy);
     setPastSessions(all.filter((entry) => entry.id !== activeSessionId));
   }
 

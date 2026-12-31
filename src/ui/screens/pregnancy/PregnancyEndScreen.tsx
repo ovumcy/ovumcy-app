@@ -39,6 +39,8 @@ import {
   buildPregnancyStartPreview,
   deleteAllPregnancyData,
   endPregnancy,
+  isNextDueDateReached,
+  resolveLatestEndWithoutBirth,
   updateEddForActivePregnancy,
   validatePregnancyEndDate,
   type PregnancyEndDateErrorCode,
@@ -113,6 +115,7 @@ export function PregnancyEndScreen({
   const [status, setStatus] = useState<"loading" | "ready">("loading");
   const [hasActive, setHasActive] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
+  const [endedWithoutBirth, setEndedWithoutBirth] = useState(false);
   // Defaults visible so nothing flashes hidden before the load resolves;
   // status stays "loading" until this is settled, so the default is never
   // actually rendered to the choice screen.
@@ -264,8 +267,16 @@ export function PregnancyEndScreen({
       setHasScreeningData(screeningResponses.length > 0);
       setPostpartumStartOfferVisible(startOfferVisible);
       // Otherwise, with nothing active, the owner may start from a birth date
-      // alone; ownership is read only once that start is chosen.
-      setDirectStartOffered(!active && !activePostpartum && !startOfferVisible);
+      // alone; ownership is read only once that start is chosen. After an ending
+      // without a birth it is not offered until a next pregnancy could be due.
+      const endWithoutBirth = resolveLatestEndWithoutBirth(records, postpartumRecords);
+      setEndedWithoutBirth(endWithoutBirth !== null);
+      setDirectStartOffered(
+        !active &&
+          !activePostpartum &&
+          !startOfferVisible &&
+          (endWithoutBirth === null || isNextDueDateReached(endWithoutBirth, today)),
+      );
       // A deep link's ?reason=birth pre-selects the birth step synchronously,
       // before this load resolves. If the gate turns out closed, fall back to
       // the choice screen -- never flash the congratulations card for a
@@ -808,6 +819,7 @@ export function PregnancyEndScreen({
       error={error}
       hasActivePregnancy={hasActive}
       hasEndedRecords={hasEnded}
+      endedWithoutBirth={endedWithoutBirth}
       isDeleting={isDeleting}
       isMultiples={isMultiples}
       isSaving={isSaving}

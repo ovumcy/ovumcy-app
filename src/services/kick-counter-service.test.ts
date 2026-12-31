@@ -381,4 +381,30 @@ describe("listPregnancyKickSessions", () => {
     );
     expect(listKickSessions).toHaveBeenCalledWith(firstDay);
   });
+
+  // LMP 2026-01-01: an earlier pregnancy ended before conception, two weeks on.
+  it.each([
+    ["ended after this pregnancy's first day by date", "2026-01-03", "2026-01-15"],
+    ["ended long before", "2025-06-01", "2026-01-15"],
+    ["was this one, ended by mistake", "2026-06-20", "2025-12-20"],
+  ])("leaves out an earlier pregnancy that %s", async (_label, endedAt, firstDay) => {
+    const listKickSessions = jest.fn().mockResolvedValue([]);
+    const record = createPregnancyRecord({
+      edd: EDD,
+      eddBasis: "lmp",
+      lmpDate: LMP,
+      startedAt: "2025-12-20",
+    });
+    await listPregnancyKickSessions(
+      createLocalAppStorageMock({
+        listKickSessions,
+        listPregnancyRecords: jest.fn().mockResolvedValue([
+          record,
+          { ...record, id: "earlier", status: "ended", endedAt, endReason: "loss" },
+        ]),
+      }),
+      record,
+    );
+    expect(listKickSessions).toHaveBeenCalledWith(firstDay);
+  });
 });
