@@ -46,24 +46,16 @@ function loadApp(deviceKeyStore: object): Modules {
     jest.doMock("../sync/protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: true }));
     jest.doMock("../sync/app-wipe-scope-secret-stores", () => ({ deviceKeyStore }));
     // Loaded here and not at the first call, which comes when the modules are shared again.
-    jest.doMock("../sync/sync-state-load", () => {
-      const run = jest.requireActual("../sync/sync-state-run");
-      const join = jest.requireActual("../sync/sync-state-join-run");
-      const phrase = jest.requireActual("../sync/sync-state-phrase");
-      const code = jest.requireActual("../sync/sync-state-code-run");
-      const remove = jest.requireActual("../sync/sync-state-remove-run");
-      const first = jest.requireActual("../sync/sync-state-first-phrase");
-      const restart = jest.requireActual("../sync/sync-state-restart-run");
-      return {
-        loadStateRun: async () => run,
-        loadStateJoinRun: async () => join,
-        loadStatePhrase: async () => phrase,
-        loadStateCodeRun: async () => code,
-        loadStateRemoveRun: async () => remove,
-        loadStateFirstPhrase: async () => first,
-        loadStateRestartRun: async () => restart,
-      };
-    });
+    const loaded = (module: object) => async () => module;
+    jest.doMock("../sync/sync-state-load", () => ({
+      loadStateRun: loaded(jest.requireActual("../sync/sync-state-run")),
+      loadStateJoinRun: loaded(jest.requireActual("../sync/sync-state-join-run")),
+      loadStatePhrase: loaded(jest.requireActual("../sync/sync-state-phrase")),
+      loadStateCodeRun: loaded(jest.requireActual("../sync/sync-state-code-run")),
+      loadStateRemoveRun: loaded(jest.requireActual("../sync/sync-state-remove-run")),
+      loadStateFirstPhrase: loaded(jest.requireActual("../sync/sync-state-first-phrase")),
+      loadStateRestartRun: loaded(jest.requireActual("../sync/sync-state-restart-run")),
+    }));
     modules = {
       service: jest.requireActual("../sync/sync-client-service"),
       setup: jest.requireActual("../sync/sync-setup-service"),
@@ -75,6 +67,11 @@ function loadApp(deviceKeyStore: object): Modules {
 }
 
 export type Account = { login: string; password: string };
+
+const yes = async () => true;
+/** Every device that one no longer listed let in may stay. */
+const letAllStay = ({ letIn }: { letIn: readonly { deviceID: string }[] }) =>
+  Object.fromEntries(letIn.map(({ deviceID }) => [deviceID, true]));
 
 /** One day, with a value in several fields, as a person would enter it. */
 export function dayOf(date: DayLogRecord["date"], notes: string): DayLogRecord {
@@ -114,9 +111,8 @@ export function createAppDevice(
       },
     });
   };
-  const noCloud = () => {
-    throw new Error("no cloud in this test");
-  };
+  // There is no cloud here: a run that asks for its client fails.
+  const noCloud = null as never;
 
   /** Every phrase that this device has shown, in order. */
   const shown: string[] = [];
@@ -141,15 +137,12 @@ export function createAppDevice(
       asked.uploads.push(reason);
       return true;
     },
-    givesUpPhraseChange: async () => true,
-    askAboutRemoval: async ({
-      letIn,
-      phrase,
-    }: RemovalQuestion): Promise<RemovalAnswer | null> => ({
-      stays: Object.fromEntries(letIn.map(({ deviceID }) => [deviceID, true])),
-      phrase: phrase && "change_later",
+    givesUpPhraseChange: yes,
+    askAboutRemoval: async (question: RemovalQuestion): Promise<RemovalAnswer | null> => ({
+      stays: letAllStay(question),
+      phrase: question.phrase && "change_later",
     }),
-    askAboutCopy: async () => true,
+    askAboutCopy: yes,
     askBeforeRestart: async (question: RestartQuestion) => {
       expect(asked.restarts.push(question)).toBeLessThan(10);
       return true;
@@ -173,6 +166,9 @@ export function createAppDevice(
     confirmUploadOverExistingBackup: (_, reason) => person.overBackup(reason),
     confirmGivingUpPhraseChange: () => person.givesUpPhraseChange(),
   };
+
+  const askAboutCopy = () => person.askAboutCopy();
+  const keyReplacement = { confirmAccountKeyReplacement: yes };
 
   const stateRun = { deviceKeyStore };
   const readPreferences = () => storage.readSyncPreferencesRecord();
@@ -274,11 +270,10 @@ export function createAppDevice(
         true,
         deviceKeyStore,
       );
-      if (!prepared.ok) {
-        throw new Error(prepared.errorCode);
-      }
-      shown.push(prepared.recoveryPhrase);
-      return prepared.recoveryPhrase;
+      expect(prepared).toEqual(expect.objectContaining({ ok: true }));
+      const { recoveryPhrase } = prepared as Extract<typeof prepared, { ok: true }>;
+      shown.push(recoveryPhrase);
+      return recoveryPhrase;
     },
     /** With the keys that this device holds. */
     async signIn(next: Account, how: "register" | "login" = "login") {
@@ -291,9 +286,11 @@ export function createAppDevice(
         NOW,
         factory,
         noCloud,
-        { confirmAccountKeyReplacement: async () => true },
+        keyReplacement,
       );
-      expect(connected).toMatchObject({ ok: true });
+      if (!connected.ok) {
+        throw new Error(connected.errorCode);
+      }
       account = next;
     },
     confirmPhrase: async (phrase = shown.at(-1)!) =>
@@ -335,7 +332,7 @@ export function createAppDevice(
         NOW,
         factory,
         noCloud,
-        { confirmAccountKeyReplacement: async () => true },
+        keyReplacement,
         joinOptions(),
       );
     },
@@ -347,7 +344,7 @@ export function createAppDevice(
         await readPreferences(),
         phrase,
         () => true,
-        { confirmAccountKeyReplacement: async () => true },
+        keyReplacement,
         factory,
         noCloud,
         joinOptions(),
@@ -362,10 +359,8 @@ export function createAppDevice(
         factory,
         noCloud,
       );
-      if (!result.ok) {
-        throw new Error(result.errorCode);
-      }
-      return result.code;
+      expect(result).toEqual(expect.objectContaining({ ok: true }));
+      return (result as Extract<typeof result, { ok: true }>).code;
     },
     remove: async (deviceID: string) =>
       app.service.removeSignedDevice({
@@ -373,17 +368,15 @@ export function createAppDevice(
         deviceID,
         now: NOW,
         askAboutRemoval: (question) => person.askAboutRemoval(question),
-        askAboutCopy: () => person.askAboutCopy(),
+        askAboutCopy,
         phraseQuestions,
       }),
     changePhrase: async () =>
       app.service.changeSignedRecoveryPhrase({
         ...(await source()),
         now: NOW,
-        askBeforePhraseChange: async ({ letIn }) => ({
-          stays: Object.fromEntries(letIn.map(({ deviceID }) => [deviceID, true])),
-        }),
-        askAboutCopy: () => person.askAboutCopy(),
+        askBeforePhraseChange: async (question) => ({ stays: letAllStay(question) }),
+        askAboutCopy,
         phraseQuestions,
       }),
     restart: async () =>
