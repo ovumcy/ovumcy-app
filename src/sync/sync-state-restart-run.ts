@@ -269,6 +269,7 @@ async function restart(
       const given = await phraseQuestions.askForCredentials({
         needsNewPhrase: isWaitingOfOther,
         removes: [],
+        leavesUnfinished: waiting !== null,
         problem,
       });
       if (!given) {
@@ -418,7 +419,7 @@ async function reportPhrase(run: Run, { shown }: ShownPhrase): Promise<PhraseRep
   if (registry !== null) {
     const state = { registry, trust, device } as ReadyState;
     const waiting = await findWaiting(run.context, state).catch(() => null);
-    phraseNews = await readPhraseNews(stores, state, waiting);
+    phraseNews = await readPhraseNews(stores, state, waiting, { isStored: true });
   }
   const isInForce =
     shown !== null && registry !== null && hasRecoveryKeys(registry.newest.body, shown);

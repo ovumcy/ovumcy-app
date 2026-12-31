@@ -52,17 +52,22 @@ type Told = {
   canStillArrive: boolean;
 };
 
+/** The list is the one stored here: what the server holds now is not known. */
+type ListOrigin = { isStored: boolean };
+
 /** Null when there is nothing to tell. `waiting` is the entry that can still arrive. */
 export function findPhraseNews(
   state: Pick<ReadyState, "registry" | "trust" | "device">,
   note: PhraseNote,
   waiting: BuiltEntry | null,
+  { isStored }: ListOrigin = { isStored: false },
 ): PhraseNews | null {
   const { registry, trust, device } = state;
   const { known, attempt, follows } = note;
   const pending = trust.pending?.hash === attempt ? trust.pending : null;
-  // A start-over that expects another list cannot take the place of this one.
-  const isElsewhere = pending?.seq === 0 && pending.expectedEntry !== registry.newest.hash;
+  // A start-over that expects another list cannot take the place of the one at the server.
+  const isElsewhere =
+    !isStored && pending?.seq === 0 && pending.expectedEntry !== registry.newest.hash;
   if ((pending !== null && !isElsewhere) || (waiting !== null && changesPhrase(waiting))) {
     return { status: "undecided" };
   }
@@ -102,8 +107,9 @@ export async function readPhraseNews(
   stores: Pick<DeviceRegistryStores, "storage">,
   state: Pick<ReadyState, "registry" | "trust" | "device">,
   waiting: BuiltEntry | null,
+  origin?: ListOrigin,
 ): Promise<PhraseNews | null> {
-  return findPhraseNews(state, await readPhraseNote(stores), waiting);
+  return findPhraseNews(state, await readPhraseNote(stores), waiting, origin);
 }
 
 /** A change that was begun after the person was told is not part of what they know. */

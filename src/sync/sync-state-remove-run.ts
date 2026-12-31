@@ -578,7 +578,7 @@ async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesRe
     hasOpenPhrase: findOpenPhrase(known.state) !== null,
     wrongKeyFrom: null,
     waitingRemoval: [],
-    phraseNews: await readPhraseNews(stores, known.state, known.waiting),
+    phraseNews: await readPhraseNews(stores, known.state, known.waiting, { isStored: true }),
     hasReturnedPackage: null,
     canSendPackage: false,
     isCurrentList: false,
@@ -592,7 +592,7 @@ async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesRe
 export function readKnownPhraseNews(stores: KnownListStores): Promise<PhraseNews | null> {
   return oneAtATime(async () => {
     const known = await loadKnownList(stores);
-    return known && readPhraseNews(stores, known.state, known.waiting);
+    return known && readPhraseNews(stores, known.state, known.waiting, { isStored: true });
   }).then((news) => (news !== null && "status" in news ? news : null));
 }
 
