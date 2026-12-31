@@ -14,6 +14,7 @@ import {
   runConfirmImportAction,
   runPickImportFileAction,
   withRestoreReminders,
+  withTakeSettings,
   type PendingImportPreview,
 } from "./settings-screen-import-actions";
 
@@ -308,5 +309,19 @@ describe("withRestoreReminders", () => {
 
   it("stays empty when no preview is pending", () => {
     expect(withRestoreReminders(null, true)).toBeNull();
+  });
+});
+
+describe("withTakeSettings", () => {
+  it("sets the opt-in on the pending preview, and stays empty when none is pending", () => {
+    const pending = {
+      envelope: {},
+      outcome: {},
+      restoreReminders: true,
+      takeSettings: false,
+    } as unknown as PendingImportPreview;
+
+    expect(withTakeSettings(pending, true)).toEqual({ ...pending, takeSettings: true });
+    expect(withTakeSettings(null, true)).toBeNull();
   });
 });

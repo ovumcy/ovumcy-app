@@ -2214,6 +2214,41 @@ describe("SettingsScreen", () => {
     });
   });
 
+  it("takes only the reminders on a device that was set up, without a word about its settings", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({ ...createDefaultProfileRecord(), cycleLength: 31 });
+
+    await render(
+      <SettingsScreen
+        importFilePickerClient={createImportPickerMock(
+          importEnvelopeJSON({
+            dayLogs: [],
+            profile: { ...createDefaultProfileRecord(), dailyLogReminderEnabled: true },
+          }),
+        )}
+        now={new Date(2026, 2, 17)}
+        section="import"
+        storage={storage}
+      />,
+    );
+
+    await screen.findByTestId("settings-import-section");
+    await fireEvent.press(screen.getByTestId("settings-import-pick-button"));
+    const optIn = await screen.findByTestId("settings-import-reminders-opt-in");
+    expect(screen.queryByTestId("settings-import-settings-opt-in")).toBeNull();
+    expect(screen.getByText("Your current settings stay unchanged.")).toBeTruthy();
+
+    await fireEvent.press(optIn);
+    expect(screen.queryByText("Your current settings stay unchanged.")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("settings-import-confirm-button"));
+    await screen.findByTestId("settings-import-status-banner");
+    expect(await storage.readProfileRecord()).toMatchObject({
+      cycleLength: 31,
+      dailyLogReminderEnabled: true,
+    });
+  });
+
   it("maps a picker rejection to the generic restore-failed message", async () => {
     const storage = createSettingsStorageMock();
     const importFilePickerClient = {
