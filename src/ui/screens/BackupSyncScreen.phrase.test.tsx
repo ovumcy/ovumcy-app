@@ -1053,6 +1053,16 @@ describe("another phrase before the first backup", () => {
     );
   });
 
+  it("opens nothing when the cloud got one meanwhile, and the screen says both", async () => {
+    firstAsks({ ok: false, errorCode: "recovery_phrase_needed" });
+    await askForFirst("managed");
+    await press("sync-first-phrase-create");
+    await writeDown();
+    expect(await screen.findByTestId("sync-first-phrase-message")).toHaveTextContent(
+      escaped(`${first.declined} ${first.registered}`),
+    );
+  });
+
   it("opens nothing when it was left, and the screen says so", async () => {
     firstAsks({ ok: true });
     await askForFirst("managed");

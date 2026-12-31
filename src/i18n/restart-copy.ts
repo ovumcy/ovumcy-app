@@ -68,6 +68,8 @@ export type RestartCopy = {
   // In place of the words for a start-over where a refused first backup goes out after all:
   // no new phrase is shown for it.
   firstBackup: {
+    undecided: string;
+    howToEnd: string;
     effect: string;
     finish: string;
     leavesUnfinished: string;
@@ -196,6 +198,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "This is not the phrase that was shown for the start-over. Check all 12 words, or leave the field empty if you no longer have it.",
     },
     firstBackup: {
+      undecided:
+        "It is not decided yet whether the first backup reaches the server. Keep the recovery phrase that you confirmed for it.",
+      howToEnd:
+        "To finish it, you need your account password and, if you still have it, the recovery phrase that you confirmed for the first backup on this device.",
       effect:
         "The app sends the first backup that you began on this device, with the diary as it is now. Only the recovery phrase that you confirmed for it opens that backup. Every other device has to join the account again with that phrase.",
       finish:
@@ -248,7 +254,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "It is not decided yet whether the start-over reaches the server. Keep both phrases: the earlier one and the new one that was shown on this device.",
       arrived:
-        "The start-over has arrived, and the account has a new backup. In use is the new phrase that was shown for it on this device. Every other device has to join again with that phrase.",
+        "The start-over has arrived, and the account has a new backup. In use is the phrase that was shown for it on this device. Every other device has to join again with that phrase.",
       arrivedBefore:
         "An earlier start-over has arrived, and the account has a new backup. In use is the phrase that was shown on this device before the last one. The one shown last opens nothing.",
       nothingChanged: "Nothing on the server was changed.",
@@ -361,6 +367,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Это не та фраза, которую показали, когда вы начинали заново. Проверьте все 12 слов или оставьте поле пустым, если фразы у вас уже нет.",
     },
     firstBackup: {
+      undecided:
+        "Ещё не решено, дойдёт ли до сервера первая копия. Храните фразу восстановления, которую вы для неё подтвердили.",
+      howToEnd:
+        "Чтобы закончить, нужны пароль аккаунта и, если она у вас ещё есть, фраза восстановления, которую вы подтвердили на этом устройстве для первой копии.",
       effect:
         "Приложение отправит первую копию, которую вы начали делать на этом устройстве, с дневником в его нынешнем виде. Откроет её только та фраза восстановления, которую вы для неё подтвердили. Каждому другому устройству придётся снова войти в аккаунт по этой фразе.",
       finish:
@@ -414,7 +424,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "Ещё не решено, дойдёт ли до сервера начало заново. Храните обе фразы: прежнюю и новую, которую показали на этом устройстве.",
       arrived:
-        "Начало заново дошло до сервера, и у аккаунта новая копия. Действует новая фраза, которую для неё показали на этом устройстве. Каждому другому устройству придётся войти снова по этой фразе.",
+        "Начало заново дошло до сервера, и у аккаунта новая копия. Действует фраза, которую для неё показали на этом устройстве. Каждому другому устройству придётся войти снова по этой фразе.",
       arrivedBefore:
         "До сервера дошло более раннее начало заново, и у аккаунта новая копия. Действует фраза, которую показали на этом устройстве перед последней. Показанная последней ничего не открывает.",
       nothingChanged: "На сервере ничего не изменилось.",
@@ -528,6 +538,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Esta no es la frase que se mostró al empezar de nuevo. Comprueba las 12 palabras, o deja el campo vacío si ya no la tienes.",
     },
     firstBackup: {
+      undecided:
+        "Aún no está decidido si la primera copia llega al servidor. Guarda la frase de recuperación que confirmaste para ella.",
+      howToEnd:
+        "Para terminar necesitas la contraseña de tu cuenta y, si aún la tienes, la frase de recuperación que confirmaste en este dispositivo para la primera copia.",
       effect:
         "La aplicación envía la primera copia que empezaste en este dispositivo, con el diario tal como está ahora. Solo la abre la frase de recuperación que confirmaste para ella. Todos los demás dispositivos tendrán que unirse otra vez a la cuenta con esa frase.",
       finish:
@@ -583,7 +597,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "Aún no se ha decidido si el nuevo comienzo llega al servidor. Guarda las dos frases: la anterior y la nueva que se mostró en este dispositivo.",
       arrived:
-        "El nuevo comienzo ha llegado y la cuenta tiene una copia nueva. Está en uso la frase nueva que se mostró para ella en este dispositivo. Todos los demás dispositivos tienen que unirse otra vez con esa frase.",
+        "El nuevo comienzo ha llegado y la cuenta tiene una copia nueva. Está en uso la frase que se mostró para ella en este dispositivo. Todos los demás dispositivos tienen que unirse otra vez con esa frase.",
       arrivedBefore:
         "Ha llegado un nuevo comienzo anterior y la cuenta tiene una copia nueva. Está en uso la frase que se mostró en este dispositivo antes de la última. La última que se mostró no abre nada.",
       nothingChanged: "En el servidor no ha cambiado nada.",
@@ -698,6 +712,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Das ist nicht die Phrase, die beim Neubeginn angezeigt wurde. Prüfen Sie alle 12 Wörter, oder lassen Sie das Feld leer, wenn Sie sie nicht mehr haben.",
     },
     firstBackup: {
+      undecided:
+        "Es ist noch nicht entschieden, ob die erste Sicherung den Server erreicht. Bewahren Sie die Wiederherstellungsphrase auf, die Sie dafür bestätigt haben.",
+      howToEnd:
+        "Zum Abschließen brauchen Sie Ihr Kontopasswort und, falls Sie sie noch haben, die Wiederherstellungsphrase, die Sie auf diesem Gerät für die erste Sicherung bestätigt haben.",
       effect:
         "Die App sendet die erste Sicherung, die Sie auf diesem Gerät begonnen haben, mit dem Tagebuch, wie es jetzt ist. Nur die Wiederherstellungsphrase, die Sie dafür bestätigt haben, öffnet sie. Jedes andere Gerät muss dem Konto mit dieser Phrase neu beitreten.",
       finish:
@@ -752,7 +770,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "Es steht noch nicht fest, ob der Neubeginn den Server erreicht. Bewahren Sie beide Phrasen auf: die frühere und die neue, die auf diesem Gerät angezeigt wurde.",
       arrived:
-        "Der Neubeginn ist angekommen, und das Konto hat eine neue Sicherung. Es gilt die neue Phrase, die dafür auf diesem Gerät angezeigt wurde. Jedes andere Gerät muss mit dieser Phrase neu beitreten.",
+        "Der Neubeginn ist angekommen, und das Konto hat eine neue Sicherung. Es gilt die Phrase, die dafür auf diesem Gerät angezeigt wurde. Jedes andere Gerät muss mit dieser Phrase neu beitreten.",
       arrivedBefore:
         "Ein früherer Neubeginn ist angekommen, und das Konto hat eine neue Sicherung. Es gilt die Phrase, die auf diesem Gerät vor der letzten angezeigt wurde. Die zuletzt angezeigte öffnet nichts.",
       nothingChanged: "Auf dem Server hat sich nichts geändert.",
@@ -868,6 +886,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Ce n'est pas la phrase affichée quand vous avez recommencé. Vérifiez les 12 mots, ou laissez le champ vide si vous ne l'avez plus.",
     },
     firstBackup: {
+      undecided:
+        "On ne sait pas encore si la première sauvegarde arrivera au serveur. Conservez la phrase de récupération que vous avez confirmée pour elle.",
+      howToEnd:
+        "Pour terminer, il vous faut le mot de passe de votre compte et, si vous l'avez encore, la phrase de récupération que vous avez confirmée sur cet appareil pour la première sauvegarde.",
       effect:
         "L'application envoie la première sauvegarde que vous avez commencée sur cet appareil, avec le journal tel qu'il est maintenant. Seule la phrase de récupération que vous avez confirmée pour elle l'ouvre. Tous les autres appareils devront rejoindre le compte à nouveau avec cette phrase.",
       finish:
@@ -922,7 +944,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "On ne sait pas encore si le nouveau départ atteindra le serveur. Gardez les deux phrases : la précédente et la nouvelle affichée sur cet appareil.",
       arrived:
-        "Le nouveau départ est arrivé, et le compte a une nouvelle sauvegarde. La nouvelle phrase affichée pour elle sur cet appareil est en vigueur. Tous les autres appareils doivent rejoindre le compte à nouveau avec cette phrase.",
+        "Le nouveau départ est arrivé, et le compte a une nouvelle sauvegarde. La phrase affichée pour elle sur cet appareil est en vigueur. Tous les autres appareils doivent rejoindre le compte à nouveau avec cette phrase.",
       arrivedBefore:
         "Un nouveau départ précédent est arrivé, et le compte a une nouvelle sauvegarde. La phrase en vigueur est celle affichée sur cet appareil avant la dernière. La dernière affichée n'ouvre rien.",
       nothingChanged: "Rien n'a changé sur le serveur.",
@@ -1037,6 +1059,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Questa non è la frase mostrata quando hai ricominciato. Controlla tutte le 12 parole, o lascia vuoto il campo se non l'hai più.",
     },
     firstBackup: {
+      undecided:
+        "Non è ancora deciso se il primo backup arriverà al server. Conserva la frase di recupero che hai confermato per quel backup.",
+      howToEnd:
+        "Per completarlo ti servono la password dell'account e, se l'hai ancora, la frase di recupero che hai confermato su questo dispositivo per il primo backup.",
       effect:
         "L'app invia il primo backup che avevi iniziato su questo dispositivo, con il diario com'è adesso. Lo apre solo la frase di recupero che hai confermato per quel backup. Tutti gli altri dispositivi dovranno rientrare nell'account con quella frase.",
       finish:
@@ -1090,7 +1116,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "Non è ancora deciso se il nuovo inizio arriva al server. Conserva entrambe le frasi: la precedente e la nuova mostrata su questo dispositivo.",
       arrived:
-        "Il nuovo inizio è arrivato e l'account ha un nuovo backup. È in uso la nuova frase mostrata per esso su questo dispositivo. Tutti gli altri dispositivi devono rientrare con quella frase.",
+        "Il nuovo inizio è arrivato e l'account ha un nuovo backup. È in uso la frase mostrata per esso su questo dispositivo. Tutti gli altri dispositivi devono rientrare con quella frase.",
       arrivedBefore:
         "È arrivato un nuovo inizio precedente e l'account ha un nuovo backup. È in uso la frase mostrata su questo dispositivo prima dell'ultima. L'ultima mostrata non apre nulla.",
       nothingChanged: "Sul server non è cambiato nulla.",
@@ -1203,6 +1229,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Det er ikke frasen, der blev vist, da du begyndte forfra. Kontrollér alle 12 ord, eller lad feltet stå tomt, hvis du ikke længere har den.",
     },
     firstBackup: {
+      undecided:
+        "Det er endnu ikke afgjort, om den første backup når frem til serveren. Gem den gendannelsesfrase, du bekræftede til den.",
+      howToEnd:
+        "For at afslutte den skal du bruge adgangskoden til din konto og, hvis du stadig har den, den gendannelsesfrase, du bekræftede på denne enhed til den første backup.",
       effect:
         "Appen sender den første backup, som du begyndte på på denne enhed, med dagbogen, som den er nu. Kun den gendannelsesfrase, du bekræftede til den, åbner den. Alle andre enheder skal med i kontoen igen ved hjælp af den frase.",
       finish:
@@ -1256,7 +1286,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "Det er endnu ikke afgjort, om den nye start når frem til serveren. Behold begge fraser: den tidligere og den nye, der blev vist på denne enhed.",
       arrived:
-        "Den nye start er nået frem, og kontoen har en ny backup. Den nye frase, der blev vist til den på denne enhed, er i brug. Alle andre enheder skal med igen ved hjælp af den frase.",
+        "Den nye start er nået frem, og kontoen har en ny backup. Den frase, der blev vist til den på denne enhed, er i brug. Alle andre enheder skal med igen ved hjælp af den frase.",
       arrivedBefore:
         "En tidligere ny start er nået frem, og kontoen har en ny backup. Frasen i brug er den, der blev vist på denne enhed før den sidste. Den, der blev vist sidst, åbner ingenting.",
       nothingChanged: "Intet blev ændret på serveren.",
@@ -1371,6 +1401,10 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Ini bukan frasa yang dipaparkan semasa anda bermula semula. Semak kesemua 12 perkataan, atau biarkan medan itu kosong jika anda tidak lagi mempunyainya.",
     },
     firstBackup: {
+      undecided:
+        "Belum pasti sama ada sandaran pertama itu akan sampai ke pelayan. Simpan frasa pemulihan yang anda sahkan untuknya.",
+      howToEnd:
+        "Untuk menyelesaikannya, anda memerlukan kata laluan akaun anda dan, jika anda masih mempunyainya, frasa pemulihan yang anda sahkan pada peranti ini untuk sandaran pertama.",
       effect:
         "Aplikasi menghantar sandaran pertama yang anda mulakan pada peranti ini, dengan diari seperti keadaannya sekarang. Hanya frasa pemulihan yang anda sahkan untuknya dapat membukanya. Setiap peranti lain perlu menyertai akaun semula dengan frasa itu.",
       finish:
@@ -1425,7 +1459,7 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       undecided:
         "Belum dipastikan sama ada permulaan semula itu sampai ke pelayan. Simpan kedua-dua frasa: yang terdahulu dan yang baharu yang dipaparkan pada peranti ini.",
       arrived:
-        "Permulaan semula itu telah sampai, dan akaun ini mempunyai sandaran baharu. Yang digunakan ialah frasa baharu yang dipaparkan untuknya pada peranti ini. Setiap peranti lain perlu menyertai semula dengan frasa itu.",
+        "Permulaan semula itu telah sampai, dan akaun ini mempunyai sandaran baharu. Yang digunakan ialah frasa yang dipaparkan untuknya pada peranti ini. Setiap peranti lain perlu menyertai semula dengan frasa itu.",
       arrivedBefore:
         "Permulaan semula yang terdahulu telah sampai, dan akaun ini mempunyai sandaran baharu. Yang digunakan ialah frasa yang dipaparkan pada peranti ini sebelum yang terakhir. Frasa yang dipaparkan terakhir tidak membuka apa-apa.",
       nothingChanged: "Tiada apa-apa berubah pada pelayan.",
