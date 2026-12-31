@@ -9,6 +9,7 @@ import {
   keepPhraseNews,
   type PhraseNews,
   readPhraseNews,
+  readPhraseNewsWithoutList,
 } from "./sync-state-phrase-news";
 import {
   createPhraseSteps,
@@ -208,9 +209,10 @@ export function runStatePhraseChange(
   return changeList(input, phraseQuestions, {
     declined: "phrase_change_declined",
     findEnd: async ({ state }) => {
-      const { entryHash } = readPhraseOrigin(state.registry);
+      const { entryHash, setBy } = readPhraseOrigin(state.registry);
       phraseAtStart ??= entryHash;
-      if ((await readNews(state))?.status === "new_in_force") {
+      // The phrase of a start-over is no change of it: that one is still to be made.
+      if (setBy !== null && (await readNews(state))?.status === "new_in_force") {
         return "phrase_changed";
       }
       if (entryHash !== phraseAtStart) {
@@ -553,13 +555,13 @@ type KnownListStores = Pick<StateRunInput, "keyStore" | "storage" | "secretStore
 async function loadKnownList({ keyStore, storage, secretStore }: KnownListStores) {
   const secrets = await secretStore.readSyncSecrets();
   const own = await loadDeviceRegistry({ keyStore, storage });
-  if (own.status !== "ready" || own.device.deviceID !== secrets?.device.deviceID) {
+  if (!("anchor" in own) || own.device.deviceID !== secrets?.device.deviceID) {
     return null;
   }
   const { device, anchor, pendingEntry } = own;
   const { registry, trust } = anchor;
   if (registry === null || !isListedWithKeys(registry.newest.body, device.deviceID, device.keys)) {
-    return null;
+    return { state: null, trust };
   }
   const { pending } = trust;
   // Can still arrive, also where the note of it is lost.
@@ -569,7 +571,7 @@ async function loadKnownList({ keyStore, storage, secretStore }: KnownListStores
 
 async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesResult | null> {
   const known = await loadKnownList(stores);
-  if (known === null) {
+  if (!known?.state) {
     return null;
   }
   return {
@@ -587,12 +589,18 @@ async function readKnownDevices(stores: KnownListStores): Promise<StateDevicesRe
 
 /**
  * What this device knows of the phrase without a server, for the next opening of the
- * screen: a change whose answer never came is told there. Null where it follows no list.
+ * screen: a change whose answer never came is told there, and a start-over as well where
+ * the device follows no list.
  */
 export function readKnownPhraseNews(stores: KnownListStores): Promise<PhraseNews | null> {
   return oneAtATime(async () => {
     const known = await loadKnownList(stores);
-    return known && readPhraseNews(stores, known.state, known.waiting, { isStored: true });
+    if (known === null) {
+      return null;
+    }
+    return known.state
+      ? readPhraseNews(stores, known.state, known.waiting, { isStored: true })
+      : readPhraseNewsWithoutList(stores, known.trust);
   }).then((news) => (news !== null && "status" in news ? news : null));
 }
 

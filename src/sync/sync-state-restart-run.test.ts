@@ -31,10 +31,14 @@ import {
 } from "../test/sync-state-server";
 import { loadDeviceRegistry } from "./device-registry-state";
 import type { SyncStateWrite } from "./sync-api-client";
-import type { SyncBlobRecord } from "./sync-contract";
+import type { SyncBlobRecord, ToldPhrase } from "./sync-contract";
 import { readObstacle } from "./sync-state-obstacle";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
-import { readKnownPhraseNews, runStateDevices } from "./sync-state-remove-run";
+import {
+  keepStatePhraseNews,
+  readKnownPhraseNews,
+  runStateDevices,
+} from "./sync-state-remove-run";
 import * as engine from "./sync-state-restart";
 import { readRestart, type Restart, sendRestart, shownOf } from "./sync-state-restart";
 import { runStateRestart, type RestartQuestion } from "./sync-state-restart-run";
@@ -113,7 +117,7 @@ function shorten({ server }: Pick<RestartSetup, "server">) {
 /** What the phone knows without a server. */
 async function loadStored({ input: { keyStore, storage } }: Pick<RestartSetup, "input">) {
   const own = await loadDeviceRegistry({ keyStore, storage });
-  if (own.status !== "ready") {
+  if (!("anchor" in own)) {
     throw new Error(own.status);
   }
   return own.anchor;
@@ -553,6 +557,56 @@ describe("a start-over that was interrupted", () => {
     expect(setup.server.state).toBe(old);
     expect(await openWith(setup, other.recoveryPhrase)).toBe("foreign");
     expect(await openWith(setup, setup.shown[0]!)).not.toContain("2026-03-01");
+  });
+
+  it.each([
+    ["request", lostRequest],
+    ["answer", lostAnswer],
+  ])("is no reason to throw the phrase away on a phone without a list: lost %s", async (_name, lose) => {
+    const { setup, ended } = await interrupt(lose);
+    const { keyStore, storage, secretStore } = setup.input;
+    expect((await loadStored(setup)).registry).toBeNull();
+    expect(ended).toMatchObject({ newPhrase: "unknown", phraseNews: { status: "undecided" } });
+    const known = () => readKnownPhraseNews({ keyStore, storage, secretStore });
+    expect(await known()).toEqual({ status: "undecided" });
+    await setup.restart();
+    expect(await known()).toMatchObject({ status: "new_in_force", isLastShown: true });
+  });
+
+  it("is told of also when it arrives after the person heard that it did not", async () => {
+    let write: () => Promise<unknown> = async () => undefined;
+    const { setup } = await interrupt(async (send) => {
+      write = send;
+      return LOST;
+    });
+    const foreign = setup.server.state;
+    setup.server.state = setup.whole;
+    const { keyStore, storage } = setup.input;
+    const newsOf = async () => {
+      const devices = await runStateDevices(setup.input);
+      return (devices as Extract<typeof devices, { ok: true }>).phraseNews;
+    };
+    const news = await newsOf();
+    expect(news).toMatchObject({ status: "not_changed", canStillArrive: true });
+    const { told } = news as unknown as { told: ToldPhrase };
+    expect(await keepStatePhraseNews({ keyStore, storage }, told)).toBe(true);
+    expect(await newsOf()).toBeNull();
+
+    setup.server.state = foreign;
+    await write();
+    expect(await newsOf()).toMatchObject({ status: "new_in_force", isLastShown: true });
+  });
+
+  it("leaves the change of its phrase to be made", async () => {
+    const setup = await beginOnForeignList();
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    const before = newestBody(setup.server).recovery_kem_pk;
+    expect(await setup.change()).toMatchObject({
+      ok: true,
+      status: "phrase_changed",
+      newPhrase: "in_force",
+    });
+    expect(newestBody(setup.server).recovery_kem_pk).not.toBe(before);
   });
 
   it("does not keep the phone from a list that it is in again", async () => {

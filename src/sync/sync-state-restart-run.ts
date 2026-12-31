@@ -11,7 +11,11 @@ import type { SyncStateAuthorization } from "./sync-api-client";
 import type { SyncPreferencesRecord } from "./sync-contract";
 import { buildSyncSnapshot } from "./sync-snapshot-service";
 import { keepObstacle, readObstacle } from "./sync-state-obstacle";
-import { type PhraseNews, readPhraseNews } from "./sync-state-phrase-news";
+import {
+  type PhraseNews,
+  readPhraseNews,
+  readPhraseNewsWithoutList,
+} from "./sync-state-phrase-news";
 import {
   type CredentialProblem,
   type PhraseQuestions,
@@ -415,8 +419,10 @@ async function reportPhrase(run: Run, { shown }: ShownPhrase): Promise<PhraseRep
   }
   const { device, anchor } = own;
   const { trust, registry } = anchor;
-  let phraseNews: PhraseNews | null = null;
-  if (registry !== null) {
+  let phraseNews: PhraseNews | null;
+  if (registry === null) {
+    phraseNews = await readPhraseNewsWithoutList(stores, trust);
+  } else {
     const state = { registry, trust, device } as ReadyState;
     const waiting = await findWaiting(run.context, state).catch(() => null);
     phraseNews = await readPhraseNews(stores, state, waiting, { isStored: true });

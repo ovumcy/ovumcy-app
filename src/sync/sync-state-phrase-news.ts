@@ -1,4 +1,5 @@
 import type { ListedDevice } from "../security/protocol-v2-device-names";
+import { findListedDevice } from "../security/protocol-v2-registry";
 import { readPhraseOrigin } from "../security/protocol-v2-registry-origins";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import type { DeviceRegistryStores } from "./device-registry-state";
@@ -76,9 +77,15 @@ export function findPhraseNews(
     told: { known: entryHash, attempt },
     canStillArrive: isElsewhere || registry.newest.hash === follows,
   };
-  if (setBy === null && entryHash === attempt) {
+  // It can arrive after the person was told that it did not: the note has forgotten it then.
+  const isOwnLateStart =
+    known !== null &&
+    known !== entryHash &&
+    findListedDevice(registry.entries[0]!.body, device.deviceID) !== undefined;
+  if (setBy === null && (entryHash === attempt || isOwnLateStart)) {
     // A start-over from here: this list began with the phrase that was shown for it.
-    return { status: "new_in_force", isLastShown: true, ...both };
+    const isLastShown = attempt === null || attempt === entryHash;
+    return { status: "new_in_force", isLastShown, ...both };
   }
   if (entryHash === known) {
     return attempt === null ? null : { status: "not_changed", ...both };
@@ -110,6 +117,18 @@ export async function readPhraseNews(
   origin?: ListOrigin,
 ): Promise<PhraseNews | null> {
   return findPhraseNews(state, await readPhraseNote(stores), waiting, origin);
+}
+
+/**
+ * For a device that holds no list with itself in it. A start-over begun there can still
+ * arrive, and then only the phrase shown for it opens the backup.
+ */
+export async function readPhraseNewsWithoutList(
+  stores: Pick<DeviceRegistryStores, "storage">,
+  { pending }: Pick<ReadyState["trust"], "pending">,
+): Promise<PhraseNews | null> {
+  const { attempt } = await readPhraseNote(stores);
+  return pending?.seq === 0 && pending.hash === attempt ? { status: "undecided" } : null;
 }
 
 /** A change that was begun after the person was told is not part of what they know. */
