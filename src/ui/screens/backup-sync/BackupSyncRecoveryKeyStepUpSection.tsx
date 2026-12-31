@@ -17,6 +17,8 @@ import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
 export type BackupSyncRecoveryKeyStepUpSectionProps = {
   copy: RecoveryKeyStepUpCopy;
   isBusy: boolean;
+  // Something beside the card is still open.
+  isSubmitBlocked?: boolean;
   onCancel: () => void;
   onSubmit: (stepUp: SyncRecoveryKeyStepUp) => void | Promise<void>;
   prompt: RecoveryKeyStepUpPrompt;
@@ -31,6 +33,7 @@ export type BackupSyncRecoveryKeyStepUpSectionProps = {
 export function BackupSyncRecoveryKeyStepUpSection({
   copy,
   isBusy,
+  isSubmitBlocked = false,
   onCancel,
   onSubmit,
   prompt,
@@ -69,7 +72,7 @@ export function BackupSyncRecoveryKeyStepUpSection({
 
   return (
     <FeatureCard title={copy.title}>
-      <Text style={styles.helperText}>{copy.explanation}</Text>
+      {copy.explanation ? <Text style={styles.helperText}>{copy.explanation}</Text> : null}
       {showsCandidate && candidateCopy ? (
         <View style={styles.candidateCard} testID={`${testIDPrefix}-candidate`}>
           <Text style={styles.fieldLabel}>{candidateCopy.title}</Text>
@@ -133,6 +136,7 @@ export function BackupSyncRecoveryKeyStepUpSection({
         <AppButton
           disabled={
             isBusy ||
+            isSubmitBlocked ||
             !candidateAcknowledged ||
             password.length === 0 ||
             !isSendableCode(code)

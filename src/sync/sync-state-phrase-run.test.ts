@@ -44,6 +44,7 @@ import * as questions from "./sync-state-removal-question";
 import * as engine from "./sync-state-remove";
 import {
   keepStatePhraseNews,
+  readKnownPhraseNews,
   runStateDevices,
   runStatePhraseChange,
   runStateRemoval,
@@ -141,7 +142,12 @@ describe.each(["self_hosted", "managed"] as const)("a new phrase on a %s account
     expect(await change()).toEqual({ ...declined, phraseNews: null });
     expect(askForCredentials).not.toHaveBeenCalled();
     askForCredentials.mockImplementationOnce(async (question) => {
-      expect(question).toEqual({ needsNewPhrase: false, removes: [], problem: null });
+      expect(question).toEqual({
+        needsNewPhrase: false,
+        removes: [],
+        leavesUnfinished: false,
+        problem: null,
+      });
       nothingSent();
       return null;
     });
@@ -160,12 +166,30 @@ describe.each(["self_hosted", "managed"] as const)("a new phrase on a %s account
       currentPassword: createRecoveryPhrase(),
     });
     expect(await change()).toMatchObject({ status: "phrase_changed", newPhrase: "in_force" });
-    expect(askForCredentials.mock.calls.map(([{ problem }]) => problem)).toEqual([
-      null,
-      "invalid_current_password",
+    // An own server has refused an entry that is stored here; the cloud was never sent one.
+    const isStored = kind === "self_hosted";
+    expect(askForCredentials.mock.calls).toMatchObject([
+      [{ problem: null, leavesUnfinished: false }],
+      [{ problem: "invalid_current_password", leavesUnfinished: isStored }],
     ]);
     expect(shown).toHaveLength(1);
     expect(await openWith(setup, shown[0]!)).toBe("first");
+  });
+
+  it("tells truly what a cancel after a wrong password leaves", async () => {
+    const setup = await setUpPhrase(kind);
+    const { change, askForCredentials, credentials } = setup;
+    askForCredentials
+      .mockResolvedValueOnce({ ...credentials, currentPassword: createRecoveryPhrase() })
+      .mockResolvedValueOnce(null);
+    const result = await change();
+    const { leavesUnfinished } = askForCredentials.mock.calls.at(-1)![0];
+    expect(result).toMatchObject({
+      ok: false,
+      errorCode: "phrase_change_declined",
+      newPhrase: leavesUnfinished ? "unknown" : "not_in_force",
+      phraseNews: leavesUnfinished ? { status: "undecided" } : null,
+    });
   });
 
   it("closes the point about the device that had set the earlier one, in the same entry", async () => {
@@ -529,7 +553,7 @@ describe("a phrase change that was interrupted", () => {
     await finishes(setup, before);
     expect(setup.askForCredentials.mock.calls).toEqual(
       [null, "phrase_wrong", "phrase_wrong", "phrase_wrong"].map((problem) => [
-        { needsNewPhrase: true, removes: [], problem },
+        { needsNewPhrase: true, removes: [], leavesUnfinished: true, problem },
       ]),
     );
     expect(setup.askBeforePhraseChange).not.toHaveBeenCalled();
@@ -592,6 +616,25 @@ describe("a phrase change that was interrupted", () => {
     expect(writes(setup)).toHaveLength(before + 1);
   });
 
+  it("is known at the next opening from this device alone, until its end was told", async () => {
+    const setup = await setUpPhrase();
+    // No client is passed, so that no server can be asked.
+    const { keyStore, storage } = setup.input;
+    const known = () => readKnownPhraseNews({ keyStore, storage });
+    expect(await known()).toBeNull();
+    await leaveWaiting(setup);
+    expect(await known()).toEqual({ status: "undecided" });
+
+    const recoveryPhrase = setup.shown[0]!;
+    setup.askForCredentials.mockResolvedValueOnce({ ...setup.credentials, recoveryPhrase });
+    expect(await setup.change()).toMatchObject({ phraseNews: { status: "new_in_force" } });
+    const news = await known();
+    expect(news).toMatchObject({ status: "new_in_force" });
+    const { told } = news as unknown as { told: ToldPhrase };
+    expect(await keepStatePhraseNews({ keyStore, storage }, told)).toBe(true);
+    expect(await known()).toBeNull();
+  });
+
   it("goes out first when a removal is asked for, with its own phrase", async () => {
     const setup = await setUpPhrase();
     await leaveWaiting(setup);
@@ -650,8 +693,8 @@ describe("a phrase change that was interrupted", () => {
     });
     expect(shown).toHaveLength(2);
     expect(askForCredentials.mock.calls.map(([question]) => question)).toEqual([
-      { needsNewPhrase: true, removes: [], problem: null },
-      { needsNewPhrase: false, removes: [], problem: null },
+      { needsNewPhrase: true, removes: [], leavesUnfinished: true, problem: null },
+      { needsNewPhrase: false, removes: [], leavesUnfinished: false, problem: null },
     ]);
     expect(await openWith(setup, shown[1]!)).toBe("stored in between");
     expect(await openWith(setup, shown[0]!)).toBe("phrase_refused");
@@ -668,7 +711,7 @@ describe("a phrase change that was interrupted", () => {
     });
     expect(await setup.removeWithPhrase()).toMatchObject({ ok: true, status: "removed" });
     expect(setup.askForCredentials.mock.calls).toMatchObject([
-      [{ needsNewPhrase: true, removes: [{ deviceID }], problem: null }],
+      [{ needsNewPhrase: true, removes: [{ deviceID }], leavesUnfinished: true, problem: null }],
     ]);
     expect(setup.shown).toHaveLength(1);
   });

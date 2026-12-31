@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
 import { selectManagedRecoveryRotationCopy } from "../../../i18n/managed-recovery-rotation-copy";
+import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import {
   confirmBackupSyncRecoveryPhrase,
   prepareBackupSyncSetup,
@@ -23,10 +24,22 @@ import {
   rotateManagedRecoveryPhrase,
 } from "../../../sync/managed-recovery-rotation-service";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
+import { PROTOCOL_V2_ENABLED } from "../../../sync/protocol-v2-switch";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
+
+/** An unknown two-factor status shows the field; an empty code is not sent. */
+export async function isStepUpCodeNeeded(
+  ...account: Parameters<typeof describeSyncAccountTwoFactor>
+): Promise<boolean> {
+  try {
+    return (await describeSyncAccountTwoFactor(...account))?.twoFactorEnabled ?? true;
+  } catch {
+    return true;
+  }
+}
 
 /**
  * Recovery-materials concern: generating/regenerating the local encryption keys
@@ -138,7 +151,12 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
             viewData.common.cancelAction,
           )
         : await openConfirmation(
-            viewData.account.regeneratePrompt,
+            // The account that was used here follows its own list, and keeps its phrase.
+            PROTOCOL_V2_ENABLED &&
+              !state.hasSyncSession &&
+              state.savedSyncPreferences.accountId !== null
+              ? getPhraseChangeCopy(language).signedOutPrompt
+              : viewData.account.regeneratePrompt,
             viewData.account.regenerateAccept,
             viewData.common.cancelAction,
           );
@@ -168,7 +186,7 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
       }
       // Asked up front: a code-less try would spend the shared step-up budget.
       setIsPreparingSync(true);
-      const codeRequired = await isCodeFieldNeeded(state);
+      const codeRequired = await isStepUpCodeNeeded(syncSecretStore, state.savedSyncPreferences);
       const candidatePhrase = await readRotationCandidate();
       setIsPreparingSync(false);
       if (!candidatePhrase) {
@@ -298,19 +316,6 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
       return await prepareManagedRecoveryRotationCandidate(syncSecretStore);
     } catch {
       return null;
-    }
-  }
-
-  // Unknown two-factor status shows the field; an empty code is not sent.
-  async function isCodeFieldNeeded(forState: NonNullable<typeof state>) {
-    try {
-      const twoFactor = await describeSyncAccountTwoFactor(
-        syncSecretStore,
-        forState.savedSyncPreferences,
-      );
-      return twoFactor?.twoFactorEnabled ?? true;
-    } catch {
-      return true;
     }
   }
 

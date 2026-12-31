@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { selectManagedRecoveryRotationCopy } from "../../../i18n/managed-recovery-rotation-copy";
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
+import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as accountChangeRecoveryPhrase from "../../../sync/account-change-recovery-phrase";
 import * as managedRecoveryRotationService from "../../../sync/managed-recovery-rotation-service";
@@ -14,6 +15,13 @@ import {
 } from "../../../test/create-backup-sync-session-core-mock";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { useBackupSyncRecoveryMaterials } from "./useBackupSyncRecoveryMaterials";
+
+const mockSwitch = { PROTOCOL_V2_ENABLED: false };
+jest.mock("../../../sync/protocol-v2-switch", () => ({
+  get PROTOCOL_V2_ENABLED() {
+    return mockSwitch.PROTOCOL_V2_ENABLED;
+  },
+}));
 
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
@@ -172,6 +180,32 @@ describe("useBackupSyncRecoveryMaterials", () => {
       expect(mockPrepareBackupSyncSetup).not.toHaveBeenCalled();
       expect(result.current.isPreparingSync).toBe(false);
     });
+
+    it.each([
+      [true, "acct-1", "keeps its phrase"],
+      [true, null, "is not spoken of"],
+      [false, "acct-1", "is not spoken of"],
+    ] as const)(
+      "before new keys on a signed-out phone (v2: %s, last account: %s) that account %s",
+      async (isOn, accountId, said) => {
+        const state = createLoadedSettingsStateFixture({
+          hasStoredSyncSecrets: true,
+          hasSyncSession: false,
+        });
+        const savedSyncPreferences = { ...state.savedSyncPreferences, accountId };
+        const core = createBackupSyncSessionCoreMock({ state: { ...state, savedSyncPreferences } });
+        mockOpenConfirmation.mockResolvedValue(false);
+        mockSwitch.PROTOCOL_V2_ENABLED = isOn;
+        const { result } = await renderHook(() => useBackupSyncRecoveryMaterials(core));
+        await act(() => result.current.handlePrepareSyncSetup());
+        mockSwitch.PROTOCOL_V2_ENABLED = false;
+        expect(mockOpenConfirmation.mock.calls.map(([prompt]) => prompt)).toEqual([
+          said === "keeps its phrase"
+            ? getPhraseChangeCopy("en").signedOutPrompt
+            : core.viewData.account.regeneratePrompt,
+        ]);
+      },
+    );
 
     it("surfaces deviceAuthUnavailable with local scope when the regenerate challenge is unavailable", async () => {
       const core = createBackupSyncSessionCoreMock({

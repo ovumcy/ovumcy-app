@@ -220,9 +220,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "No, or I am not sure",
       phraseLabel: "Recovery phrase",
       phraseLater:
-        "The device is removed now, and the phrase stays in use for the time being. Until it is changed, whoever knows it can still open the backup and join again. The list of devices keeps reminding you.",
+        "The device is removed now, and the phrase stays in use for the time being. Until it is changed, whoever knows it can still open the backup and join again. The list of devices keeps reminding you, and you can change the phrase there.",
       phraseNoPlace:
-        "The list of devices is almost full, so the phrase could not be changed after this removal. The removal can only go on if you set the phrase yourself and type it now.",
+        "The list of devices is almost full, so the phrase could not be changed after this removal. The removal can only go on if the phrase is changed together with it, or if you set the phrase yourself and type it now.",
       problems: {
         list_changed:
           "The list of devices changed in the meantime. Look at the new list and answer again.",
@@ -233,7 +233,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Nothing was sent. The phrase is right, but if you did not set it yourself, someone else knows it too, and it has to be changed.",
         no_place_to_change_later:
-          "Nothing was sent. The list of devices is almost full, so the phrase cannot be changed later. Type the phrase if you set it yourself.",
+          "Nothing was sent. The list of devices is almost full, so the phrase cannot be changed later. Change it now, or type the phrase if you set it yourself.",
       },
       openAnswers: "To go on, answer every question above.",
       continueLabel: "Continue",
@@ -396,9 +396,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "Нет, или я не помню",
       phraseLabel: "Фраза восстановления",
       phraseLater:
-        "Устройство будет убрано сейчас, а фраза пока продолжит действовать. Пока её не сменят, тот, кто её знает, может открыть резервную копию и снова войти. Список устройств будет об этом напоминать.",
+        "Устройство будет убрано сейчас, а фраза пока продолжит действовать. Пока её не сменят, тот, кто её знает, может открыть резервную копию и снова войти. Список устройств будет об этом напоминать, там же можно сменить фразу.",
       phraseNoPlace:
-        "Список устройств почти заполнен, и сменить фразу после этого удаления уже не получится. Продолжить можно, только если вы задали фразу сами и введёте её сейчас.",
+        "Список устройств почти заполнен, и сменить фразу после этого удаления уже не получится. Продолжить можно, только если сменить фразу вместе с ним или если вы задали её сами и введёте сейчас.",
       problems: {
         list_changed:
           "Список устройств тем временем изменился. Посмотрите новый список и ответьте ещё раз.",
@@ -410,7 +410,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Ничего не отправлено. Фраза верна, но если задали её не вы, её знает кто-то ещё, и её нужно сменить.",
         no_place_to_change_later:
-          "Ничего не отправлено. Список устройств почти заполнен, поэтому сменить фразу позже нельзя. Введите фразу, если вы задали её сами.",
+          "Ничего не отправлено. Список устройств почти заполнен, поэтому сменить фразу позже нельзя. Смените её сейчас или введите, если вы задали её сами.",
       },
       openAnswers: "Чтобы продолжить, ответьте на все вопросы выше.",
       continueLabel: "Продолжить",
@@ -574,9 +574,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "No, o no lo sé con seguridad",
       phraseLabel: "Frase de recuperación",
       phraseLater:
-        "El dispositivo se quita ahora y la frase sigue en uso por el momento. Hasta que se cambie, quien la conozca todavía puede abrir la copia y volver a entrar. La lista de dispositivos te lo seguirá recordando.",
+        "El dispositivo se quita ahora y la frase sigue en uso por el momento. Hasta que se cambie, quien la conozca todavía puede abrir la copia y volver a entrar. La lista de dispositivos te lo seguirá recordando, y allí puedes cambiar la frase.",
       phraseNoPlace:
-        "La lista de dispositivos está casi llena, así que la frase no se podría cambiar después de esta retirada. Solo puedes seguir si estableciste tú la frase y la escribes ahora.",
+        "La lista de dispositivos está casi llena, así que la frase no se podría cambiar después de esta retirada. Solo puedes seguir si la frase se cambia junto con ella, o si la estableciste tú y la escribes ahora.",
       problems: {
         list_changed:
           "La lista de dispositivos ha cambiado mientras tanto. Mira la lista nueva y responde otra vez.",
@@ -588,7 +588,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "No se ha enviado nada. La frase es correcta, pero si no la estableciste tú, otra persona también la conoce y hay que cambiarla.",
         no_place_to_change_later:
-          "No se ha enviado nada. La lista de dispositivos está casi llena, así que la frase no se puede cambiar más tarde. Escríbela si la estableciste tú.",
+          "No se ha enviado nada. La lista de dispositivos está casi llena, así que la frase no se puede cambiar más tarde. Cámbiala ahora, o escríbela si la estableciste tú.",
       },
       openAnswers: "Para seguir, responde a todas las preguntas de arriba.",
       continueLabel: "Continuar",
@@ -754,9 +754,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "Nein, oder ich bin nicht sicher",
       phraseLabel: "Wiederherstellungsphrase",
       phraseLater:
-        "Das Gerät wird jetzt entfernt, und die Phrase gilt vorerst weiter. Bis sie geändert ist, kann jeder, der sie kennt, die Sicherung öffnen und erneut beitreten. Die Geräteliste erinnert Sie weiter daran.",
+        "Das Gerät wird jetzt entfernt, und die Phrase gilt vorerst weiter. Bis sie geändert ist, kann jeder, der sie kennt, die Sicherung öffnen und erneut beitreten. Die Geräteliste erinnert Sie weiter daran, und dort können Sie die Phrase ändern.",
       phraseNoPlace:
-        "Die Geräteliste ist fast voll, daher ließe sich die Phrase nach dieser Entfernung nicht mehr ändern. Es geht nur weiter, wenn Sie die Phrase selbst festgelegt haben und sie jetzt eingeben.",
+        "Die Geräteliste ist fast voll, daher ließe sich die Phrase nach dieser Entfernung nicht mehr ändern. Es geht nur weiter, wenn die Phrase zusammen mit ihr geändert wird, oder wenn Sie sie selbst festgelegt haben und jetzt eingeben.",
       problems: {
         list_changed:
           "Die Geräteliste hat sich inzwischen geändert. Sehen Sie sich die neue Liste an und antworten Sie noch einmal.",
@@ -769,7 +769,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Es wurde nichts gesendet. Die Phrase stimmt, aber wenn Sie sie nicht selbst festgelegt haben, kennt sie noch jemand, und sie muss geändert werden.",
         no_place_to_change_later:
-          "Es wurde nichts gesendet. Die Geräteliste ist fast voll, daher lässt sich die Phrase später nicht ändern. Geben Sie sie ein, wenn Sie sie selbst festgelegt haben.",
+          "Es wurde nichts gesendet. Die Geräteliste ist fast voll, daher lässt sich die Phrase später nicht ändern. Ändern Sie sie jetzt, oder geben Sie sie ein, wenn Sie sie selbst festgelegt haben.",
       },
       openAnswers: "Beantworten Sie alle Fragen oben, um fortzufahren.",
       continueLabel: "Weiter",
@@ -937,9 +937,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "Non, ou je ne sais plus",
       phraseLabel: "Phrase de récupération",
       phraseLater:
-        "L'appareil est retiré maintenant et la phrase reste en vigueur pour l'instant. Tant qu'elle n'est pas changée, toute personne qui la connaît peut ouvrir la sauvegarde et rejoindre de nouveau le compte. La liste des appareils continue de vous le rappeler.",
+        "L'appareil est retiré maintenant et la phrase reste en vigueur pour l'instant. Tant qu'elle n'est pas changée, toute personne qui la connaît peut ouvrir la sauvegarde et rejoindre de nouveau le compte. La liste des appareils continue de vous le rappeler, et vous pouvez y changer la phrase.",
       phraseNoPlace:
-        "La liste des appareils est presque pleine, la phrase ne pourrait donc plus être changée après ce retrait. Vous ne pouvez continuer que si vous avez défini la phrase vous-même et la saisissez maintenant.",
+        "La liste des appareils est presque pleine, la phrase ne pourrait donc plus être changée après ce retrait. Vous ne pouvez continuer que si la phrase est changée en même temps, ou si vous l'avez définie vous-même et la saisissez maintenant.",
       problems: {
         list_changed:
           "La liste des appareils a changé entre-temps. Regardez la nouvelle liste et répondez de nouveau.",
@@ -951,7 +951,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Rien n'a été envoyé. La phrase est correcte, mais si vous ne l'avez pas définie vous-même, quelqu'un d'autre la connaît aussi, et il faut la changer.",
         no_place_to_change_later:
-          "Rien n'a été envoyé. La liste des appareils est presque pleine, la phrase ne peut donc pas être changée plus tard. Saisissez-la si vous l'avez définie vous-même.",
+          "Rien n'a été envoyé. La liste des appareils est presque pleine, la phrase ne peut donc pas être changée plus tard. Changez-la maintenant, ou saisissez-la si vous l'avez définie vous-même.",
       },
       openAnswers: "Pour continuer, répondez à toutes les questions ci-dessus.",
       continueLabel: "Continuer",
@@ -1116,9 +1116,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "No, o non ne ho la certezza",
       phraseLabel: "Frase di recupero",
       phraseLater:
-        "Il dispositivo viene rimosso ora e la frase per il momento resta in uso. Finché non viene cambiata, chi la conosce può ancora aprire il backup ed entrare di nuovo. L'elenco dei dispositivi continuerà a ricordartelo.",
+        "Il dispositivo viene rimosso ora e la frase per il momento resta in uso. Finché non viene cambiata, chi la conosce può ancora aprire il backup ed entrare di nuovo. L'elenco dei dispositivi continuerà a ricordartelo, e lì puoi cambiare la frase.",
       phraseNoPlace:
-        "L'elenco dei dispositivi è quasi pieno, quindi dopo questa rimozione la frase non si potrebbe più cambiare. Puoi continuare solo se hai impostato tu la frase e la scrivi ora.",
+        "L'elenco dei dispositivi è quasi pieno, quindi dopo questa rimozione la frase non si potrebbe più cambiare. Puoi continuare solo se la frase viene cambiata insieme alla rimozione, o se l'hai impostata tu e la scrivi ora.",
       problems: {
         list_changed:
           "Nel frattempo l'elenco dei dispositivi è cambiato. Guarda il nuovo elenco e rispondi di nuovo.",
@@ -1130,7 +1130,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Non è stato inviato nulla. La frase è giusta, ma se non l'hai impostata tu la conosce anche qualcun altro, e va cambiata.",
         no_place_to_change_later:
-          "Non è stato inviato nulla. L'elenco dei dispositivi è quasi pieno, quindi la frase non si può cambiare più tardi. Scrivila se l'hai impostata tu.",
+          "Non è stato inviato nulla. L'elenco dei dispositivi è quasi pieno, quindi la frase non si può cambiare più tardi. Cambiala ora, o scrivila se l'hai impostata tu.",
       },
       openAnswers: "Per continuare, rispondi a tutte le domande qui sopra.",
       continueLabel: "Continua",
@@ -1295,9 +1295,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "Nej, eller jeg er ikke sikker",
       phraseLabel: "Gendannelsesfrase",
       phraseLater:
-        "Enheden fjernes nu, og frasen gælder indtil videre. Indtil den er ændret, kan den, der kender den, stadig åbne backuppen og komme ind igen. Listen over enheder bliver ved med at minde dig om det.",
+        "Enheden fjernes nu, og frasen gælder indtil videre. Indtil den er ændret, kan den, der kender den, stadig åbne backuppen og komme ind igen. Listen over enheder bliver ved med at minde dig om det, og der kan du skifte frasen.",
       phraseNoPlace:
-        "Listen over enheder er næsten fuld, så frasen kunne ikke ændres efter denne fjernelse. Du kan kun gå videre, hvis du selv har valgt frasen og indtaster den nu.",
+        "Listen over enheder er næsten fuld, så frasen kunne ikke ændres efter denne fjernelse. Du kan kun gå videre, hvis frasen skiftes sammen med den, eller hvis du selv har valgt frasen og indtaster den nu.",
       problems: {
         list_changed:
           "Listen over enheder er ændret i mellemtiden. Se den nye liste, og svar igen.",
@@ -1309,7 +1309,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Der blev ikke sendt noget. Frasen er rigtig, men hvis du ikke selv har valgt den, kender en anden den også, og så skal den ændres.",
         no_place_to_change_later:
-          "Der blev ikke sendt noget. Listen over enheder er næsten fuld, så frasen kan ikke ændres senere. Indtast den, hvis du selv har valgt den.",
+          "Der blev ikke sendt noget. Listen over enheder er næsten fuld, så frasen kan ikke ændres senere. Skift den nu, eller indtast den, hvis du selv har valgt den.",
       },
       openAnswers: "Svar på alle spørgsmål ovenfor for at gå videre.",
       continueLabel: "Fortsæt",
@@ -1474,9 +1474,9 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       phraseNotOwn: "Tidak, atau saya tidak pasti",
       phraseLabel: "Frasa pemulihan",
       phraseLater:
-        "Peranti dibuang sekarang, dan frasa itu terus digunakan buat masa ini. Selagi ia belum ditukar, sesiapa yang mengetahuinya masih boleh membuka sandaran dan menyertai semula. Senarai peranti akan terus mengingatkan anda.",
+        "Peranti dibuang sekarang, dan frasa itu terus digunakan buat masa ini. Selagi ia belum ditukar, sesiapa yang mengetahuinya masih boleh membuka sandaran dan menyertai semula. Senarai peranti akan terus mengingatkan anda, dan anda boleh menukar frasa itu di sana.",
       phraseNoPlace:
-        "Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar selepas pembuangan ini. Anda hanya boleh meneruskan jika anda sendiri yang menetapkan frasa itu dan menaipnya sekarang.",
+        "Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar selepas pembuangan ini. Anda hanya boleh meneruskan jika frasa itu ditukar bersamanya, atau jika anda sendiri yang menetapkannya dan menaipnya sekarang.",
       problems: {
         list_changed:
           "Senarai peranti telah berubah sementara itu. Lihat senarai baharu dan jawab sekali lagi.",
@@ -1489,7 +1489,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         phrase_not_own:
           "Tiada apa-apa dihantar. Frasa itu betul, tetapi jika bukan anda yang menetapkannya, orang lain juga mengetahuinya, dan ia perlu ditukar.",
         no_place_to_change_later:
-          "Tiada apa-apa dihantar. Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar kemudian. Taip frasa itu jika anda sendiri yang menetapkannya.",
+          "Tiada apa-apa dihantar. Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar kemudian. Tukar sekarang, atau taip frasa itu jika anda sendiri yang menetapkannya.",
       },
       openAnswers: "Untuk meneruskan, jawab semua soalan di atas.",
       continueLabel: "Teruskan",

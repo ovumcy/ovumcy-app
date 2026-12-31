@@ -49,6 +49,7 @@ import {
   BackupSyncCurrentPhraseSection,
   type BackupSyncCurrentPhraseSectionProps,
 } from "./backup-sync/BackupSyncCurrentPhraseSection";
+import { FirstPhraseSection, type FirstPhraseSectionProps } from "./backup-sync/FirstPhraseSection";
 import { BackupSyncRecoveryKeyStepUpSection } from "./backup-sync/BackupSyncRecoveryKeyStepUpSection";
 import { BackupSyncTOTPChallengeSection } from "./backup-sync/BackupSyncTOTPChallengeSection";
 import type { RecoveryKeyStepUpPrompt } from "./backup-sync/useBackupSyncActions";
@@ -71,7 +72,9 @@ type InPlaceEntry = {
 export type BackupSyncFlowScreenProps = {
   joinResult: JoinResultSectionProps | null;
   ownCodeEntry: InPlaceEntry | null;
-  signedDevicesEntry: (InPlaceEntry & { notice: string }) | null;
+  // `phraseNotice`: what became of the recovery phrase, until the person has read it there.
+  signedDevicesEntry: (InPlaceEntry & { notice: string; phraseNotice: string }) | null;
+  firstPhraseEntry: FirstPhraseSectionProps | null;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers: ResolvedBillingOffer[];
@@ -212,6 +215,7 @@ export function BackupSyncFlowScreen({
   joinResult,
   ownCodeEntry,
   signedDevicesEntry,
+  firstPhraseEntry,
   authLoginValue,
   authPasswordValue,
   billingOffers,
@@ -449,9 +453,12 @@ export function BackupSyncFlowScreen({
         onRevealAccountStep={revealAccountStep}
         onRevealAboveKeyboard={revealAboveKeyboard}
         currentPhraseEntry={
-          currentPhraseEntry ? (
-            <BackupSyncCurrentPhraseSection {...currentPhraseEntry} />
-          ) : null
+          <>
+            {currentPhraseEntry ? (
+              <BackupSyncCurrentPhraseSection {...currentPhraseEntry} />
+            ) : null}
+            {firstPhraseEntry ? <FirstPhraseSection {...firstPhraseEntry} /> : null}
+          </>
         }
         uploadStepUp={
           recoveryKeyStepUpPrompt ? (
@@ -538,6 +545,10 @@ export function BackupSyncFlowScreen({
             message={signedDevicesEntry.notice}
             testID="backup-sync-returned-key"
             tone="error"
+          />
+          <StatusBanner
+            message={signedDevicesEntry.phraseNotice}
+            testID="backup-sync-phrase-notice"
           />
           <AppButton
             disabled={signedDevicesEntry.isDisabled}

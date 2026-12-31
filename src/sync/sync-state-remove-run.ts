@@ -1,7 +1,7 @@
 import { listDevices, type ListedDevice } from "../security/protocol-v2-device-names";
 import { isListedWithKeys, MAX_REGISTRY_ENTRIES } from "../security/protocol-v2-registry";
 import { findRemovedBy, readPhraseOrigin } from "../security/protocol-v2-registry-origins";
-import { loadDeviceRegistry } from "./device-registry-state";
+import { loadDeviceRegistry, resumePendingEntry } from "./device-registry-state";
 import type { ToldPhrase } from "./sync-contract";
 import { canSealPackage, sendOwnPackage } from "./sync-state-package";
 import {
@@ -23,6 +23,7 @@ import {
   refusalOf,
   refusalOfBackup,
   refusalOfKey,
+  refusalOfList,
   refuse,
   StateRunError,
   type StateRunFailure,
@@ -421,7 +422,7 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
 async function open(run: Run): Promise<OpenedRemoval> {
   const result = await withOwnKeys(run, () => openRemoval(run.context));
   if (result.status !== "opened") {
-    throw refusalOf(result);
+    throw refusalOfList(result);
   }
   return result.opened;
 }
@@ -507,7 +508,7 @@ export function runStateDevices(input: StateRunInput): Promise<StateDevicesResul
       const run = await openRun(input, "devices", () => true);
       const state = await withOwnKeys(run, () => settlePendingEntry(run.context));
       if (state.status !== "ready" || !state.isListed) {
-        throw refusalOf(state);
+        throw refusalOfList(state);
       }
       const devices = describeDevices(state);
       const waiting = await findWaiting(run.context, state);
@@ -564,6 +565,27 @@ async function readKnownDevices({
     canSendPackage: false,
     isCurrentList: false,
   };
+}
+
+/**
+ * What this device knows of the phrase without a server, for the next opening of the
+ * screen: a change whose answer never came is told there. Null where it follows no list.
+ */
+export function readKnownPhraseNews({
+  keyStore,
+  storage,
+}: Pick<StateRunInput, "keyStore" | "storage">): Promise<PhraseNews | null> {
+  return oneAtATime(async () => {
+    const own = await loadDeviceRegistry({ keyStore, storage });
+    if (own.status !== "ready" || own.anchor.registry === null) {
+      return null;
+    }
+    const { device, pendingEntry } = own;
+    const { registry, trust } = own.anchor;
+    const { pending } = trust;
+    const waiting = pending && pendingEntry && resumePendingEntry(registry, pending, pendingEntry);
+    return readPhraseNews({ storage }, { registry, trust, device }, waiting);
+  }).then((news) => (news !== null && "status" in news ? news : null));
 }
 
 /**

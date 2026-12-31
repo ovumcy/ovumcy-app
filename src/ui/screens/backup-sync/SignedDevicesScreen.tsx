@@ -25,22 +25,27 @@ export type SignedDevicesScreenProps = {
   onRestore: () => void;
   restoreLabel: string;
   stepUpCopy: RecoveryKeyStepUpCopy;
+  // Of the button on the sync screen by which an unfinished change can be given up.
+  uploadLabel: string;
 };
 
 /**
  * The devices of the account, with who let each one in. What needs an answer stands
- * above the list: the end of a removal, one that has not arrived, and a phrase that a
- * removed device had set.
+ * above the list: what became of the recovery phrase, the end of a removal, one that has
+ * not arrived, and a phrase that a removed device had set.
  */
 export function SignedDevicesScreen({
   concern,
   onRestore,
   restoreLabel,
   stepUpCopy,
+  uploadLabel,
 }: SignedDevicesScreenProps) {
   const styles = useThemedStyles(createStyles);
-  const { copy, isBusy, message, names, phraseSettled, view } = concern;
+  const { copy, isBusy, message, names, phraseCopy, phraseSettled, statement, view } = concern;
   const list = view?.status === "shown" ? view.list : null;
+  // The card about the phrase finishes what waits then: the two go out together.
+  const isPhraseUndecided = statement?.isUndecided === true;
 
   return (
     <ScreenScaffold
@@ -65,6 +70,7 @@ export function SignedDevicesScreen({
           tone="success"
         />
       ) : null}
+      <PhraseStatement concern={concern} uploadLabel={uploadLabel} />
       <RemovalResult
         concern={concern}
         onRestore={onRestore}
@@ -88,7 +94,7 @@ export function SignedDevicesScreen({
           {list.isCurrentList ? null : (
             <StatusBanner message={copy.list.earlierList} testID="signed-devices-earlier-list" />
           )}
-          {list.waitingRemoval.length > 0 ? (
+          {list.waitingRemoval.length > 0 && !isPhraseUndecided ? (
             <FeatureCard testID="signed-devices-waiting" title={copy.waiting.title}>
               <Text style={styles.body}>
                 {[
@@ -148,6 +154,12 @@ export function SignedDevicesScreen({
               {copy.list.ownEarlierEntry}
             </Text>
           </FeatureCard>
+          {isPhraseUndecided || list.hasOpenPhrase ? null : (
+            <FeatureCard testID="signed-devices-change-phrase-card" title={phraseCopy.card.title}>
+              <Text style={styles.body}>{phraseCopy.card.body}</Text>
+              <ChangePhraseButton concern={concern} testID="signed-devices-change-phrase" />
+            </FeatureCard>
+          )}
           {list.canSendPackage && !concern.hasReturnedKey ? (
             <PhraseKey concern={concern} hasReturned={false} />
           ) : null}
@@ -191,6 +203,92 @@ export function SignedDeviceText({
       <Text style={styles.body}>{device.origin}</Text>
       {device.sentWrongKey ? <Text style={styles.warning}>{copy.list.wrongKey}</Text> : null}
     </View>
+  );
+}
+
+function ChangePhraseButton({
+  concern: { changePhrase, isBusy, isConfirming, phraseCopy },
+  isMain = false,
+  testID,
+}: {
+  concern: BackupSyncSignedDevicesConcern;
+  isMain?: boolean;
+  testID: string;
+}) {
+  return (
+    <AppButton
+      disabled={isBusy || isConfirming}
+      label={phraseCopy.changeLabel}
+      onPress={() => {
+        void changePhrase();
+      }}
+      testID={testID}
+      variant={isMain ? "primary" : "secondary"}
+    />
+  );
+}
+
+/**
+ * Which phrase opens the backup, after a change of it here or on another device. It stays
+ * until the person says that they have read it, and an undecided one until it is decided.
+ */
+function PhraseStatement({
+  concern,
+  uploadLabel,
+}: Pick<SignedDevicesScreenProps, "concern" | "uploadLabel">) {
+  const styles = useThemedStyles(createStyles);
+  const { isBusy, isConfirming, names, phraseCopy, statement, view } = concern;
+  if (statement === null) {
+    return null;
+  }
+  const { result, waiting, credentials } = phraseCopy;
+  if (!statement.isUndecided) {
+    return (
+      <FeatureCard testID="phrase-statement" title={result.title}>
+        {statement.lines.map((line) => (
+          <Text key={line} style={styles.body}>
+            {line}
+          </Text>
+        ))}
+        <AppButton
+          disabled={isBusy}
+          label={result.readLabel}
+          onPress={() => {
+            void concern.acknowledgePhraseNews();
+          }}
+          testID="phrase-statement-read"
+        />
+      </FeatureCard>
+    );
+  }
+  const list = view?.status === "shown" ? view.list : null;
+  return (
+    <FeatureCard testID="phrase-undecided" title={waiting.title}>
+      {statement.lines.map((line) => (
+        <Text key={line} style={styles.deviceTitle}>
+          {line}
+        </Text>
+      ))}
+      <Text style={styles.body}>{waiting.howToEnd.replace("%s", () => uploadLabel)}</Text>
+      {list && list.waitingRemoval.length > 0 ? (
+        <Text style={styles.body} testID="phrase-undecided-removes">
+          {[
+            credentials.removes,
+            ...listDeviceLines(list.waitingRemoval, list.devices, names),
+          ].join("\n")}
+        </Text>
+      ) : null}
+      {view?.status === "reading" ? null : (
+        <AppButton
+          disabled={isBusy || isConfirming}
+          label={waiting.finishLabel}
+          onPress={() => {
+            void concern.changePhrase();
+          }}
+          testID="phrase-undecided-finish"
+        />
+      )}
+    </FeatureCard>
   );
 }
 
@@ -254,6 +352,13 @@ function OpenPhrase({ concern }: { concern: BackupSyncSignedDevicesConcern }) {
           />
         </>
       ) : null}
+      {concern.statement?.isUndecided ? null : (
+        <ChangePhraseButton
+          concern={concern}
+          isMain={setItMyself === false}
+          testID="signed-devices-open-phrase-change"
+        />
+      )}
     </FeatureCard>
   );
 }
@@ -290,19 +395,24 @@ function PhraseKey({
   );
 }
 
-/** What a finished removal has done, and what is left to do. It stays until OK. */
+/**
+ * What a finished removal or change of the phrase has done, and what is left to do. It
+ * stays until OK. Which phrase is in use stands in the card above it.
+ */
 function RemovalResult({
   concern,
   onRestore,
   restoreLabel,
   stepUpCopy,
-}: SignedDevicesScreenProps) {
+}: Omit<SignedDevicesScreenProps, "uploadLabel">) {
   const styles = useThemedStyles(createStyles);
-  const { copy, isBusy, names, outcome, stepUpPrompt } = concern;
+  const { copy, isBusy, names, outcome, phraseCopy, statement, stepUpPrompt } = concern;
   if (outcome === null) {
     return null;
   }
   const { result } = copy;
+  const { deviceID, isPhraseChange } = outcome;
+  const hasNewPhrase = outcome.newPhrase === "in_force" || outcome.status === "phrase_changed";
   const sessions = {
     ended: result.sessionsEnded,
     needs_credentials: result.sessionsNeedCredentials,
@@ -310,7 +420,10 @@ function RemovalResult({
   }[outcome.sessions];
 
   return (
-    <FeatureCard testID="removal-result" title={result.title}>
+    <FeatureCard
+      testID="removal-result"
+      title={isPhraseChange ? phraseCopy.card.title : result.title}
+    >
       {outcome.status === "already_gone" ? (
         <Text style={styles.body} testID="removal-result-already-gone">
           {result.alreadyGone}
@@ -318,7 +431,12 @@ function RemovalResult({
       ) : null}
       {outcome.status === "kept" ? (
         <Text style={styles.body} testID="removal-result-kept">
-          {result.kept}
+          {isPhraseChange
+            ? [
+                phraseCopy.result.removalFinished,
+                ...(statement === null ? [phraseCopy.result.earlierStays] : []),
+              ].join(" ")
+            : result.kept}
         </Text>
       ) : null}
       {outcome.removed.length > 0 ? (
@@ -331,9 +449,11 @@ function RemovalResult({
           {result.usedOwnDiary}
         </Text>
       ) : null}
-      <Text style={styles.body} testID="removal-result-sessions">
-        {sessions}
-      </Text>
+      {deviceID === null ? null : (
+        <Text style={styles.body} testID="removal-result-sessions">
+          {sessions}
+        </Text>
+      )}
       {stepUpPrompt ? (
         <BackupSyncRecoveryKeyStepUpSection
           copy={{ ...stepUpCopy, explanation: result.stepUpExplanation }}
@@ -343,21 +463,30 @@ function RemovalResult({
           prompt={stepUpPrompt}
           testIDPrefix="signed-devices-stepup"
         />
-      ) : outcome.sessions === "ended" ? null : (
+      ) : outcome.sessions === "ended" || deviceID === null ? null : (
         <AppButton
           disabled={isBusy}
           label={result.askAgainLabel}
           onPress={() => {
-            void concern.remove(outcome.deviceID, { isAgreed: true });
+            void concern.remove(deviceID, { isAgreed: true });
           }}
           testID="removal-result-ask-again"
           variant="secondary"
         />
       )}
       {outcome.hasOpenPhrase ? (
-        <Text style={styles.warning} testID="removal-result-open-phrase">
-          {result.openPhrase}
-        </Text>
+        <>
+          <Text style={styles.warning} testID="removal-result-open-phrase">
+            {result.openPhrase}
+          </Text>
+          {statement?.isUndecided ? null : (
+            <ChangePhraseButton
+              concern={concern}
+              isMain
+              testID="removal-result-change-phrase"
+            />
+          )}
+        </>
       ) : null}
       {outcome.hasOtherBackup ? (
         <>
@@ -374,8 +503,8 @@ function RemovalResult({
         </>
       ) : null}
       <Text style={styles.body}>{result.openEverywhere}</Text>
-      <Text style={styles.body}>{result.phraseKnown}</Text>
-      <Text style={styles.body}>{copy.question.partners}</Text>
+      {hasNewPhrase ? null : <Text style={styles.body}>{result.phraseKnown}</Text>}
+      {deviceID === null ? null : <Text style={styles.body}>{copy.question.partners}</Text>}
       <AppButton
         label={names.joined.doneLabel}
         onPress={concern.dismissOutcome}

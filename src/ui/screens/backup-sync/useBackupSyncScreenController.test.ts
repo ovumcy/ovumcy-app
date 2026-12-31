@@ -18,6 +18,7 @@ import { useBackupSyncActions } from "./useBackupSyncActions";
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { type BackupSyncJoin, useBackupSyncJoin } from "./useBackupSyncJoin";
 import { useBackupSyncDeviceCode } from "./useBackupSyncDeviceCode";
+import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import { getSignedDevicesCopy } from "../../../i18n/signed-devices-copy";
 import {
   type BackupSyncSignedDevicesConcern,
@@ -218,7 +219,12 @@ function createSignedDevicesFixture(
     stage: null,
     open: jest.fn(),
     close: jest.fn(),
-    cancelRemoval: jest.fn(),
+    phraseCopy: getPhraseChangeCopy("en"),
+    statement: null,
+    firstPhraseMessage: "",
+    isConfirming: false,
+    cancel: jest.fn(),
+    changePhrase: jest.fn(),
     ...overrides,
   } as Partial<BackupSyncSignedDevicesConcern> as BackupSyncSignedDevicesConcern;
 }
@@ -526,7 +532,7 @@ describe("useBackupSyncScreenController", () => {
       const { result, rerender } = await renderHook(() => useBackupSyncScreenController({}));
       expect(result.current.deviceRemoval?.concern).toBe(signed);
       await goBack();
-      expect(signed.cancelRemoval).toHaveBeenCalledTimes(1);
+      expect(signed.cancel).toHaveBeenCalledTimes(1);
       expect(signed.close).not.toHaveBeenCalled();
 
       mockUseBackupSyncSignedDevices.mockReturnValue({ ...signed, stage: null });
@@ -535,7 +541,7 @@ describe("useBackupSyncScreenController", () => {
       expect(result.current.signedDevices).not.toBeNull();
       await goBack();
       expect(signed.close).toHaveBeenCalledTimes(1);
-      expect(signed.cancelRemoval).toHaveBeenCalledTimes(1);
+      expect(signed.cancel).toHaveBeenCalledTimes(1);
       expect(mockOpenLeaveConfirmation).not.toHaveBeenCalled();
       expect(core.navigation.dispatch).not.toHaveBeenCalled();
     });
@@ -559,6 +565,74 @@ describe("useBackupSyncScreenController", () => {
       );
       await rerender(undefined);
       expect(result.current.flowProps!.signedDevicesEntry!.isDisabled).toBe(true);
+    });
+
+    it("changes the phrase of a device in a list by the list, and makes keys for another", async () => {
+      setUpLoadedController();
+      const signed = createSignedDevicesFixture();
+      mockUseBackupSyncSignedDevices.mockReturnValue(signed);
+      const { result, rerender } = await renderHook(() => useBackupSyncScreenController({}));
+      const prepare = () =>
+        mockUseBackupSyncRecoveryMaterials.mock.results.at(-1)!.value.handlePrepareSyncSetup;
+      const before = result.current.flowProps!;
+      expect(before.presentation.actionLabel).not.toBe(signed.phraseCopy.changeLabel);
+      void before.onPrepare();
+      expect(prepare()).toHaveBeenCalledTimes(1);
+
+      mockUseBackupSyncSignedDevices.mockReturnValue({ ...signed, isOffered: true });
+      await rerender(undefined);
+      const flow = result.current.flowProps!;
+      expect(flow.presentation).toMatchObject({
+        actionLabel: signed.phraseCopy.changeLabel,
+        actionBlockedHint: null,
+      });
+      void flow.onPrepare();
+      void flow.accountChangeRecovery!.onReplace();
+      expect(signed.changePhrase).toHaveBeenCalledTimes(2);
+      expect(prepare()).toHaveBeenCalledTimes(1);
+
+      // Another server is typed: that connection gets keys of its own.
+      const state = createLoadedSettingsStateFixture();
+      setUpLoadedController({
+        state: {
+          ...state,
+          savedSyncPreferences: {
+            ...state.savedSyncPreferences,
+            normalizedEndpoint: "https://one.example",
+            preparedAt: "2026-03-20T08:04:00.000Z",
+          },
+          syncPreferences: {
+            ...state.savedSyncPreferences,
+            mode: "self_hosted",
+            endpointInput: "https://other.example",
+          },
+          hasStoredSyncSecrets: true,
+        },
+      });
+      mockUseBackupSyncSignedDevices.mockReturnValue({ ...signed, isOffered: true });
+      await rerender(undefined);
+      void result.current.flowProps!.onPrepare();
+      expect(signed.changePhrase).toHaveBeenCalledTimes(2);
+      expect(prepare()).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers another first phrase only beside the refusal that asks for the phrase", async () => {
+      const signed = { ...createSignedDevicesFixture({ isOffered: true }), makeFirstPhrase: jest.fn() };
+      const entryAt = async (code: string | null, isOffered = true) => {
+        setUpLoadedController({ errorState: code === null ? null : { code, scope: "sync" } });
+        mockUseBackupSyncSignedDevices.mockReturnValue({ ...signed, isOffered });
+        const { result } = await renderHook(() => useBackupSyncScreenController({}));
+        return result.current.flowProps!.firstPhraseEntry;
+      };
+      expect(await entryAt(null)).toBeNull();
+      expect(await entryAt("network_failed")).toBeNull();
+      expect(await entryAt("recovery_phrase_needed", false)).toBeNull();
+      for (const code of ["recovery_phrase_needed", "first_backup_needed"]) {
+        const entry = await entryAt(code);
+        expect(entry).toMatchObject({ label: signed.phraseCopy.first.label, isDisabled: false });
+        entry!.onCreate();
+      }
+      expect(signed.makeFirstPhrase).toHaveBeenCalledTimes(2);
     });
 
     it("offers the code only where there is one, and the end of a join with its restore", async () => {
