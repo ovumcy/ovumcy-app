@@ -203,19 +203,21 @@ export type RestartOutcome = Extract<StateRestartResult, { ok: true }>;
  * leaves the person something to do.
  */
 export function buildRestartOutcomeLines(
-  { status, hasOtherBackup, needsPhraseChange }: RestartOutcome,
+  { status, hasOtherBackup, needsPhraseChange, newPhrase }: RestartOutcome,
   { result }: RestartCopy,
 ): string[] {
-  return [
-    result.done[status],
+  const lines = [result.done[status]];
+  if (!hasOtherBackup) {
     // The other backup is said by the card beside its button.
-    ...(hasOtherBackup ? [] : [result.ownBackup]),
-    status !== "start_over"
-      ? result.keptPhrase
-      : needsPhraseChange
-        ? result.needsPhraseChange
-        : result.newPhrase,
-  ];
+    lines.push(result.ownBackup);
+  }
+  if (status === "start_over") {
+    lines.push(needsPhraseChange ? result.needsPhraseChange : result.newPhrase);
+  } else if (newPhrase === null) {
+    // One that was shown before the server changed is said to be unused by its own card.
+    lines.push(result.keptPhrase);
+  }
+  return lines;
 }
 
 /** Null for a refusal that says the same here as anywhere else. */

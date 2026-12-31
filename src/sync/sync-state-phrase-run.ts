@@ -13,6 +13,7 @@ import { type PhraseNews, readPhraseNews } from "./sync-state-phrase-news";
 import { requireCurrent } from "./sync-state-read";
 import { refuse, StateRunError, type StateRunFailure } from "./sync-state-refusal";
 import { isPhraseOf, type PhraseStep } from "./sync-state-remove";
+import type { RestartWay } from "./sync-state-restart";
 import type { Run } from "./sync-state-run";
 
 /**
@@ -44,6 +45,8 @@ export type CredentialQuestion = {
   removes: readonly ListedDevice[];
   /** A no leaves a change open that can still arrive: both phrases are kept then. */
   leavesUnfinished: boolean;
+  /** What is sent after it, where the backup is brought back or started over. */
+  way?: RestartWay;
   /** Why it is asked again. Nothing was changed. */
   problem: CredentialProblem | null;
 };

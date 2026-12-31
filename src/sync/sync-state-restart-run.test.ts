@@ -135,6 +135,19 @@ const newestBody = (server: SyncStateServer) => registryOf(server.state.entries)
 const count = ({ mock }: jest.Mock) => mock.calls.length;
 
 describe.each<Kind>(["self_hosted", "managed"])("a lost state of a %s account", (kind) => {
+  it("gets nothing from a run that was left while it read the server", async () => {
+    const setup = await setUpRestart(kind);
+    setup.server.state = EMPTY;
+    const written = setup.writes().length;
+    setup.server.intercept("getRegistry", async (send) => {
+      setup.screen.isOpen = false;
+      return send();
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false });
+    expect(setup.writes()).toHaveLength(written);
+    expect(setup.server.state).toEqual(EMPTY);
+  });
+
   it("is put back whole and unasked when the server holds nothing", async () => {
     const setup = await setUpRestart(kind);
     const before = setup.server.state.entries;

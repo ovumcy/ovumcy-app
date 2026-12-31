@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { AppState } from "react-native";
 
 import { getJoinAccountCopy } from "../../i18n/join-account-copy";
+import { getPhraseChangeCopy } from "../../i18n/phrase-change-copy";
 import { getRestartCopy } from "../../i18n/restart-copy";
 import { getSyncStateRunCopy } from "../../i18n/sync-state-run-copy";
 import { type InterfaceLanguage, SUPPORTED_INTERFACE_LANGUAGES } from "../../models/profile";
@@ -141,6 +142,7 @@ const CREDENTIALS: CredentialQuestion = {
   needsNewPhrase: false,
   removes: [],
   leavesUnfinished: false,
+  way: "start_over",
   problem: null,
 };
 const FINISHES: CredentialQuestion = {
@@ -454,6 +456,7 @@ describe("a list and a backup of this device", () => {
     const { answers } = restartAsks({ ...PUT_BACK_DONE, status: asked.way } as Done, {
       asked: [asked],
       showsPhrase: false,
+      credentials: [{ ...CREDENTIALS, way: asked.way }],
     });
     await beRefused();
     await press("restart-offer-start");
@@ -479,6 +482,25 @@ describe("a list and a backup of this device", () => {
     expect(card).toHaveTextContent(escaped(said.done[asked.way]));
     expect(card).toHaveTextContent(escaped(said.keptPhrase));
     expect(mockTold).not.toHaveBeenCalled();
+  });
+
+  it("say so at the password when they are enough after all, and name the new phrase as unused", async () => {
+    restartAsks({ ...PUT_BACK_DONE, newPhrase: "not_in_force" } as Done, {
+      credentials: [{ ...CREDENTIALS, way: "put_back" }],
+    });
+    await beRefused();
+    await press("restart-offer-start");
+    await agree();
+    await writeDown();
+    expect(await screen.findByText(credentials.restore)).toBeOnTheScreen();
+    expect(screen.queryByText(credentials.startOver)).toBeNull();
+    await allow();
+    const card = await screen.findByTestId("restart-result");
+    expect(card).toHaveTextContent(escaped(said.done.put_back));
+    expect(card).not.toHaveTextContent(escaped(said.keptPhrase));
+    const { shownNotInUse } = getPhraseChangeCopy("en").result;
+    expect(await screen.findByText(shownNotInUse)).toBeOnTheScreen();
+    expect(screen.queryByText(news.nothingChanged)).toBeNull();
   });
 
   it("offer the backup that another device made in the meantime", async () => {
