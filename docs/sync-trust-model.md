@@ -122,7 +122,7 @@ A removal gives the backup a new key and encrypts it again in the same write. Th
 - **It does not change the phrase.** The phrase opens the new key too, so whoever knows it can join again. A new phrase is a change of its own. The app asks about devices that the removed one let in and about a phrase that it set, and chooses no answer.
 - **It does not end a partner share.** Those keys are separate; the share has to be ended and started again.
 
-The sign-in of the removed device is a separate matter. The app asks the server to end it and says so only when the server has confirmed it. On Ovumcy Cloud this ends the sync sign-in alone: the device keeps its sign-in to the cloud account and can get another sync sign-in with it, until the password is changed or that sign-in ends. It then sees what the server sees, and no new backup opens for it.
+The sign-in of the removed device is a separate matter. The app asks the server to end the sign-ins it links to that device, and says that they have ended only when the server has none left. A sign-in that the server links to no device stays until it expires or the password is changed. On Ovumcy Cloud this ends the sync sign-in alone: the device keeps its sign-in to the cloud account and can get another sync sign-in with it, until the password is changed or that sign-in ends. It then sees what the server sees, and no new backup opens for it.
 
 A new phrase also comes with a new key. Whoever knows only the earlier phrase opens nothing written after the change; a copy they made before stays open to them.
 
@@ -151,14 +151,14 @@ Devices do not compare what the server showed each of them. The specification de
 
 ### What the sync server stores for it
 
-- **The list:** for each entry the device IDs, public keys, the name of each device as ciphertext of one fixed length, and which device or phrase signed it. So the server knows how many devices there are and which one added or removed which. The entries carry no time, and the server stores none beside them. Entries about a removed device stay in the list.
+- **The list:** for each entry the device IDs, public keys, the name of each device as ciphertext of one fixed length, and which device or phrase signed it. So the server knows how many devices there are and which one added or removed which. The entries carry no time, and the server stores none with them. Entries about a removed device stay in the list.
 - **Keys sealed to the listed devices and to the phrase**, for the present key only, and a one-way tag of the phrase's public key.
 - **For up to 1,024 backups, the signed header of each:** its number, the device that made it and a checksum, without a time.
-- **The device rows of today's protocol,** with the device ID, when it was added and when it last connected. The name field holds the same word for everyone, and the server empties names that were stored there before.
+- **The device rows of today's protocol,** with the device ID, when it was added and when it last connected. The name field holds the same word for everyone, and the server empties names that were stored there before. When the table of devices is full and another one connects, the server deletes the row that was unused for longest, with its sign-ins; the signed list is not affected.
 
-A start-over deletes the earlier list, sealed keys, headers and backup from the server's database in the same write that stores the new ones. It does not delete device rows and sign-ins; the app then asks the server to end those of devices that are not in the new list. Deleting the account deletes all of it. Copies that an operator made of the database earlier are outside the protocol; how long Ovumcy Cloud keeps its own is in [the privacy policy](legal/privacy.md), under *Retention*.
+A start-over deletes the earlier list, sealed keys, headers and backup from the server's database in the same write that stores the new ones. It does not delete device rows and sign-ins; the app then asks the server to end those of devices that are not in the new list. On Ovumcy Cloud the sync server keeps the hash of every replaced entry, without device IDs or keys, until the account is deleted. Deleting the account deletes all of it. Copies that an operator made of the database earlier are outside the protocol; how long Ovumcy Cloud keeps its own is in [the privacy policy](legal/privacy.md), under *Retention*.
 
-Ovumcy Cloud also remembers the hash and the place of the newest list entry and the tag of the phrase, so that a sync server restored from an old copy does not accept a shorter list. A self-hosted server has no such second record.
+Ovumcy Cloud also remembers the hash and the place of the newest list entry and the tag of the phrase, so that a sync server restored from an old copy does not accept a shorter list. While the remembered entry is missing there, the sync server notes its hash, its place and when it was named. A self-hosted server has no such second record.
 
 ## Identity Axes, Storefront Doors, and Trust Anchors
 
@@ -832,9 +832,9 @@ Its limit has to be stated with it: rollback only reaches devices that install t
 
 ### Self-hosted: nothing is pinned
 
-Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. An HTTPS connection to a self-hosted server is accepted when the platform accepts its certificate; plain HTTP is accepted for a private-network address only. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
+Nothing in this decision applies to community self-hosted sync, and the app pins nothing there, neither on first use nor from an entered value. An HTTPS connection to a self-hosted server is accepted when the platform accepts its certificate; plain HTTP is refused on Android and iOS, except to the device itself in development builds, and only a web build accepts it, for a private-network address. `cert-pin-store` can hold a pin for a server and refuse one that changed, but no code calls it to store or check one; the only call from the app is the deletion of its entry with the other secrets.
 
-So whoever can present a certificate that the phone trusts for that address, or listens on a private network where the server uses plain HTTP, can read the password and the session token on the way. Health data stays encrypted by the device before the connection.
+So whoever can present a certificate that the phone trusts for that address, or listens on the network of a web build that uses plain HTTP, can read the password and the session token on the way. Health data stays encrypted by the device before the connection.
 
 A pin that the owner enters would still need an input field, a check of its format, a screen for a changed pin that separates a renewed certificate from an attack, and texts in every interface language. A leaf pin would fit there, since a self-hoster may use a private CA and no public root is a meaningful anchor.
 

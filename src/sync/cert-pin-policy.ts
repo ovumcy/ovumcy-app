@@ -6,8 +6,8 @@
 //
 // The expected pin set is sourced differently by endpoint mode, and the two
 // modes deliberately pin at different depths of the chain:
-//   - self_hosted: the leaf, Trust On First Use. The caller reads the
-//     owner-entered pin from `cert-pin-store` and wraps it into a
+//   - self_hosted: the leaf. No caller passes a pin today. One would read
+//     the owner-entered pin from `cert-pin-store` and wrap it into a
 //     single-element array. A self-hoster may use a private CA or a
 //     self-signed cert, so no public root is a meaningful anchor there.
 //   - managed: the CA — the Let's Encrypt ISRG root keys, multi-pin so the

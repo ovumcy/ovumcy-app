@@ -64,9 +64,9 @@ export type NormalizedSyncEndpoint = {
   // rotation does not brick installs that haven't received the next app
   // release.
   //
-  // For `self_hosted` endpoints the array carries the owner-entered
-  // fingerprint(s) from `cert-pin-store`. Typically one entry; a second can
-  // be added by the operator's deployment runbook when they're about to
+  // For `self_hosted` endpoints nothing fills the array today. It is meant for
+  // the owner-entered fingerprint(s) from `cert-pin-store`: one entry, or a
+  // second added by the operator's deployment runbook when they're about to
   // rotate so the app accepts both old and new during the cutover window.
   //
   // For `managed` endpoints the array is always null: the managed hosts are
