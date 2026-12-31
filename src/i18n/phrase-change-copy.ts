@@ -169,7 +169,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "About your recovery phrase",
       inUse:
-        "The new phrase is in use and opens the backup. The earlier one opens no backup made from now on.",
+        "The new phrase is in use and opens the backup. The earlier one opens no backup that this device makes from now on.",
       shownNotInUse: "The new phrase that was just shown is not in use and opens nothing.",
       earlierStays: "The earlier recovery phrase stays in use.",
       undecided:
@@ -304,7 +304,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "О вашей фразе восстановления",
       inUse:
-        "Действует новая фраза, резервную копию открывает она. Прежняя не откроет ни одной копии, сделанной с этого момента.",
+        "Действует новая фраза, резервную копию открывает она. Прежняя не откроет ни одной копии, которую это устройство сделает с этого момента.",
       shownNotInUse: "Новая фраза, которую только что показали, не действует и ничего не открывает.",
       earlierStays: "Прежняя фраза восстановления продолжает действовать.",
       undecided:
@@ -439,7 +439,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "Sobre tu frase de recuperación",
       inUse:
-        "La frase nueva está en uso y abre la copia. La anterior no abre ninguna copia hecha a partir de ahora.",
+        "La frase nueva está en uso y abre la copia. La anterior no abre ninguna copia que haga este dispositivo a partir de ahora.",
       shownNotInUse: "La frase nueva que se acaba de mostrar no está en uso y no abre nada.",
       earlierStays: "La frase de recuperación anterior sigue en uso.",
       undecided:
@@ -577,7 +577,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "Zu Ihrer Wiederherstellungsphrase",
       inUse:
-        "Die neue Phrase gilt und öffnet die Sicherung. Die frühere öffnet keine Sicherung, die ab jetzt entsteht.",
+        "Die neue Phrase gilt und öffnet die Sicherung. Die frühere öffnet keine Sicherung, die dieses Gerät ab jetzt erstellt.",
       shownNotInUse: "Die neue Phrase, die eben angezeigt wurde, gilt nicht und öffnet nichts.",
       earlierStays: "Die frühere Wiederherstellungsphrase gilt weiter.",
       undecided:
@@ -717,7 +717,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "À propos de votre phrase de récupération",
       inUse:
-        "La nouvelle phrase est en vigueur et ouvre la sauvegarde. La précédente n'ouvre aucune sauvegarde faite à partir de maintenant.",
+        "La nouvelle phrase est en vigueur et ouvre la sauvegarde. La précédente n'ouvre aucune sauvegarde que cet appareil fera à partir de maintenant.",
       shownNotInUse:
         "La nouvelle phrase qui vient d'être affichée n'est pas en vigueur et n'ouvre rien.",
       earlierStays: "La phrase de récupération précédente reste en vigueur.",
@@ -857,7 +857,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "Sulla tua frase di recupero",
       inUse:
-        "La nuova frase è in uso e apre il backup. Quella precedente non apre nessun backup fatto da ora in poi.",
+        "La nuova frase è in uso e apre il backup. Quella precedente non apre nessun backup che questo dispositivo farà da ora in poi.",
       shownNotInUse: "La nuova frase appena mostrata non è in uso e non apre nulla.",
       earlierStays: "La frase di recupero precedente resta in uso.",
       undecided:
@@ -992,7 +992,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "Om din gendannelsesfrase",
       inUse:
-        "Den nye frase gælder og åbner backuppen. Den tidligere åbner ingen backup, der laves fra nu af.",
+        "Den nye frase gælder og åbner backuppen. Den tidligere åbner ingen backup, som denne enhed laver fra nu af.",
       shownNotInUse: "Den nye frase, der lige blev vist, gælder ikke og åbner ingenting.",
       earlierStays: "Den tidligere gendannelsesfrase gælder stadig.",
       undecided:
@@ -1128,7 +1128,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
     result: {
       title: "Tentang frasa pemulihan anda",
       inUse:
-        "Frasa baharu kini digunakan dan membuka sandaran. Frasa terdahulu tidak membuka mana-mana sandaran yang dibuat mulai sekarang.",
+        "Frasa baharu kini digunakan dan membuka sandaran. Frasa terdahulu tidak membuka mana-mana sandaran yang dibuat oleh peranti ini mulai sekarang.",
       shownNotInUse:
         "Frasa baharu yang baru sahaja dipaparkan tidak digunakan dan tidak membuka apa-apa.",
       earlierStays: "Frasa pemulihan terdahulu terus digunakan.",
