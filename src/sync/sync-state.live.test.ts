@@ -2,7 +2,8 @@ import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { renameDevice } from "../security/protocol-v2-registry-builder";
 import { sealEpochDeliveries } from "../security/protocol-v2-key-delivery";
-import { built, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
+import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
+import { built, keysNamed, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import { createPhone, LOST } from "../test/sync-state-server";
 import { savePendingEntry } from "./device-registry-state";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
@@ -20,6 +21,7 @@ import {
   type ReadyState,
   type SyncStateContext,
 } from "./sync-state-read";
+import { readRestart, sendRestart, shownOf } from "./sync-state-restart";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
 
 /**
@@ -35,13 +37,14 @@ const liveBaseURL = process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "";
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(liveBaseURL);
 const describeIfLive = isLocal ? describe : describe.skip;
 const MAX_BLOB_BYTES = 16 << 20;
+const PASSWORD = `Aa1!${bytesToHex(randomBytes(12))}`;
 
 jest.setTimeout(60_000);
 
 async function register(client: SyncAPIClient): Promise<string> {
   const result = await client.register({
     login: `v2-${bytesToHex(randomBytes(8))}@example.test`,
-    password: "CorrectHorseBattery42!",
+    password: PASSWORD,
   });
   if (!result.ok) {
     throw new Error(result.errorCode);
@@ -247,6 +250,116 @@ describeIfLive("protocol v2 on a real server", () => {
     expect(await client.getEpochDelivery(session, { deviceID })).toEqual({
       ok: false,
       errorCode: "delivery_not_found",
+    });
+  });
+
+  describe("a start-over", () => {
+    const newPhrase = keysNamed("phrase of the start-over");
+
+    /** The phone lost its list with its database, and the server holds another one. */
+    async function setUpForeign(changes: Partial<SyncStateContext["api"]> = {}) {
+      const { session, phone, create } = await setUp(changes);
+      await create();
+      const second = createPhone({ api: { ...client, ...changes } }, "second", {
+        callSync: (call) => call(session),
+      });
+      const send = async () => {
+        const read = await readRestart(second.context);
+        const { restart } = read as Extract<typeof read, { status: "restart" }>;
+        expect(restart).toMatchObject({ way: "start_over", held: null });
+        return sendRestart(second.context, restart, {
+          agreed: shownOf(restart),
+          label: "Second",
+          recovery: newPhrase,
+          authorization: { currentPassword: PASSWORD },
+          readSnapshot: async () => utf8ToBytes("of the second phone"),
+          maxBlobBytes: MAX_BLOB_BYTES,
+        });
+      };
+      /** What a phone that knows only this phrase gets. */
+      const openWith = async (name: string, recovery: ProtocolV2Keys) => {
+        const finder = createPhone({ api: client }, name, { callSync: (call) => call(session) });
+        const opened = await openAccount(finder.context as JoinContext, recovery);
+        return opened.status === "opened" ? opened.account.backup?.snapshot : opened.status;
+      };
+      return { session, phone, second, send, openWith };
+    }
+
+    it("replaces everything in one write", async () => {
+      const { phone, send, openWith } = await setUpForeign();
+      expect(await send()).toMatchObject({
+        status: "sent",
+        state: { isListed: true, registry: { newest: { body: { seq: 0 } } } },
+      });
+      expect(await openWith("finder", newPhrase)).toEqual(utf8ToBytes("of the second phone"));
+      expect((await readPresentState(phone.context)).status).not.toBe("ready");
+    });
+
+    it("leaves the old backup to the old phrase when it is refused or never arrives", async () => {
+      const writeState = jest.fn(client.writeState);
+      const { send, openWith } = await setUpForeign({ writeState });
+      writeState.mockImplementationOnce(async () => LOST as never);
+      expect(await send()).toMatchObject({ status: "unconfirmed" });
+      writeState.mockImplementationOnce((token, input) =>
+        client.writeState(token, { ...input, authorization: { currentPassword: "not this one" } }),
+      );
+      expect(await send()).toMatchObject({
+        status: "failed",
+        errorCode: "invalid_current_password",
+      });
+      writeState.mockImplementationOnce((token, input) =>
+        client.writeState(token, { ...input, expectedEntry: "ab".repeat(32) }),
+      );
+      expect(await send()).toMatchObject({ status: "unconfirmed" });
+      expect(await openWith("finder", phrase)).toEqual(utf8ToBytes("first"));
+
+      expect(await send()).toMatchObject({ status: "sent" });
+      expect(await openWith("later finder", newPhrase)).toEqual(
+        utf8ToBytes("of the second phone"),
+      );
+    });
+
+    it("is found when only its answer was lost", async () => {
+      const writeState = jest.fn(client.writeState);
+      const { send } = await setUpForeign({ writeState });
+      writeState.mockImplementationOnce(async (...input) => {
+        await client.writeState(...input);
+        return LOST as never;
+      });
+      expect(await send()).toMatchObject({ status: "sent" });
+    });
+
+    it("gives the whole list to a server that holds a backup of protocol 1", async () => {
+      const before = await setUp();
+      await before.create();
+      const session = await register(client);
+      await client.putBlob(session, {
+        schemaVersion: 5,
+        generation: 1,
+        checksumSHA256: "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        ciphertextBase64: "AQID",
+        expectedGeneration: 0,
+      });
+      const context: typeof before.phone.context = {
+        ...before.phone.context,
+        callSync: (call) => call(session),
+      };
+      const read = await readRestart(context);
+      const { restart } = read as Extract<typeof read, { status: "restart" }>;
+      expect(restart).toMatchObject({ way: "whole_list", server: { isEarlierVersion: true } });
+      const input = {
+        label: "",
+        recovery: null,
+        authorization: { currentPassword: PASSWORD },
+        readSnapshot: async () => utf8ToBytes("own"),
+        maxBlobBytes: MAX_BLOB_BYTES,
+      };
+      expect(await sendRestart(context, restart, { ...input, agreed: null })).toEqual({
+        status: "ask_first",
+      });
+      expect(
+        await sendRestart(context, restart, { ...input, agreed: shownOf(restart) }),
+      ).toMatchObject({ status: "sent" });
     });
   });
 

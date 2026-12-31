@@ -135,6 +135,7 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
       // The person can have taken long, and signed in to another account meanwhile.
       await requireCurrent(context);
       const answer = await run.authorizePhraseChange({
+        operation: "phrase_change",
         recoveryKeyID: buildRecoveryKeyId(recovery.kemPublicKey),
         stepUp,
       });
@@ -210,7 +211,7 @@ function readPhraseOf(waiting: BuiltEntry, typed: string | undefined): ProtocolV
 }
 
 /** Null for a refusal that other credentials do not change. */
-function readCredentialProblem(errorCode: string): CredentialProblem | null {
+export function readCredentialProblem(errorCode: string): CredentialProblem | null {
   switch (errorCode) {
     case "invalid_current_password":
     case "totp_invalid_code":

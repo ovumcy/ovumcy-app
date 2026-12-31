@@ -1,5 +1,6 @@
 import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2-registry";
 import { findLeftDevices } from "../security/protocol-v2-registry-origins";
+import { readPhraseNote } from "./phrase-note";
 import { requireCurrent } from "./sync-state-read";
 import type { Run } from "./sync-state-run";
 import { wireDeviceLabel } from "./sync-wire-device-label";
@@ -28,16 +29,26 @@ export type LeftSessions = {
  * took it out and whenever: by a removal, or when another device joined without it. A
  * run that met such an entry only after it had landed would else never end them. It
  * never fails the run.
+ *
+ * A list that took the place of another one names none of its devices. `endsUnlisted` is
+ * for the run that did that, and holds by itself for a start-over of this device until
+ * the person has been told of its phrase: every device outside the list is meant then.
  */
 export async function endLeftSessions(
   { context, client }: Pick<Run, "context" | "client">,
   registry: VerifiedRegistry,
+  { endsUnlisted = false } = {},
 ): Promise<LeftSessions> {
   const plain = (sessions: EndedSessions): LeftSessions => ({ sessions, openSessions: [] });
   try {
+    const { attempt } = await readPhraseNote(context.stores);
+    const meansAll = endsUnlisted || attempt === registry.entries[0]!.hash;
     const left = new Set(findLeftDevices(registry));
     // Only a member may judge by the list who else is none.
-    if (left.size === 0 || !findListedDevice(registry.newest.body, context.deviceID)) {
+    if (
+      (!meansAll && left.size === 0) ||
+      !findListedDevice(registry.newest.body, context.deviceID)
+    ) {
       return plain("ended");
     }
     const call = async <R>(send: (token: string) => Promise<R>) => {
@@ -50,7 +61,9 @@ export async function endLeftSessions(
     }
     const bound = attached.devices
       .map(({ deviceID }) => deviceID)
-      .filter((deviceID) => left.has(deviceID));
+      .filter((deviceID) =>
+        meansAll ? !findListedDevice(registry.newest.body, deviceID) : left.has(deviceID),
+      );
     if (bound.length === 0) {
       return plain("ended");
     }
