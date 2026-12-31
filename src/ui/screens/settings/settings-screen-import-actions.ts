@@ -12,6 +12,7 @@ import { rebuildLocalReminderScheduleFromStorage } from "../../../services/local
 import { refreshSettingsStateAfterImport } from "../../../services/settings-screen-service";
 import {
   buildSettingsImportResultMessage,
+  extractPersistedInterfaceValues,
   isPartOfBackupLeftOut,
   type LoadedSettingsState,
   type SettingsViewData,
@@ -173,8 +174,9 @@ export async function runConfirmImportAction(
     setState(nextState);
     if (outcome.profileRestored || outcome.settingsTaken) {
       // A restored profile may carry language/theme overrides; apply them
-      // app-wide the same way the interface-settings save path does.
-      syncProfilePreferences(nextState.interfaceValues);
+      // app-wide the same way the interface-settings save path does. Unsaved
+      // edits stay out: here they would count as saved.
+      syncProfilePreferences(extractPersistedInterfaceValues(nextState.profile));
     }
     setPendingImportPreview(null);
     setImportStatusMessage(
