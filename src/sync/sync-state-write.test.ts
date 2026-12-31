@@ -4,6 +4,7 @@ import { ensureDeviceKeys } from "../security/device-keys";
 import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import { removeDevices, renameDevice } from "../security/protocol-v2-registry-builder";
 import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import {
   built,
   OTHER_PHRASE_FINGERPRINT,
@@ -557,6 +558,84 @@ describe("the next backup", () => {
 
     await expectBackup(phone, "second");
     expect(await save(phone, "third")).toMatchObject({ status: "saved" });
+  });
+
+  describe("after the local database was lost", () => {
+    const loseDatabase = ({ context }: Phone): Phone => ({
+      context: {
+        ...context,
+        stores: { ...context.stores, storage: createVolatileWebAppStorage() },
+      },
+    });
+
+    it.each<[string, () => Promise<{ server: SyncStateServer; phone: Phone }>, string]>([
+      ["everything was confirmed", setUp, "first"],
+      [
+        "an upload had no answer yet",
+        async () => {
+          const { server, phone } = await setUp();
+          server.intercept("putBackup", lostAnswer);
+          server.intercept("getRegistry", (send) => send());
+          server.intercept("getRegistry", async () => LOST);
+          expect(await save(phone, "second")).toMatchObject({ status: "failed" });
+          return { server, phone };
+        },
+        "second",
+      ],
+      [
+        "the first list had no answer yet",
+        async () => {
+          const server = createSyncStateServer();
+          const phone = createPhone(server, "phone");
+          server.intercept("writeState", lostAnswer);
+          server.intercept("getRegistry", (send) => send());
+          server.intercept("getRegistry", async () => LOST);
+          expect(await create(phone)).toMatchObject({ status: "failed" });
+          return { server, phone };
+        },
+        "first",
+      ],
+    ])("asks before it replaces the backup: %s", async (_name, begin, text) => {
+      const { server, phone: before } = await begin();
+      const phone = loseDatabase(before);
+      const sent = uploads(server).length;
+
+      // Also when a run that only read has brought the list back before.
+      await expectBackup(phone, text, false);
+      const asked = await save(phone, "empty");
+      expect(asked).toMatchObject({ status: "ask_first" });
+      expect(uploads(server)).toHaveLength(sent);
+      await expectBackup(phone, text, false);
+
+      const { shown } = asked as { shown: ShownBackup };
+      server.intercept("putBackup", lostAnswer);
+      expect(await save(phone, "empty", shown)).toMatchObject({ status: "saved" });
+      expect(await save(phone, "next")).toMatchObject({ status: "saved" });
+    });
+
+    it("sends nothing while that cannot be written down", async () => {
+      const { server, phone: before } = await setUp();
+      const phone = loseDatabase(before);
+      const write = jest
+        .spyOn(phone.context.stores.keyStore, "updateRegistryTrust")
+        .mockResolvedValue({ status: "write_failed" });
+      expect(await save(phone, "empty")).toEqual({
+        status: "failed",
+        errorCode: "local_read_failed",
+      });
+      write.mockRestore();
+      expect(await save(phone, "empty")).toMatchObject({ status: "ask_first" });
+      expect(uploads(server)).toHaveLength(0);
+    });
+
+    it("asks nothing any more once the backup was restored", async () => {
+      const { phone: before } = await setUp();
+      const phone = loseDatabase(before);
+      const { device, registry, trust } = await readReady(phone);
+      const { stores, wipeEpoch } = phone.context;
+      await saveVerifiedBackup(stores, { device, wipeEpoch }, registry, trust.backup!, true);
+      expect(await save(phone, "second")).toMatchObject({ status: "saved" });
+    });
   });
 
   it("is unconfirmed when nothing arrives", async () => {

@@ -24,8 +24,10 @@ import {
 import type { SignedObject } from "../security/protocol-v2-signed-object";
 import {
   type ExpectedServerState,
+  LOST_DIARY_HEAD,
   NO_REGISTRY_TRUST,
   type PendingEntry,
+  type RegistryTrust,
 } from "../security/registry-trust-record";
 import { clearAllLocalSettingsData } from "../services/settings-danger-zone-service";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
@@ -88,6 +90,8 @@ const trusting = ({ registry, epochKey }: BuiltEntry) => ({
   trusted: entryOf(registry),
   epochKey,
 });
+/** The database has no chain for it: the diary may be gone too. */
+const withoutDiary = (trust: RegistryTrust) => ({ ...trust, diaryHead: LOST_DIARY_HEAD });
 const renamed = (from: BuiltEntry, label: string) =>
   built(
     renameDevice({
@@ -407,7 +411,7 @@ describe("two flows at once", () => {
       return write(...input);
     });
     await expect(send(stores, removal)).resolves.toEqual({ status: "outdated" });
-    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({ trust: moved });
+    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({ trust: withoutDiary(moved) });
   });
 
   it("never move it back when it moved on while the chain was written", async () => {
@@ -427,7 +431,7 @@ describe("two flows at once", () => {
     expect(summary(await loadDeviceRegistry(stores))).toEqual({
       status: "chain_missing",
       length: null,
-      trust: trusting(removal),
+      trust: withoutDiary(trusting(removal)),
     });
   });
 
@@ -1187,7 +1191,7 @@ describe("a chain the database lost", () => {
       expect(summary(state)).toEqual({
         status: "chain_missing",
         length: null,
-        trust: trusting(third),
+        trust: withoutDiary(trusting(third)),
       });
       if (state.status !== "chain_missing") {
         throw new Error("not missing");

@@ -16,6 +16,7 @@ import {
 import type { RegistryEntryBody } from "./protocol-v2-signed-json";
 import { isSameSignedObject, type SignedObject } from "./protocol-v2-signed-object";
 import {
+  hasLostDiary,
   isSameExpected,
   type PendingEntry,
   type RegistryTrust,
@@ -163,7 +164,8 @@ export function settleTrust(
   // the scope that begins here, and is known by its head alone.
   const backups = {
     backup: goesOn ? stored.backup : null,
-    diaryHead: goesOn ? stored.diaryHead : null,
+    // A lost diary belongs to no scope: `upload` can be the first backup of this one.
+    diaryHead: goesOn || hasLostDiary(stored) ? stored.diaryHead : null,
     upload: stored.upload,
     // One names its entry by hash, the other belongs to no list.
     ownPhraseEntry: stored.ownPhraseEntry,

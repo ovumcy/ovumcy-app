@@ -30,7 +30,9 @@ import {
 import {
   encodeRegistryTrust,
   type ExpectedServerState,
+  hasLostDiary,
   isSameExpected,
+  LOST_DIARY_HEAD,
   type PackageTrace,
   type PendingEntry,
   type RegistryTrust,
@@ -146,11 +148,24 @@ export function loadDeviceRegistry(
       trust = settleTrust(stored, registry);
       await settle(stores, { device, wipeEpoch }, registry);
     }
+    const pendingEntry = trust.pending && (await readPending(storage, trust.pending));
+    if (registry === null && (trust.trusted !== null || pendingEntry === null)) {
+      // The diary goes in the same wipe as the chain, and the server brings only the
+      // chain back: once that is stored, nothing else tells that the diary was lost.
+      const marked = await changeTrust(keyStore, { device, wipeEpoch }, (latest) => ({
+        ...latest,
+        diaryHead: LOST_DIARY_HEAD,
+      }));
+      if (marked.status !== "saved") {
+        throw new Error("lost_diary_not_marked");
+      }
+      ({ trust } = marked);
+    }
     return {
       status: registry === null ? "chain_missing" : "ready",
       device,
       anchor: { trust, registry },
-      pendingEntry: trust.pending && (await readPending(storage, trust.pending)),
+      pendingEntry,
     };
   });
 }
@@ -392,7 +407,12 @@ export function saveUpload(
   upload: StoredBackupState,
 ): Promise<DeviceRegistryWriteResult> {
   return serializedRegistryState(() =>
-    changeTrust(keyStore, writer, (trust) => ({ ...trust, upload })),
+    changeTrust(keyStore, writer, (trust) => ({
+      ...trust,
+      upload,
+      // Made from the diary that is here now, so it counts again.
+      diaryHead: hasLostDiary(trust) ? null : trust.diaryHead,
+    })),
   );
 }
 
@@ -401,7 +421,8 @@ export function saveUpload(
  * that the server confirmed. The state never goes back within a list, so an
  * older backup than the stored one, or another one under its counter, is
  * `outdated`. `isDiary` says that the local diary now holds what this backup
- * holds, as after a restore; for the backup this device sent last it is known.
+ * holds, as after a restore; for the backup this device sent last it is known, unless
+ * the database was lost since.
  */
 export function saveVerifiedBackup(
   { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
@@ -420,9 +441,10 @@ export function saveVerifiedBackup(
       if (trust.trusted?.hash !== newest.hash || !goesOn) {
         return null;
       }
-      return isDiary || (upload !== null && isSameHead(upload.head, backup.head))
+      const isUpload = upload !== null && isSameHead(upload.head, backup.head);
+      return isDiary || (isUpload && !hasLostDiary(trust))
         ? { ...trust, backup, diaryHead: backup.head, upload: null }
-        : { ...trust, backup };
+        : { ...trust, backup, upload: isUpload ? null : upload };
     }),
   );
 }
