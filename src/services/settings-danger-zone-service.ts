@@ -3,11 +3,12 @@ import type { SyncSecretStore } from "../security/sync-secret-store";
 import { clearWipeScopeSecrets } from "../security/wipe-scope-secrets";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { runMarkedWipe, type MarkedWipeStores } from "./interrupted-wipe-service";
+import { isTypedWord } from "./typed-confirmation";
 
 export const CLEAR_LOCAL_DATA_CONFIRMATION = "CLEAR";
 
 export function isClearLocalDataConfirmationValid(value: string): boolean {
-  return value.trim().toUpperCase() === CLEAR_LOCAL_DATA_CONFIRMATION;
+  return isTypedWord(value, CLEAR_LOCAL_DATA_CONFIRMATION);
 }
 
 // Resets local storage (which also rotates the local-data key), then deletes

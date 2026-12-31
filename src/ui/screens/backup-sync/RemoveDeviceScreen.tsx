@@ -24,6 +24,7 @@ import {
   PhraseCredentialsScreen,
   PhraseNewsCard,
 } from "./ChangePhraseScreen";
+import { RestartQuestionScreen } from "./RestartScreen";
 import { SignedDeviceText } from "./SignedDevicesScreen";
 import type { BackupSyncSignedDevicesConcern } from "./useBackupSyncSignedDevices";
 
@@ -34,11 +35,14 @@ export type RemoveDeviceScreenProps = {
 };
 
 /**
- * The questions of a removal and of a change of the phrase, and the wait before, between
- * and after them.
+ * The questions of a removal, of a change of the phrase and of a backup that is brought
+ * back, and the wait before, between and after them.
  */
 export function RemoveDeviceScreen({ stepUpCopy, ...props }: RemoveDeviceScreenProps) {
-  const { beforeChangeView, choiceView, copyTexts, stage } = props.concern;
+  const { beforeChangeView, choiceView, copyTexts, restartView, stage } = props.concern;
+  if (restartView) {
+    return <RestartQuestionScreen {...props} view={restartView} />;
+  }
   if (choiceView) {
     return <RemovalQuestionScreen {...props} view={choiceView} />;
   }
@@ -49,8 +53,10 @@ export function RemoveDeviceScreen({ stepUpCopy, ...props }: RemoveDeviceScreenP
     return <NewPhraseScreen {...props} recoveryPhrase={stage.recoveryPhrase} />;
   }
   if (stage?.kind === "credentials") {
-    const { codeRequired, question } = stage;
-    return <PhraseCredentialsScreen {...props} {...{ codeRequired, question, stepUpCopy }} />;
+    const { codeRequired, question, restart } = stage;
+    return (
+      <PhraseCredentialsScreen {...props} {...{ codeRequired, question, restart, stepUpCopy }} />
+    );
   }
   return copyTexts ? (
     <CopyQuestionScreen {...props} texts={copyTexts} />
@@ -63,20 +69,18 @@ type QuestionProps = Omit<RemoveDeviceScreenProps, "stepUpCopy">;
 
 function WaitScreen({ cancelLabel, concern }: QuestionProps) {
   const styles = useThemedStyles(createStyles);
-  const { copy, phraseCopy, runKind, stage } = concern;
+  const { copy, phraseCopy, restartCopy, runKind, stage } = concern;
   const isWorking = stage?.kind === "working";
-  const isRemoval = runKind === "removal";
-  const text = !isWorking
-    ? copy.list.reading
-    : isRemoval
-      ? copy.question.working
-      : phraseCopy.working;
+  const { title, working } =
+    runKind === "removal"
+      ? { title: copy.openLabel, working: copy.question.working }
+      : runKind === "restart"
+        ? { title: restartCopy.result.title, working: restartCopy.working }
+        : { title: phraseCopy.card.title, working: phraseCopy.working };
+  const text = isWorking ? working : copy.list.reading;
 
   return (
-    <ScreenScaffold
-      description={text}
-      title={isRemoval ? copy.openLabel : phraseCopy.card.title}
-    >
+    <ScreenScaffold description={text} title={title}>
       <View style={styles.working} testID={isWorking ? "removal-working" : "removal-reading"}>
         <ActivityIndicator
           accessibilityLabel={text}

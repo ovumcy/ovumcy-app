@@ -278,8 +278,10 @@ export function useBackupSyncScreenController(
   function handleNewPhrase() {
     void (changesPhraseByList ? signed.changePhrase() : recovery.handlePrepareSyncSetup());
   }
+  // A start-over that waits has a phrase of its own, and is finished first.
   const offersFirstPhrase =
     signed.isOffered &&
+    !signed.isStartOverWaiting &&
     (errorState?.code === "recovery_phrase_needed" ||
       errorState?.code === "first_backup_needed");
 
@@ -410,6 +412,14 @@ export function useBackupSyncScreenController(
             },
           }
         : null,
+      restartEntry: signed.syncOffer && {
+        isDisabled: presentation.accountActionsDisabled || signed.isConfirming,
+        message: signed.restartMessage,
+        offer: signed.syncOffer,
+        onRestart: () => {
+          void signed.restart();
+        },
+      },
       pendingReset,
       authLoginValue: connection.accountLoginValue,
       authPasswordValue: connection.accountPasswordValue,

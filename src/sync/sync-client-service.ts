@@ -275,6 +275,8 @@ export type SyncStateRunErrorCode =
   | "removal_waiting"
   // The same for a new recovery phrase: until it is decided both phrases are kept.
   | "phrase_change_waiting"
+  // The same for a start-over, which `restartSignedState` finishes.
+  | "start_over_waiting"
   // Another device set a new phrase first. The one shown here opens nothing.
   | "phrase_changed_elsewhere"
   // The list keeps its last places for removals: the phrase changes only with one.
@@ -651,19 +653,23 @@ export type UploadOverBackupGuard = {
   // changed server state from the one that was confirmed.
   // `other_phone`: the diary here is not based on the stored backup, which can
   // hold records another phone saved since.
+  // `lost_diary`: the same, where the records on this device were lost with its
+  // local database.
   // `earlier_phrase`: the first backup waits since before the recovery phrase
   // changed, and opens with the earlier phrase alone.
   confirmUploadOverExistingBackup: (
     probe?: string,
-    reason?: "other_phone" | "earlier_phrase",
+    reason?: "other_phone" | "lost_diary" | "earlier_phrase",
   ) => Promise<boolean>;
-  // Protocol v2 only. A change of the recovery phrase was begun here and is not
-  // finished. Only `true` gives it up: the earlier phrase then stays in force, and the
-  // devices of `removes` stay in the list. The one shown for the change opens nothing;
-  // `canStillArrive` of the news says whether only the server's word stands for that.
-  // Without it the upload ends with "phrase_change_waiting".
+  // Protocol v2 only. A change of the recovery phrase, or a start-over (`isStartOver`),
+  // was begun here and is not finished. Only `true` gives it up: the earlier phrase then
+  // stays in force, and the devices of `removes` stay in the list. The one shown for the
+  // change opens nothing; `canStillArrive` of the news says whether only the server's
+  // word stands for that.
+  // Without it the upload ends with "phrase_change_waiting" or "start_over_waiting".
   confirmGivingUpPhraseChange?: (input: {
     removes: readonly ListedDevice[];
+    isStartOver: boolean;
   }) => Promise<boolean>;
 };
 

@@ -19,6 +19,7 @@ import {
   recoverSyncAccess,
   removeSignedDevice,
   removeSyncDevice,
+  restartSignedState,
   runSyncRestore,
   runSyncUpload,
   sendOwnRecoveryPackage,
@@ -44,6 +45,7 @@ import type {
   AskAboutRemoval,
   AskBeforePhraseChange,
 } from "../sync/sync-state-remove-run";
+import type { AskBeforeRestart } from "../sync/sync-state-restart-run";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
 import { countConfirmedPhraseDrops } from "../sync/confirmed-phrase-keys";
 import { PROTOCOL_V2_ENABLED } from "../sync/protocol-v2-switch";
@@ -961,6 +963,11 @@ export function openBackupSyncSignedDevices(
         phraseQuestions: PhraseQuestions;
       },
     ) => changeSignedRecoveryPhrase({ ...source, now, ...questions }),
+    /** Brings the backup back or starts over. What is there decides which. */
+    restart: (
+      now: Date,
+      questions: { askBeforeRestart: AskBeforeRestart; phraseQuestions: PhraseQuestions },
+    ) => restartSignedState({ ...source, now, ...questions }),
     /** Another phrase while the account has no backup: nothing is sent. */
     makeFirstPhrase: (showNewPhrase: PhraseQuestions["showNewPhrase"]) =>
       makeFirstRecoveryPhrase({ ...source, showNewPhrase }),

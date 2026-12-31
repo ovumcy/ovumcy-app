@@ -50,6 +50,7 @@ import {
   type BackupSyncCurrentPhraseSectionProps,
 } from "./backup-sync/BackupSyncCurrentPhraseSection";
 import { FirstPhraseSection, type FirstPhraseSectionProps } from "./backup-sync/FirstPhraseSection";
+import { RestartSection, type RestartSectionProps } from "./backup-sync/RestartScreen";
 import { BackupSyncRecoveryKeyStepUpSection } from "./backup-sync/BackupSyncRecoveryKeyStepUpSection";
 import { BackupSyncTOTPChallengeSection } from "./backup-sync/BackupSyncTOTPChallengeSection";
 import type { RecoveryKeyStepUpPrompt } from "./backup-sync/useBackupSyncActions";
@@ -75,6 +76,7 @@ export type BackupSyncFlowScreenProps = {
   // `phraseNotice`: what became of the recovery phrase, until the person has read it there.
   signedDevicesEntry: (InPlaceEntry & { notice: string; phraseNotice: string }) | null;
   firstPhraseEntry: FirstPhraseSectionProps | null;
+  restartEntry: RestartSectionProps | null;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers: ResolvedBillingOffer[];
@@ -216,6 +218,7 @@ export function BackupSyncFlowScreen({
   ownCodeEntry,
   signedDevicesEntry,
   firstPhraseEntry,
+  restartEntry,
   authLoginValue,
   authPasswordValue,
   billingOffers,
@@ -460,6 +463,7 @@ export function BackupSyncFlowScreen({
             {firstPhraseEntry ? <FirstPhraseSection {...firstPhraseEntry} /> : null}
           </>
         }
+        restartOffer={restartEntry ? <RestartSection {...restartEntry} /> : null}
         uploadStepUp={
           recoveryKeyStepUpPrompt ? (
             <BackupSyncRecoveryKeyStepUpSection

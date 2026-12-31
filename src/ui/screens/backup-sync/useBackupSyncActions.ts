@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../../i18n/current-phrase-copy";
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
+import { getRestartCopy } from "../../../i18n/restart-copy";
 import {
   adoptBackupSyncRecoveryPhrase,
   clearUnauthorizedBackupSyncSession,
@@ -302,7 +303,11 @@ export function useBackupSyncActions(
         return;
       case "unauthorized":
         if (!(await isRefusalSettledByNewSession(forState, sessionEpoch))) {
-          setErrorState({ code: result.errorCode, scope: "sync" });
+          // A device that is not in the list yet loses its sign-in when the list changes.
+          const code = needsPhraseToJoin(errorState?.code)
+            ? "signed_out_before_join"
+            : result.errorCode;
+          setErrorState({ code, scope: "sync" });
         }
         return;
       case "generic":
@@ -398,7 +403,11 @@ export function useBackupSyncActions(
             ...(reason === "earlier_phrase"
               ? ([stateRun.earlierPhrasePrompt, stateRun.earlierPhraseAccept] as const)
               : ([
-                  reason === "other_phone" ? stateRun.otherPhonePrompt : uploadOverBackupPrompt,
+                  reason === "other_phone"
+                    ? stateRun.otherPhonePrompt
+                    : reason === "lost_diary"
+                      ? getRestartCopy(language).lostDiaryPrompt
+                      : uploadOverBackupPrompt,
                   uploadOverBackupAccept,
                 ] as const)),
             viewData.common.cancelAction,
@@ -407,10 +416,14 @@ export function useBackupSyncActions(
           return accepted;
         },
         // A dismissal gives nothing up, and nothing is uploaded.
-        confirmGivingUpPhraseChange: async ({ removes }) => {
+        confirmGivingUpPhraseChange: async (change) => {
           const phrase = getPhraseChangeCopy(language);
           return openConfirmation(
-            buildGiveUpPrompt(removes, { phrase, names: getJoinAccountCopy(language) }),
+            buildGiveUpPrompt(change, {
+              phrase,
+              names: getJoinAccountCopy(language),
+              restart: getRestartCopy(language),
+            }),
             phrase.giveUp.accept,
             viewData.common.cancelAction,
           );

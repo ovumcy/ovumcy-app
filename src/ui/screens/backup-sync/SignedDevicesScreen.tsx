@@ -18,6 +18,7 @@ import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
 import { BackupSyncRecoveryKeyStepUpSection } from "./BackupSyncRecoveryKeyStepUpSection";
+import { RestartResult, RestartSection } from "./RestartScreen";
 import type { BackupSyncSignedDevicesConcern } from "./useBackupSyncSignedDevices";
 
 export type SignedDevicesScreenProps = {
@@ -77,6 +78,25 @@ export function SignedDevicesScreen({
         restoreLabel={restoreLabel}
         stepUpCopy={stepUpCopy}
       />
+      {concern.restarted ? (
+        <RestartResult
+          concern={concern}
+          onRestore={onRestore}
+          outcome={concern.restarted}
+          restoreLabel={restoreLabel}
+          stepUpCopy={stepUpCopy}
+        />
+      ) : null}
+      {concern.listOffer && view?.status !== "reading" ? (
+        <RestartSection
+          isDisabled={isBusy || concern.isConfirming}
+          message=""
+          offer={concern.listOffer}
+          onRestart={() => {
+            void concern.restart();
+          }}
+        />
+      ) : null}
       {view?.status === "reading" ? (
         <View style={styles.reading} testID="signed-devices-reading">
           <ActivityIndicator accessibilityElementsHidden size="small" />
@@ -237,11 +257,12 @@ function PhraseStatement({
   uploadLabel,
 }: Pick<SignedDevicesScreenProps, "concern" | "uploadLabel">) {
   const styles = useThemedStyles(createStyles);
-  const { isBusy, isConfirming, names, phraseCopy, statement, view } = concern;
+  const { isBusy, isConfirming, names, phraseCopy, restartCopy, statement, view } = concern;
   if (statement === null) {
     return null;
   }
-  const { result, waiting, credentials } = phraseCopy;
+  const { result, credentials } = phraseCopy;
+  const waiting = statement.isStartOver ? restartCopy.waiting : phraseCopy.waiting;
   if (!statement.isUndecided) {
     return (
       <FeatureCard testID="phrase-statement" title={result.title}>

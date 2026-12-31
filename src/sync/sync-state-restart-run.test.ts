@@ -570,9 +570,13 @@ describe("a start-over that was interrupted", () => {
     expect((await loadStored(setup)).registry).toBeNull();
     expect(ended).toMatchObject({ newPhrase: "unknown", phraseNews: { status: "undecided" } });
     const known = () => readKnownPhraseNews({ keyStore, storage, secretStore });
-    expect(await known()).toEqual({ status: "undecided" });
+    expect(await known()).toEqual({ status: "undecided", isStartOver: true });
     await setup.restart();
-    expect(await known()).toMatchObject({ status: "new_in_force", isLastShown: true });
+    expect(await known()).toMatchObject({
+      status: "new_in_force",
+      isLastShown: true,
+      isStartOver: true,
+    });
   });
 
   it("is told of when a first backup goes on with it", async () => {
@@ -650,15 +654,16 @@ describe("a start-over that was interrupted", () => {
     const { setup } = await interrupt(lostRequest, beginOnOwnList);
     setup.server.nameEntry(null);
     const sent = setup.writes().length;
-    const waits = { ok: false, errorCode: "phrase_change_waiting" };
+    const waits = { ok: false, errorCode: "start_over_waiting" };
     expect(await setup.removeWithPhrase()).toMatchObject(waits);
     expect(await setup.change()).toMatchObject(waits);
     expect(setup.writes()).toHaveLength(sent);
 
     setup.confirmGivingUpPhraseChange.mockResolvedValueOnce(false);
-    expect(await setup.upload()).toMatchObject({ ok: false });
+    expect(await setup.upload()).toMatchObject(waits);
     expect(await setup.upload()).toMatchObject({ ok: true });
-    expect(setup.confirmGivingUpPhraseChange).toHaveBeenCalledTimes(2);
+    const asked = [{ removes: [], isStartOver: true }];
+    expect(setup.confirmGivingUpPhraseChange.mock.calls).toEqual([asked, asked]);
     expect(await setup.removeWithPhrase()).toMatchObject({ ok: true });
   });
 
@@ -723,7 +728,7 @@ describe("a start-over that was interrupted", () => {
     const { trust, registry } = await loadStored(setup);
     expect(trust.pending).toMatchObject({ seq: 0 });
     expect(trust.pending!.expectedEntry).not.toBe(registry!.newest.hash);
-    const undecided = { status: "undecided" };
+    const undecided = { status: "undecided", isStartOver: true };
     expect(await readKnownPhraseNews({ keyStore, storage, secretStore })).toEqual(undecided);
     setup.client.getRegistry = async () => LOST;
     expect(await runStateDevices(setup.input)).toMatchObject({
@@ -893,6 +898,7 @@ describe("a phone without keys", () => {
     write.mockRestore();
     expect(await readKnownPhraseNews({ keyStore, storage, secretStore })).toEqual({
       status: "undecided",
+      isStartOver: true,
     });
     expect(await setup.upload()).toMatchObject({
       ok: true,

@@ -1,5 +1,6 @@
 import { getJoinAccountCopy } from "../i18n/join-account-copy";
 import { getPhraseChangeCopy } from "../i18n/phrase-change-copy";
+import { getRestartCopy } from "../i18n/restart-copy";
 import { getSignedDevicesCopy } from "../i18n/signed-devices-copy";
 import type { PhraseNews } from "../sync/sync-state-phrase-news";
 import type { PhraseReport } from "../sync/sync-state-phrase-run";
@@ -14,14 +15,17 @@ import {
   describePhraseChangeFailure,
   describePhraseReport,
   NO_PHRASE_REPORT,
+  type NotedPhraseReport,
   withReadNews,
 } from "./phrase-change-view-service";
 
 const phrase = getPhraseChangeCopy("en");
+const restart = getRestartCopy("en");
 const texts = {
   phrase,
   copy: getSignedDevicesCopy("en"),
   names: getJoinAccountCopy("en"),
+  restart,
 };
 const { result } = phrase;
 
@@ -61,9 +65,9 @@ const elsewhere = (
   ...change,
 });
 
-const describe_ = (report: Partial<PhraseReport>) =>
+const describe_ = (report: Partial<NotedPhraseReport>) =>
   describePhraseReport({ ...NO_PHRASE_REPORT, ...report }, devices, texts);
-const linesOf = (report: Partial<PhraseReport>) => describe_(report)?.lines;
+const linesOf = (report: Partial<NotedPhraseReport>) => describe_(report)?.lines;
 
 describe("what is said about the phrase", () => {
   it("is nothing where nothing happened", () => {
@@ -133,9 +137,62 @@ describe("what is said about the phrase", () => {
   ])("keeps both phrases where a change %s", (_name, report) => {
     expect(describe_(report)).toEqual({
       isUndecided: true,
+      isStartOver: false,
       lines: [result.undecided],
       summary: [result.undecided],
       told: null,
+    });
+  });
+
+  // A start-over brings another backup, so the words for a change of the phrase do not fit.
+  it.each<[string, Partial<NotedPhraseReport>, string[], boolean]>([
+    [
+      "waits",
+      { phraseNews: { status: "undecided", isStartOver: true } },
+      [restart.news.undecided],
+      true,
+    ],
+    [
+      "ended without a word",
+      { newPhrase: "unknown", isStartOver: true },
+      [restart.news.undecided],
+      true,
+    ],
+    [
+      "was stopped before anything was sent",
+      { newPhrase: "not_in_force", isStartOver: true },
+      [result.shownNotInUse, restart.news.nothingChanged],
+      false,
+    ],
+    [
+      "is done",
+      { newPhrase: "in_force", phraseNews: { ...newInForce(true), isStartOver: true } },
+      [restart.result.newPhrase],
+      false,
+    ],
+    [
+      "arrived after all",
+      { phraseNews: { ...newInForce(true), isStartOver: true } },
+      [restart.news.arrived, result.changeAgain],
+      false,
+    ],
+    [
+      "arrived while a later phrase was shown",
+      {
+        newPhrase: "not_in_force",
+        phraseNews: { ...newInForce(false), isStartOver: true },
+      },
+      [restart.news.arrivedBefore, result.changeAgain],
+      false,
+    ],
+  ])("has its own words for a start-over that %s", (_name, report, lines, isUndecided) => {
+    expect(describe_(report)).toMatchObject({ lines, isUndecided, isStartOver: true });
+  });
+
+  it("takes the word of the news before the kind of the last run", () => {
+    expect(describe_({ phraseNews: UNDECIDED, isStartOver: true })).toMatchObject({
+      isStartOver: false,
+      lines: [result.undecided],
     });
   });
 
@@ -180,6 +237,17 @@ describe("what a later read changes", () => {
     const undecided: PhraseReport = { newPhrase: "unknown", phraseNews: UNDECIDED };
     expect(withReadNews(undecided, { ...UNDECIDED })).toBe(undecided);
     expect(withReadNews(NO_PHRASE_REPORT, null)).toBe(NO_PHRASE_REPORT);
+  });
+
+  it("tells a start-over that waits from a change that waits", () => {
+    const ofStartOver: PhraseNews = { status: "undecided", isStartOver: true };
+    const waiting: PhraseReport = { newPhrase: "unknown", phraseNews: UNDECIDED };
+    expect(withReadNews(waiting, ofStartOver)).toEqual({
+      newPhrase: null,
+      phraseNews: ofStartOver,
+    });
+    const thrown: NotedPhraseReport = { ...NO_PHRASE_REPORT, newPhrase: "unknown", isStartOver: true };
+    expect(withReadNews(thrown, null)).toEqual({ ...thrown, newPhrase: "not_in_force" });
   });
 
   it("is everything once the news is another one", () => {
@@ -252,34 +320,39 @@ describe("what stands above the password", () => {
   const none = { removes: [], leavesUnfinished: false, problem: null };
 
   it("tells a new change from one that is finished", () => {
-    expect(buildCredentialLines({ ...none, needsNewPhrase: false }, texts)).toEqual([
-      credentials.explanation,
-    ]);
-    expect(buildCredentialLines({ ...none, needsNewPhrase: true }, texts)).toEqual([
-      credentials.finishExplanation,
-    ]);
+    expect(buildCredentialLines({ ...none, needsNewPhrase: false }, texts)).toEqual({
+      explanation: credentials.explanation,
+      important: [],
+    });
+    expect(buildCredentialLines({ ...none, needsNewPhrase: true }, texts)).toEqual({
+      explanation: credentials.finishExplanation,
+      important: [],
+    });
   });
 
   it("names who leaves with it, and says what a cancel leaves", () => {
-    const lines = buildCredentialLines(
+    const { explanation, important } = buildCredentialLines(
       { needsNewPhrase: true, removes: [TABLET], leavesUnfinished: true, problem: null },
       texts,
     );
-    expect(lines).toEqual([
-      credentials.finishExplanation,
-      expect.stringContaining("$& %d"),
-      credentials.leavesUnfinished,
-    ]);
-    expect(lines[1]).toContain(credentials.removes);
+    expect(explanation).toBe(credentials.finishExplanation);
+    expect(important).toEqual([expect.stringContaining("$& %d"), credentials.leavesUnfinished]);
+    expect(important[0]).toContain(credentials.removes);
   });
 });
 
 it("asks before an upload gives a change up, and names the devices that stay then", () => {
   const { giveUp } = phrase;
-  expect(buildGiveUpPrompt([], texts)).toBe([giveUp.prompt, giveUp.question].join("\n\n"));
-  const [first, stays, last] = buildGiveUpPrompt([TABLET], texts).split("\n\n");
+  const change = { removes: [], isStartOver: false };
+  expect(buildGiveUpPrompt(change, texts)).toBe([giveUp.prompt, giveUp.question].join("\n\n"));
+  const [first, stays, last] = buildGiveUpPrompt({ ...change, removes: [TABLET] }, texts).split(
+    "\n\n",
+  );
   expect([first, last]).toEqual([giveUp.prompt, giveUp.question]);
   expect(stays).toMatch(/stay in the list:\n.*\$& %d/);
+  expect(buildGiveUpPrompt({ ...change, isStartOver: true }, texts)).toBe(
+    [restart.giveUp.prompt, restart.giveUp.question].join("\n\n"),
+  );
 });
 
 it("has words of its own for a change that failed, and leaves the rest to the sync screen", () => {

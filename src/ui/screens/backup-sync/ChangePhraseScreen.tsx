@@ -6,6 +6,7 @@ import {
   buildCredentialLines,
   type BeforeChangeView,
 } from "../../../services/phrase-change-view-service";
+import { buildRestartCredentialLines } from "../../../services/restart-view-service";
 import type { CredentialQuestion } from "../../../sync/sync-state-phrase-run";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
@@ -190,32 +191,37 @@ export function PhraseCredentialsScreen({
   codeRequired,
   concern,
   question,
+  restart,
   stepUpCopy,
 }: ChangePhraseScreenProps & {
   codeRequired: boolean;
   question: CredentialQuestion;
+  // Null for a change of the phrase.
+  restart: { isStartOver: boolean; isUnasked: boolean } | null;
   stepUpCopy: RecoveryKeyStepUpCopy;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { copy, names, phraseCopy, typedNewPhrase } = concern;
+  const { copy, isConfirming, names, notice, phraseCopy, restartCopy, typedNewPhrase } = concern;
   const { credentials } = phraseCopy;
   const { needsNewPhrase, problem } = question;
-  const [explanation, ...rest] = buildCredentialLines(question, {
-    copy,
-    names,
-    phrase: phraseCopy,
-  });
+  const texts = { copy, names, phrase: phraseCopy, restart: restartCopy };
+  const { explanation, important } =
+    restart === null
+      ? buildCredentialLines(question, texts)
+      : buildRestartCredentialLines(question, restart, restartCopy);
   const problemMessage =
     problem === "phrase_wrong"
-      ? credentials.phraseWrong
+      ? restart === null
+        ? credentials.phraseWrong
+        : restartCopy.credentials.phraseWrong
       : problem === "permission_expired"
         ? credentials.permissionExpired
         : "";
 
   return (
     <ScreenScaffold
-      description={explanation!}
-      title={phraseCopy.card.title}
+      description={explanation}
+      title={restart === null ? phraseCopy.card.title : restartCopy.credentials.title}
       topAccessory={
         <InlineBackButton
           label={cancelLabel}
@@ -233,9 +239,9 @@ export function PhraseCredentialsScreen({
           tone="error"
         />
       ) : null}
-      {rest.length > 0 ? (
+      {important.length > 0 ? (
         <FeatureCard testID="phrase-credentials-effects">
-          {rest.map((line) => (
+          {important.map((line) => (
             <Text key={line} style={styles.important}>
               {line}
             </Text>
@@ -256,10 +262,14 @@ export function PhraseCredentialsScreen({
           />
         </FeatureCard>
       ) : null}
+      {notice ? (
+        <StatusBanner message={notice} testID="phrase-credentials-notice" tone="error" />
+      ) : null}
       <BackupSyncRecoveryKeyStepUpSection
         copy={{ ...stepUpCopy, explanation: "" }}
-        isBusy={false}
-        isSubmitBlocked={needsNewPhrase && typedNewPhrase.trim() === ""}
+        isBusy={isConfirming}
+        // A start-over is finished without its phrase too, and says what is left to do then.
+        isSubmitBlocked={restart === null && needsNewPhrase && typedNewPhrase.trim() === ""}
         onCancel={() => {
           void concern.cancel();
         }}
