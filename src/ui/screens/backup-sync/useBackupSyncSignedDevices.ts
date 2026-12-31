@@ -364,10 +364,8 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
 
   /** The person wants to change a full list, which refuses that like any other change. */
   function changeFullList() {
-    if (view?.status === "shown" && view.list.isFull && stage === null) {
-      setMessage("");
-      setRefusedCode("device_list_full");
-    }
+    setMessage("");
+    setRefusedCode("device_list_full");
   }
 
   function signedDevices(
