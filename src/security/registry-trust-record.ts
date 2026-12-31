@@ -26,6 +26,7 @@ export type RegistryTrust = {
    * Head of the backup that the local diary is based on: the last one this device
    * made from its diary, or restored. It can be older than `backup`, after a key
    * change over a newer backup of another device; an upload then asks first.
+   * `LOST_DIARY_HEAD` after the local database was lost.
    */
   diaryHead: Uint8Array | null;
   /**
@@ -122,6 +123,16 @@ export function isSameExpected(
     left.expectedGeneration === right.expectedGeneration &&
     left.expectedChecksum === right.expectedChecksum
   );
+}
+
+/**
+ * In the place of `diaryHead` once the local database was lost: the diary here is no
+ * longer the one that any backup was made from, `upload` included. No backup has it.
+ */
+export const LOST_DIARY_HEAD = new Uint8Array(32);
+
+export function hasLostDiary({ diaryHead }: Pick<RegistryTrust, "diaryHead">): boolean {
+  return diaryHead !== null && diaryHead.every((byte) => byte === 0);
 }
 
 export const NO_REGISTRY_TRUST: RegistryTrust = {
