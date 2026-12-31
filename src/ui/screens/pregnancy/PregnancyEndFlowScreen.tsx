@@ -40,6 +40,8 @@ export type PregnancyEndFlowScreenProps = {
   status: "loading" | "ready";
   hasActivePregnancy: boolean;
   hasEndedRecords: boolean;
+  // The latest pregnancy ended by loss or another reason, with no birth since.
+  endedWithoutBirth: boolean;
   // Whether the choice screen offers "I gave birth" at all (see
   // BIRTH_OPTION_MIN_WEEK / resolveBirthOptionVisible in
   // pregnancy-timeline-service.ts). Below the threshold only loss/other are
@@ -159,6 +161,7 @@ export function PregnancyEndFlowScreen({
   status,
   hasActivePregnancy,
   hasEndedRecords,
+  endedWithoutBirth,
   birthOptionVisible,
   reason,
   modeOfDelivery,
@@ -986,7 +989,7 @@ export function PregnancyEndFlowScreen({
       {content}
       {/* The pregnancy footer speaks of timing and checkpoints; after a loss
           or another ending it would read as if the pregnancy continued. */}
-      {reason === "loss" || reason === "other" ? null : (
+      {endedWithoutBirth || reason === "loss" || reason === "other" ? null : (
         <PregnancyDisclaimer
           testID="pregnancy-end-disclaimer"
           text={disclaimer}

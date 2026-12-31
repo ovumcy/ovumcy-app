@@ -12,6 +12,7 @@ import {
   type PregnancyRecord,
 } from "../models/pregnancy";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { readFirstDayOfPregnancy } from "./pregnancy-mode-service";
 import {
   calcGestationalAge,
   resolveBirthOptionVisible,
@@ -639,6 +640,17 @@ export type ContractionSessionHistoryViewData = {
   deleteLabel: string;
   rows: ContractionSessionHistoryRow[];
 };
+
+// The sessions of this pregnancy only, as with kick counts: an earlier
+// pregnancy's never show in the history of a later one.
+export async function listPregnancyContractionSessions(
+  storage: LocalAppStorage,
+  pregnancy: PregnancyRecord | null,
+): Promise<ContractionSession[]> {
+  return pregnancy
+    ? storage.listContractionSessions(await readFirstDayOfPregnancy(storage, pregnancy))
+    : [];
+}
 
 // History of PAST sessions (everything except the currently-active one),
 // newest first. Takes the raw session list + the active session's id rather

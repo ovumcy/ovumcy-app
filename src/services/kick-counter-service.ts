@@ -1,6 +1,5 @@
 import { getKickCounterCopy } from "../i18n/kick-counter-copy";
 import {
-  GESTATION_DAYS,
   KICK_COUNTS_START_WEEK,
   sanitizeKickCountSession,
   type KickCountSession,
@@ -8,8 +7,9 @@ import {
 } from "../models/pregnancy";
 import type { LocalDateISO } from "../models/profile";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { readFirstDayOfPregnancy } from "./pregnancy-mode-service";
 import { calcGestationalAge } from "./pregnancy-timeline-service";
-import { addDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
+import { formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
 // Kick-count session lifecycle + the kick-counter screen's view-data.
 // An in-progress session (start time, taps) is screen-local state -- this
@@ -69,17 +69,13 @@ export async function finishKickCountSession(
   return { ok: true, session, shortened: elapsedMinutes > session.durationMinutes };
 }
 
-// The counts of this pregnancy, from its first day by the due date. Tracking may
-// have begun later: on a new phone, or again after it was ended by mistake.
+// The counts of this pregnancy only. Tracking may have begun after its first day:
+// on a new phone, or again after it was ended by mistake.
 export async function listPregnancyKickSessions(
   storage: LocalAppStorage,
   pregnancy: PregnancyRecord,
 ): Promise<KickCountSession[]> {
-  const dueDate = parseLocalDate(pregnancy.edd);
-  const firstDay = dueDate ? formatLocalDate(addDays(dueDate, -GESTATION_DAYS)) : pregnancy.startedAt;
-  return storage.listKickSessions(
-    firstDay < pregnancy.startedAt ? firstDay : pregnancy.startedAt,
-  );
+  return storage.listKickSessions(await readFirstDayOfPregnancy(storage, pregnancy));
 }
 
 export type DeleteKickCountSessionResult =

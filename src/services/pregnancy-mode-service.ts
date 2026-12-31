@@ -15,6 +15,7 @@ import {
   type PregnancyEndReason,
   type PregnancyRecord,
 } from "../models/pregnancy";
+import type { PostpartumRecord } from "../models/postpartum";
 import type { LocalDateISO, ProfileRecord } from "../models/profile";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { listCycleHistoryRecords } from "./cycle-history-records";
@@ -28,6 +29,7 @@ import {
 } from "./pregnancy-timeline-service";
 import {
   addDays,
+  diffLocalDays,
   formatLocalDate,
   parseLocalDate,
 } from "./profile-settings-policy";
@@ -37,6 +39,8 @@ import {
 // view-data. All EDD math delegates to pregnancy-timeline-service — this module
 // never re-derives gestational age or re-reads profile.lastPeriodStart once an
 // EDD is fixed (ACOG CO700; enforced by the timeline engine).
+
+const CONCEPTION_DAYS_AFTER_FIRST_DAY = 14;
 
 export type StartPregnancyInput = {
   eddBasis: EddBasis;
@@ -347,16 +351,23 @@ export type PregnancyStartDefaults = {
 // rows alike) seeds the LMP field, and its Naegele EDD seeds the
 // ultrasound/manual field, so the user starts from a sensible estimate rather
 // than a blank form. `records` is the shared cycle history.
+// A start before the end of an earlier pregnancy is that pregnancy's, and
+// seeds nothing.
 export function buildPregnancyStartDefaults(
   profile: ProfileRecord,
   records: DayLogRecord[],
   now: Date,
+  earlierPregnancyEndDates: readonly LocalDateISO[] = [],
 ): PregnancyStartDefaults {
-  const defaultLmp = resolveLatestCycleStartAnchorBeforeOrOn(
+  const anchor = resolveLatestCycleStartAnchorBeforeOrOn(
     profile,
     records,
     formatLocalDate(now),
   );
+  const defaultLmp =
+    anchor && earlierPregnancyEndDates.some((endDate) => anchor < endDate)
+      ? null
+      : anchor;
   const defaultEdd =
     defaultLmp && parseLocalDate(defaultLmp) ? calcEddFromLmp(defaultLmp) : null;
   return { defaultLmp, defaultEdd };
@@ -366,11 +377,65 @@ export async function loadPregnancyStartDefaults(
   storage: LocalAppStorage,
   now: Date,
 ): Promise<PregnancyStartDefaults> {
-  const [profile, records] = await Promise.all([
+  const [profile, records, pregnancies, postpartums] = await Promise.all([
     storage.readProfileRecord(),
     listCycleHistoryRecords(storage, now),
+    storage.listPregnancyRecords(),
+    storage.listPostpartumRecords(),
   ]);
-  return buildPregnancyStartDefaults(profile, records, now);
+  return buildPregnancyStartDefaults(profile, records, now, [
+    ...pregnancies.flatMap((pregnancy) => pregnancy.endedAt ?? []),
+    ...postpartums.map((postpartum) => postpartum.startedAt),
+  ]);
+}
+
+// The end date of the latest pregnancy when it ended without a birth and no
+// birth is recorded since; null while a pregnancy is active.
+export function resolveLatestEndWithoutBirth(
+  pregnancies: readonly PregnancyRecord[],
+  postpartums: readonly Pick<PostpartumRecord, "startedAt">[],
+): LocalDateISO | null {
+  if (pregnancies.some((pregnancy) => pregnancy.status === "active")) {
+    return null;
+  }
+  const endsBy = (isBirth: boolean) =>
+    pregnancies.flatMap((pregnancy) =>
+      (pregnancy.endReason === "birth") === isBirth ? (pregnancy.endedAt ?? []) : [],
+    );
+  const latestEnd = endsBy(false).sort().at(-1);
+  const births = [...endsBy(true), ...postpartums.map((postpartum) => postpartum.startedAt)];
+  return latestEnd && births.every((birth) => birth < latestEnd) ? latestEnd : null;
+}
+
+// Whether a pregnancy begun after `endedAt` could have reached its due date.
+export function isNextDueDateReached(endedAt: LocalDateISO, today: LocalDateISO): boolean {
+  return diffLocalDays(endedAt, today) >= GESTATION_DAYS;
+}
+
+// The first day whose kick counts and contractions belong to this pregnancy:
+// its first day by the due date, or the day tracking began when that is
+// earlier. After an earlier pregnancy it is the estimated conception, since a
+// loss can be dated after the next pregnancy's first day. An end recorded later
+// than that is this pregnancy's own, entered by mistake and tracked again.
+export async function readFirstDayOfPregnancy(
+  storage: LocalAppStorage,
+  pregnancy: PregnancyRecord,
+): Promise<LocalDateISO> {
+  const dueDate = parseLocalDate(pregnancy.edd);
+  if (!dueDate) {
+    return pregnancy.startedAt;
+  }
+  const conception = formatLocalDate(
+    addDays(dueDate, CONCEPTION_DAYS_AFTER_FIRST_DAY - GESTATION_DAYS),
+  );
+  const hadEarlierPregnancy = (await storage.listPregnancyRecords()).some(
+    ({ endedAt }) => endedAt !== null && endedAt < conception,
+  );
+  if (hadEarlierPregnancy) {
+    return conception;
+  }
+  const firstDay = formatLocalDate(addDays(dueDate, -GESTATION_DAYS));
+  return firstDay < pregnancy.startedAt ? firstDay : pregnancy.startedAt;
 }
 
 export type PregnancyStartPreview = {
