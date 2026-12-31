@@ -1905,7 +1905,9 @@ export function buildSettingsImportPreviewViewData(
     ),
     nothingNewLine: hasChanges
       ? ""
-      : isPartOfBackupLeftOut(outcome)
+      : isPartOfBackupLeftOut(outcome) ||
+          outcome.settingsOnOffer ||
+          outcome.reminderSettingsAvailable
         ? viewData.previewNothingToAdd
         : viewData.previewNothingNew,
     canConfirm: hasChanges,
@@ -1956,7 +1958,8 @@ function buildImportLeftOutLines(
   ];
 }
 
-// Whether the file holds something the device neither has nor gets.
+// Whether the file holds something the device neither has nor gets. Settings and
+// reminders that the person can choose to take are not such a part.
 export function isPartOfBackupLeftOut(outcome: ImportOutcome): boolean {
   return (
     outcome.dayLogsRejected > 0 ||
@@ -1964,9 +1967,7 @@ export function isPartOfBackupLeftOut(outcome: ImportOutcome): boolean {
     outcome.symptomsOverLimit > 0 ||
     outcome.cycleStartsLeftOut > 0 ||
     outcome.recordsLeftOut > 0 ||
-    outcome.screeningResponsesUnreadable > 0 ||
-    outcome.settingsOnOffer ||
-    outcome.reminderSettingsAvailable
+    outcome.screeningResponsesUnreadable > 0
   );
 }
 
