@@ -1044,6 +1044,15 @@ describe("another phrase before the first backup", () => {
     absent("signed-devices-list");
   });
 
+  it("is not possible beside a phrase that the cloud has, and the screen names the way out", async () => {
+    mockFirst.mockResolvedValue({ ok: false, errorCode: "recovery_phrase_needed" });
+    await askForFirst("managed");
+    await press("sync-first-phrase-create");
+    expect(await screen.findByTestId("sync-first-phrase-message")).toHaveTextContent(
+      escaped(first.registered),
+    );
+  });
+
   it("opens nothing when it was left, and the screen says so", async () => {
     firstAsks({ ok: true });
     await askForFirst("managed");

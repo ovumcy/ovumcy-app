@@ -1058,8 +1058,11 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       return;
     }
     const { errorCode } = result;
-    const { declined, failed } = phraseCopy.first;
-    if (!run.hasShownPhrase()) {
+    const { declined, failed, registered } = phraseCopy.first;
+    if (errorCode === "recovery_phrase_needed") {
+      // Asked for here it would lead back to this very button.
+      setFirstPhraseMessage(registered);
+    } else if (!run.hasShownPhrase()) {
       setFirstPhraseMessage(errorCode === "first_phrase_declined" ? "" : describeRefusal(result));
     } else if (errorCode === "generic" || errorCode === "sync_not_prepared") {
       setFirstPhraseMessage(failed);
