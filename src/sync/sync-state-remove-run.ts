@@ -48,6 +48,7 @@ import {
   answerForPhrase,
   findLeaving,
   findWaiting,
+  findWaitingStartOver,
   finishWaitingChange,
   isSameShown,
   type OpenedRemoval,
@@ -343,6 +344,10 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
       return finish(end);
     }
 
+    if (findWaitingStartOver(state) !== null) {
+      // It could still take the place of the list that this changes.
+      throw refuse("phrase_change_waiting");
+    }
     if (waiting === null && answered?.entryHash !== entryHash) {
       const answer = await change.ask(state, answered !== null);
       if (answer === null) {

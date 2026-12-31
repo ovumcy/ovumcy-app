@@ -9,3 +9,4 @@ export const loadStatePhrase = () => import("./sync-state-phrase");
 export const loadStateCodeRun = () => import("./sync-state-code-run");
 export const loadStateRemoveRun = () => import("./sync-state-remove-run");
 export const loadStateFirstPhrase = () => import("./sync-state-first-phrase");
+export const loadStateRestartRun = () => import("./sync-state-restart-run");

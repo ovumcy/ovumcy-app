@@ -158,8 +158,8 @@ describe("the server of the sync state tests", () => {
 
     const recoveryKeyID = buildRecoveryKeyId(otherPhrase.kemPublicKey);
     const permissions = [
-      { permission: "for another phrase", recoveryKeyID: "ab" },
-      { permission: "for this one", recoveryKeyID },
+      { permission: "for another phrase", recoveryKeyID: "ab", operation: "phrase_change" },
+      { permission: "for this one", recoveryKeyID, operation: "phrase_change" },
     ];
     server.requireStepUp({ permissions });
     for (const given of [undefined, "unknown", "for another phrase"]) {

@@ -406,7 +406,11 @@ function planUpload(
   if (!state.isListed) {
     return { status: "not_listed", state };
   }
-  if (trust.pending !== null && trust.pending.hash !== givesUp) {
+  const { pending } = trust;
+  // A start-over that expects another newest entry than this one cannot arrive here. It
+  // stays in the record: should it ever land, only its key opens the new list.
+  const isElsewhere = pending?.seq === 0 && pending.expectedEntry !== registry.newest.hash;
+  if (pending !== null && !isElsewhere && pending.hash !== givesUp) {
     return { status: "change_waiting", state };
   }
   if (epochKey === null || backup.status === "key_missing") {

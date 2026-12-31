@@ -168,6 +168,7 @@ export async function setUpPhrase(kind: "self_hosted" | "managed" = "self_hosted
   server.requireStepUp(isManaged ? { permissions } : account);
   const authorizePhraseChange = jest.fn(
     async ({
+      operation,
       recoveryKeyID,
       stepUp,
     }: Parameters<StateRunInput["authorizePhraseChange"]>[0]): ReturnType<
@@ -180,7 +181,11 @@ export async function setUpPhrase(kind: "self_hosted" | "managed" = "self_hosted
         return { ok: false, errorCode: "invalid_current_password" };
       }
       const permission = createRecoveryPhrase();
-      permissions.splice(0, permissions.length, { permission, recoveryKeyID });
+      permissions.splice(0, permissions.length, {
+        permission,
+        recoveryKeyID,
+        operation,
+      });
       return { ok: true, authorization: { permission } };
     },
   );
