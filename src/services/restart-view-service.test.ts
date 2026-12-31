@@ -8,6 +8,7 @@ import {
   buildRestartQuestionView,
   describeNothingToRestart,
   describeRestartFailure,
+  findListOffer,
   findRestartOffer,
   type RestartOutcome,
 } from "./restart-view-service";
@@ -63,6 +64,17 @@ describe("where the way back is offered", () => {
     [undefined, null],
   ] as const)("answers %s with %s", (code, offer) => {
     expect(findRestartOffer(code)).toBe(offer);
+    // Only a device in the list can say that no change goes into it any more.
+    expect(findListOffer(code ?? null)).toBe(code === "device_list_full" ? "list_full" : offer);
+  });
+
+  it("says of a full list what still works before what a start-over costs", () => {
+    const { title, lines, label } = buildRestartOfferView("list_full", restart, "Sync now");
+    expect([title, label]).toEqual([restart.offer.listFullTitle, copy.accept.start_over]);
+    expect(lines).toEqual([restart.offer.listFull]);
+    expect(lines[0]).toMatch(
+      /can go on uploading and restoring.*no hurry.*Every other device then has to join/,
+    );
   });
 
   it("puts the phrase of the account first where that can add this device", () => {

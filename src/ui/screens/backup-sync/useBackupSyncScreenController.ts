@@ -256,6 +256,9 @@ export function useBackupSyncScreenController(
       signed.close();
       void actions.handleRestoreSync();
     },
+    onShowCode: () => {
+      void ownCode.show();
+    },
     restoreLabel: viewData.account.restoreLabel,
     stepUpCopy: deviceManagement.deviceRemovalStepUpCopy,
     uploadLabel: viewData.account.syncNowLabel,

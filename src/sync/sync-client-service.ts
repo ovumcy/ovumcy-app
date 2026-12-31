@@ -223,7 +223,7 @@ export type SyncRecoverErrorCode =
 
 /**
  * Refusals that only a run of protocol v2 gives. None of them changed a thing,
- * apart from the two unfinished ones.
+ * apart from the unfinished joins.
  */
 export type SyncStateRunErrorCode =
   // The entered phrase opens nothing here, or no longer does.
@@ -244,6 +244,13 @@ export type SyncStateRunErrorCode =
   // Its diary is the earlier one, or already the one of the backup.
   | "join_unfinished"
   | "join_unfinished_diary_taken"
+  // The same stop where the phrase alone does not finish it. Leaving devices out needs a
+  // new backup, and the account takes none: only a join that keeps them all goes on.
+  | "join_backup_not_taken"
+  | "join_backup_not_taken_diary_taken"
+  // Another change took the last place of the list after the question.
+  | "join_list_full"
+  | "join_list_full_diary_taken"
   // The server offers no protocol 2: an own server needs an update, the cloud
   // is not ready for it.
   | "sync_server_update_required"

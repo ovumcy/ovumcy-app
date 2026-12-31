@@ -24,13 +24,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   en: {
     errors: {
       sync_server_update_required:
-        "Your sync server does not know the kind of backup this version of the app makes. Update the server, then try again. Nothing was changed.",
+        "Your sync server does not know the kind of backup this version of the app makes. Nothing was changed, and the diary on this device works without the server. If you run the server yourself, install its newest version, then try again. If someone else runs it, ask them to do that.",
       sync_not_available_yet:
         "Ovumcy Cloud does not offer this kind of backup for your account yet. Nothing was changed. Please try again later.",
       sync_data_from_newer_app:
         "The sync data of this account was saved by a newer version of the app. Update the app, then try again. Nothing was changed.",
       backup_from_earlier_version:
-        "The backup on the server was made by an earlier version of the app, and this version cannot open it. That earlier version can still open it and export the records to a file. Nothing was changed. The diary on this device stays.",
+        "The backup on the server was made by an earlier version of the app, and this version cannot open it. Nothing was changed. The diary on this device stays. To get the records out of that backup, use a device that still has the earlier version: restore the backup there, export all records as JSON, then import the file here.",
       start_over_waiting:
         "A start-over that was begun on this device is not finished, and nothing else is changed before that is decided. Until then keep both phrases: the earlier one and the new one. To finish it, press “Finish the start-over”. To give it up, upload again and confirm that.",
       signed_out_before_join:
@@ -72,7 +72,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "The phrase is right, but the device named “%s” stored a wrong key for it, so the backup does not open. Nothing was changed. The diary on this device stays. On another device that is still in the account, open “Devices in this account” and remove that device. This makes a new key for the phrase. Then enter the phrase here again.",
       recovery_key_refused_numbered:
-        "The phrase is right, but device %s in the account's list stored a wrong key for it, so the backup does not open. Nothing was changed. The diary on this device stays. On another device that is still in the account, open “Devices in this account” and remove the device with that number. This makes a new key for the phrase. Then enter the phrase here again.",
+        "The phrase is right, but device %s in the account's list stored a wrong key for it, so the backup does not open. Nothing was changed. The diary on this device stays. On another device that is still in the account, open “Devices in this account” and remove the device with that number. This makes a new key for the phrase. Then enter the phrase here again. If the list changes before that, the numbers can change too: enter the phrase here first, and the app names the present number.",
       removal_waiting:
         "A removal that you confirmed earlier is not finished, and no backup is uploaded before it is. Open “Devices in this account” on this screen and finish the removal there.",
       phrase_change_waiting:
@@ -86,13 +86,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "The list of this account's devices is almost full. From now on the recovery phrase can only be changed together with the removal of a device. Nothing was changed.",
       device_list_full:
-        "The list of this account's devices is full, so no device can be added any more. Nothing was changed. The diary on this device stays.",
+        "The list of this account's devices has taken as many changes as it can hold, so no device can be added any more. Nothing was changed. The diary on this device stays. The devices in the list keep their backup. The way on is on one of them, under “Devices in this account”.",
       join_declined:
         "This device was not added to the account. Nothing was changed. The diary on this device stays.",
       join_unfinished:
         "This device is signed in, but it is not yet in the account's list of devices. The diary here is still the earlier one. Enter the recovery phrase again to finish.",
       join_unfinished_diary_taken:
         "The diary from the backup is on this device now, but the device is not yet in the account's list of devices. Enter the recovery phrase again to finish.",
+      join_backup_not_taken:
+        "This device is signed in, but it is not yet in the account's list of devices. The diary here is still the earlier one. Leaving a device out needs a new backup, and this account cannot take one now, as a rule because the server accepts none of this size. Enter the recovery phrase again, and this time the codes of all devices in the list: then no new backup is needed. If that is not possible, ask whoever runs the server to allow larger backups.",
+      join_backup_not_taken_diary_taken:
+        "The diary from the backup is on this device now, but the device is not yet in the account's list of devices. Leaving a device out needs a new backup, and this account cannot take one now, as a rule because the server accepts none of this size. Enter the recovery phrase again, and this time the codes of all devices in the list: then no new backup is needed. If that is not possible, ask whoever runs the server to allow larger backups.",
+      join_list_full:
+        "This device is signed in, but it cannot join the account's list of devices: another change has just taken the last place in it. The diary here is still the earlier one. The devices in the list keep their backup. The way on is on one of them, under “Devices in this account”.",
+      join_list_full_diary_taken:
+        "The diary from the backup is on this device now, but the device cannot join the account's list of devices: another change has just taken the last place in it. The devices in the list keep their backup. The way on is on one of them, under “Devices in this account”.",
     },
     otherPhonePrompt:
       "The backup on the server may hold records that another device saved and this device does not have. Uploading now replaces that backup, and those records are lost. Replace it?",
@@ -108,13 +116,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   ru: {
     errors: {
       sync_server_update_required:
-        "Ваш сервер синхронизации не знает резервных копий, которые делает эта версия приложения. Обновите сервер и попробуйте снова. Ничего не изменено.",
+        "Ваш сервер синхронизации не знает резервных копий, которые делает эта версия приложения. Ничего не изменено, и дневник на этом устройстве работает без сервера. Если сервер ведёте вы сами, установите его новейшую версию и попробуйте снова. Если сервер ведёт кто-то другой, попросите об этом его владельца.",
       sync_not_available_yet:
         "Ovumcy Cloud пока не поддерживает такую резервную копию для вашего аккаунта. Ничего не изменено. Попробуйте позже.",
       sync_data_from_newer_app:
         "Данные синхронизации этого аккаунта сохранены более новой версией приложения. Обновите приложение и попробуйте снова. Ничего не изменено.",
       backup_from_earlier_version:
-        "Резервная копия на сервере сделана более ранней версией приложения, и эта версия не может её открыть. Та ранняя версия ещё может открыть её и выгрузить записи в файл. Ничего не изменено. Дневник на этом устройстве остаётся.",
+        "Резервная копия на сервере сделана более ранней версией приложения, и эта версия не может её открыть. Ничего не изменено. Дневник на этом устройстве остаётся. Чтобы достать записи из той копии, возьмите устройство, где ещё стоит ранняя версия: восстановите на нём копию, экспортируйте все записи в JSON и импортируйте файл здесь.",
       start_over_waiting:
         "Начало заново, запущенное на этом устройстве, не закончено, и до этого ничего другого не меняется. Пока храните обе фразы: прежнюю и новую. Чтобы закончить, нажмите «Закончить начало заново». Чтобы отказаться, отправьте копию ещё раз и подтвердите это.",
       signed_out_before_join:
@@ -156,7 +164,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "Фраза верна, но устройство с именем «%s» сохранило для неё неверный ключ, поэтому резервная копия не открывается. Ничего не изменено. Дневник на этом устройстве остаётся. На другом устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите то устройство. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз.",
       recovery_key_refused_numbered:
-        "Фраза верна, но устройство %s из списка аккаунта сохранило для неё неверный ключ, поэтому резервная копия не открывается. Ничего не изменено. Дневник на этом устройстве остаётся. На другом устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите устройство с этим номером. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз.",
+        "Фраза верна, но устройство %s из списка аккаунта сохранило для неё неверный ключ, поэтому резервная копия не открывается. Ничего не изменено. Дневник на этом устройстве остаётся. На другом устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите устройство с этим номером. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз. Если до этого список изменится, могут измениться и номера: сначала введите фразу здесь, и приложение назовёт нынешний номер.",
       removal_waiting:
         "Удаление устройства, которое вы подтвердили раньше, не закончено, и до этого резервная копия не отправляется. Откройте на этом экране «Устройства этого аккаунта» и закончите удаление там.",
       phrase_change_waiting:
@@ -170,13 +178,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Список устройств этого аккаунта почти заполнен. Теперь фразу восстановления можно сменить только вместе с удалением устройства. Ничего не изменилось.",
       device_list_full:
-        "Список устройств этого аккаунта заполнен, поэтому добавить ещё одно уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся.",
+        "Список устройств этого аккаунта больше не вмещает изменений, поэтому добавить ещё одно устройство уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся. У устройств из списка резервная копия сохраняется. Что делать дальше, видно на одном из них в разделе «Устройства этого аккаунта».",
       join_declined:
         "Это устройство не добавлено к аккаунту. Ничего не изменено. Дневник на этом устройстве остаётся.",
       join_unfinished:
         "Вход на этом устройстве выполнен, но в списке устройств аккаунта его ещё нет. Дневник здесь пока прежний. Чтобы закончить, введите фразу восстановления ещё раз.",
       join_unfinished_diary_taken:
         "Дневник из резервной копии уже на этом устройстве, но в списке устройств аккаунта его ещё нет. Чтобы закончить, введите фразу восстановления ещё раз.",
+      join_backup_not_taken:
+        "Вход на этом устройстве выполнен, но в списке устройств аккаунта его ещё нет. Дневник здесь пока прежний. Чтобы не оставить какое-то устройство, нужна новая резервная копия, а этот аккаунт её сейчас не принимает: обычно потому, что для сервера она слишком велика. Введите фразу восстановления ещё раз и на этот раз укажите коды всех устройств из списка: тогда новая копия не нужна. Если это невозможно, попросите владельца сервера разрешить копии большего размера.",
+      join_backup_not_taken_diary_taken:
+        "Дневник из резервной копии уже на этом устройстве, но в списке устройств аккаунта его ещё нет. Чтобы не оставить какое-то устройство, нужна новая резервная копия, а этот аккаунт её сейчас не принимает: обычно потому, что для сервера она слишком велика. Введите фразу восстановления ещё раз и на этот раз укажите коды всех устройств из списка: тогда новая копия не нужна. Если это невозможно, попросите владельца сервера разрешить копии большего размера.",
+      join_list_full:
+        "Вход на этом устройстве выполнен, но попасть в список устройств аккаунта оно не может: последнее место в нём только что заняло другое изменение. Дневник здесь пока прежний. У устройств из списка резервная копия сохраняется. Что делать дальше, видно на одном из них в разделе «Устройства этого аккаунта».",
+      join_list_full_diary_taken:
+        "Дневник из резервной копии уже на этом устройстве, но попасть в список устройств аккаунта оно не может: последнее место в нём только что заняло другое изменение. У устройств из списка резервная копия сохраняется. Что делать дальше, видно на одном из них в разделе «Устройства этого аккаунта».",
     },
     otherPhonePrompt:
       "В резервной копии на сервере могут быть записи, которые сохранило другое устройство и которых нет на этом. Если отправить копию сейчас, она заменит ту, и эти записи пропадут. Заменить?",
@@ -192,13 +208,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   es: {
     errors: {
       sync_server_update_required:
-        "Tu servidor de sincronización no conoce el tipo de copia que hace esta versión de la aplicación. Actualiza el servidor e inténtalo de nuevo. No se ha cambiado nada.",
+        "Tu servidor de sincronización no conoce el tipo de copia que hace esta versión de la aplicación. No se ha cambiado nada, y el diario de este dispositivo funciona sin el servidor. Si el servidor es tuyo, instala su versión más reciente e inténtalo de nuevo. Si lo lleva otra persona, pídeselo.",
       sync_not_available_yet:
         "Ovumcy Cloud todavía no ofrece este tipo de copia para tu cuenta. No se ha cambiado nada. Inténtalo más tarde.",
       sync_data_from_newer_app:
         "Los datos de sincronización de esta cuenta los guardó una versión más nueva de la aplicación. Actualiza la aplicación e inténtalo de nuevo. No se ha cambiado nada.",
       backup_from_earlier_version:
-        "La copia del servidor se hizo con una versión anterior de la aplicación, y esta versión no puede abrirla. Esa versión anterior aún puede abrirla y exportar los registros a un archivo. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+        "La copia del servidor se hizo con una versión anterior de la aplicación, y esta versión no puede abrirla. No se ha cambiado nada. El diario de este dispositivo se conserva. Para sacar los registros de esa copia, usa un dispositivo que aún tenga la versión anterior: restaura allí la copia, exporta todos los registros como JSON e importa el archivo aquí.",
       start_over_waiting:
         "Un nuevo comienzo que se inició en este dispositivo no ha terminado, y hasta que se decida no se cambia nada más. Hasta entonces guarda las dos frases: la anterior y la nueva. Para terminarlo, pulsa «Terminar el nuevo comienzo». Para renunciar a él, sube la copia otra vez y confírmalo.",
       signed_out_before_join:
@@ -240,7 +256,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "La frase es correcta, pero el dispositivo llamado «%s» guardó una clave incorrecta para ella, así que la copia no se abre. No se ha cambiado nada. El diario de este dispositivo se conserva. En otro dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita ese dispositivo. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí.",
       recovery_key_refused_numbered:
-        "La frase es correcta, pero el dispositivo %s de la lista de la cuenta guardó una clave incorrecta para ella, así que la copia no se abre. No se ha cambiado nada. El diario de este dispositivo se conserva. En otro dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita el dispositivo con ese número. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí.",
+        "La frase es correcta, pero el dispositivo %s de la lista de la cuenta guardó una clave incorrecta para ella, así que la copia no se abre. No se ha cambiado nada. El diario de este dispositivo se conserva. En otro dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita el dispositivo con ese número. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí. Si la lista cambia antes, los números también pueden cambiar: introduce primero la frase aquí y la aplicación te dirá el número actual.",
       removal_waiting:
         "La retirada de un dispositivo que confirmaste antes no ha terminado, y hasta entonces no se sube ninguna copia. Abre «Dispositivos de esta cuenta» en esta pantalla y termina allí la retirada.",
       phrase_change_waiting:
@@ -254,13 +270,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "La lista de dispositivos de esta cuenta está casi llena. A partir de ahora la frase de recuperación solo se puede cambiar junto con la retirada de un dispositivo. No se ha cambiado nada.",
       device_list_full:
-        "La lista de dispositivos de esta cuenta está llena, así que ya no se puede añadir ninguno. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+        "La lista de dispositivos de esta cuenta ya no admite más cambios, así que no se puede añadir ningún otro dispositivo. No se ha cambiado nada. El diario de este dispositivo se conserva. Los dispositivos de la lista conservan su copia. En uno de ellos, en «Dispositivos de esta cuenta», verás cómo seguir.",
       join_declined:
         "Este dispositivo no se ha añadido a la cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       join_unfinished:
         "La sesión está iniciada en este dispositivo, pero todavía no está en la lista de dispositivos de la cuenta. El diario que hay aquí sigue siendo el anterior. Vuelve a introducir la frase de recuperación para terminar.",
       join_unfinished_diary_taken:
         "El diario de la copia ya está en este dispositivo, pero el dispositivo todavía no está en la lista de dispositivos de la cuenta. Vuelve a introducir la frase de recuperación para terminar.",
+      join_backup_not_taken:
+        "La sesión está iniciada en este dispositivo, pero todavía no está en la lista de dispositivos de la cuenta. El diario que hay aquí sigue siendo el anterior. Para dejar fuera un dispositivo hace falta una copia nueva, y esta cuenta no puede recibirla ahora, normalmente porque el servidor no acepta ninguna de este tamaño. Vuelve a introducir la frase de recuperación y, esta vez, los códigos de todos los dispositivos de la lista: así no hace falta una copia nueva. Si no es posible, pide a quien lleva el servidor que permita copias más grandes.",
+      join_backup_not_taken_diary_taken:
+        "El diario de la copia ya está en este dispositivo, pero el dispositivo todavía no está en la lista de dispositivos de la cuenta. Para dejar fuera un dispositivo hace falta una copia nueva, y esta cuenta no puede recibirla ahora, normalmente porque el servidor no acepta ninguna de este tamaño. Vuelve a introducir la frase de recuperación y, esta vez, los códigos de todos los dispositivos de la lista: así no hace falta una copia nueva. Si no es posible, pide a quien lleva el servidor que permita copias más grandes.",
+      join_list_full:
+        "La sesión está iniciada en este dispositivo, pero no puede entrar en la lista de dispositivos de la cuenta: otro cambio acaba de ocupar el último sitio. El diario que hay aquí sigue siendo el anterior. Los dispositivos de la lista conservan su copia. En uno de ellos, en «Dispositivos de esta cuenta», verás cómo seguir.",
+      join_list_full_diary_taken:
+        "El diario de la copia ya está en este dispositivo, pero el dispositivo no puede entrar en la lista de dispositivos de la cuenta: otro cambio acaba de ocupar el último sitio. Los dispositivos de la lista conservan su copia. En uno de ellos, en «Dispositivos de esta cuenta», verás cómo seguir.",
     },
     otherPhonePrompt:
       "La copia del servidor puede contener registros que guardó otro dispositivo y que este no tiene. Si subes ahora, se sustituye esa copia y esos registros se pierden. ¿Sustituirla?",
@@ -276,13 +300,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   de: {
     errors: {
       sync_server_update_required:
-        "Ihr Sync-Server kennt die Art von Sicherung nicht, die diese Version der App erstellt. Aktualisieren Sie den Server und versuchen Sie es dann erneut. Es wurde nichts geändert.",
+        "Ihr Sync-Server kennt die Art von Sicherung nicht, die diese Version der App erstellt. Es wurde nichts geändert, und das Tagebuch auf diesem Gerät funktioniert ohne den Server. Wenn Sie den Server selbst betreiben, installieren Sie seine neueste Version und versuchen Sie es dann erneut. Wenn ihn jemand anderes betreibt, bitten Sie diese Person darum.",
       sync_not_available_yet:
         "Ovumcy Cloud bietet diese Art von Sicherung für Ihr Konto noch nicht an. Es wurde nichts geändert. Bitte versuchen Sie es später erneut.",
       sync_data_from_newer_app:
         "Die Sync-Daten dieses Kontos wurden mit einer neueren Version der App gespeichert. Aktualisieren Sie die App und versuchen Sie es dann erneut. Es wurde nichts geändert.",
       backup_from_earlier_version:
-        "Die Sicherung auf dem Server wurde mit einer früheren Version der App erstellt, und diese Version kann sie nicht öffnen. Die frühere Version kann sie noch öffnen und die Einträge in eine Datei exportieren. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+        "Die Sicherung auf dem Server wurde mit einer früheren Version der App erstellt, und diese Version kann sie nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Um die Einträge aus dieser Sicherung zu holen, nehmen Sie ein Gerät, auf dem noch die frühere Version ist: Stellen Sie die Sicherung dort wieder her, exportieren Sie alle Einträge als JSON und importieren Sie die Datei hier.",
       start_over_waiting:
         "Ein Neubeginn, der auf diesem Gerät gestartet wurde, ist nicht abgeschlossen. Bis das entschieden ist, wird nichts anderes geändert. Bewahren Sie so lange beide Phrasen auf: die frühere und die neue. Um ihn abzuschließen, tippen Sie auf „Neubeginn abschließen“. Um ihn aufzugeben, laden Sie noch einmal hoch und bestätigen Sie das.",
       signed_out_before_join:
@@ -324,7 +348,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "Die Phrase ist richtig, aber das Gerät mit dem Namen „%s“ hat einen falschen Schlüssel dafür gespeichert. Daher lässt sich die Sicherung nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Öffnen Sie auf einem anderen Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie jenes Gerät. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein.",
       recovery_key_refused_numbered:
-        "Die Phrase ist richtig, aber Gerät %s in der Liste des Kontos hat einen falschen Schlüssel dafür gespeichert. Daher lässt sich die Sicherung nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Öffnen Sie auf einem anderen Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie das Gerät mit dieser Nummer. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein.",
+        "Die Phrase ist richtig, aber Gerät %s in der Liste des Kontos hat einen falschen Schlüssel dafür gespeichert. Daher lässt sich die Sicherung nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Öffnen Sie auf einem anderen Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie das Gerät mit dieser Nummer. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein. Ändert sich die Liste vorher, können sich auch die Nummern ändern: Geben Sie dann zuerst hier die Phrase ein, und die App nennt die jetzige Nummer.",
       removal_waiting:
         "Die Entfernung eines Geräts, die Sie früher bestätigt haben, ist nicht abgeschlossen. Bis dahin wird keine Sicherung hochgeladen. Öffnen Sie auf diesem Bildschirm „Geräte dieses Kontos“ und schließen Sie die Entfernung dort ab.",
       phrase_change_waiting:
@@ -338,13 +362,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Die Geräteliste dieses Kontos ist fast voll. Ab jetzt lässt sich die Wiederherstellungsphrase nur noch zusammen mit der Entfernung eines Geräts ändern. Es wurde nichts geändert.",
       device_list_full:
-        "Die Geräteliste dieses Kontos ist voll, daher kann kein Gerät mehr hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+        "Die Geräteliste dieses Kontos nimmt keine Änderung mehr auf, daher kann kein weiteres Gerät hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Die Geräte in der Liste behalten ihre Sicherung. Wie es weitergeht, sehen Sie auf einem davon unter „Geräte dieses Kontos“.",
       join_declined:
         "Dieses Gerät wurde nicht zum Konto hinzugefügt. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       join_unfinished:
         "Dieses Gerät ist angemeldet, steht aber noch nicht in der Geräteliste des Kontos. Das Tagebuch hier ist noch das bisherige. Geben Sie die Wiederherstellungsphrase noch einmal ein, um den Vorgang abzuschließen.",
       join_unfinished_diary_taken:
         "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät steht aber noch nicht in der Geräteliste des Kontos. Geben Sie die Wiederherstellungsphrase noch einmal ein, um den Vorgang abzuschließen.",
+      join_backup_not_taken:
+        "Dieses Gerät ist angemeldet, steht aber noch nicht in der Geräteliste des Kontos. Das Tagebuch hier ist noch das bisherige. Um ein Gerät wegzulassen, ist eine neue Sicherung nötig, und dieses Konto kann jetzt keine aufnehmen, in der Regel weil der Server keine in dieser Größe annimmt. Geben Sie die Wiederherstellungsphrase noch einmal ein und diesmal die Codes aller Geräte in der Liste: Dann ist keine neue Sicherung nötig. Wenn das nicht möglich ist, bitten Sie den Betreiber des Servers, größere Sicherungen zuzulassen.",
+      join_backup_not_taken_diary_taken:
+        "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät steht aber noch nicht in der Geräteliste des Kontos. Um ein Gerät wegzulassen, ist eine neue Sicherung nötig, und dieses Konto kann jetzt keine aufnehmen, in der Regel weil der Server keine in dieser Größe annimmt. Geben Sie die Wiederherstellungsphrase noch einmal ein und diesmal die Codes aller Geräte in der Liste: Dann ist keine neue Sicherung nötig. Wenn das nicht möglich ist, bitten Sie den Betreiber des Servers, größere Sicherungen zuzulassen.",
+      join_list_full:
+        "Dieses Gerät ist angemeldet, kann aber nicht in die Geräteliste des Kontos kommen: Eine andere Änderung hat gerade den letzten Platz belegt. Das Tagebuch hier ist noch das bisherige. Die Geräte in der Liste behalten ihre Sicherung. Wie es weitergeht, sehen Sie auf einem davon unter „Geräte dieses Kontos“.",
+      join_list_full_diary_taken:
+        "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät kann aber nicht in die Geräteliste des Kontos kommen: Eine andere Änderung hat gerade den letzten Platz belegt. Die Geräte in der Liste behalten ihre Sicherung. Wie es weitergeht, sehen Sie auf einem davon unter „Geräte dieses Kontos“.",
     },
     otherPhonePrompt:
       "Die Sicherung auf dem Server kann Einträge enthalten, die ein anderes Gerät gespeichert hat und die auf diesem Gerät fehlen. Wenn Sie jetzt hochladen, wird sie ersetzt, und diese Einträge gehen verloren. Ersetzen?",
@@ -360,13 +392,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   fr: {
     errors: {
       sync_server_update_required:
-        "Votre serveur de synchronisation ne connaît pas le type de sauvegarde que fait cette version de l'application. Mettez le serveur à jour, puis réessayez. Rien n'a été modifié.",
+        "Votre serveur de synchronisation ne connaît pas le type de sauvegarde que fait cette version de l'application. Rien n'a été modifié, et le journal de cet appareil fonctionne sans le serveur. Si vous gérez vous-même le serveur, installez sa version la plus récente, puis réessayez. Si quelqu'un d'autre le gère, demandez-lui de le faire.",
       sync_not_available_yet:
         "Ovumcy Cloud ne propose pas encore ce type de sauvegarde pour votre compte. Rien n'a été modifié. Réessayez plus tard.",
       sync_data_from_newer_app:
         "Les données de synchronisation de ce compte ont été enregistrées par une version plus récente de l'application. Mettez l'application à jour, puis réessayez. Rien n'a été modifié.",
       backup_from_earlier_version:
-        "La sauvegarde du serveur a été faite par une version antérieure de l'application, et cette version-ci ne peut pas l'ouvrir. La version antérieure peut encore l'ouvrir et exporter les entrées dans un fichier. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+        "La sauvegarde du serveur a été faite par une version antérieure de l'application, et cette version-ci ne peut pas l'ouvrir. Rien n'a été modifié. Le journal de cet appareil est conservé. Pour récupérer les entrées de cette sauvegarde, prenez un appareil qui a encore la version antérieure : restaurez-y la sauvegarde, exportez toutes les entrées en JSON, puis importez le fichier ici.",
       start_over_waiting:
         "Un nouveau départ lancé sur cet appareil n'est pas terminé, et rien d'autre n'est modifié tant que ce n'est pas décidé. D'ici là, gardez les deux phrases : la précédente et la nouvelle. Pour le terminer, appuyez sur « Terminer le nouveau départ ». Pour y renoncer, envoyez à nouveau la sauvegarde et confirmez-le.",
       signed_out_before_join:
@@ -408,7 +440,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "La phrase est correcte, mais l'appareil nommé « %s » a enregistré une mauvaise clé pour elle, la sauvegarde ne s'ouvre donc pas. Rien n'a été modifié. Le journal de cet appareil est conservé. Sur un autre appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez cet appareil-là. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici.",
       recovery_key_refused_numbered:
-        "La phrase est correcte, mais l'appareil %s de la liste du compte a enregistré une mauvaise clé pour elle, la sauvegarde ne s'ouvre donc pas. Rien n'a été modifié. Le journal de cet appareil est conservé. Sur un autre appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez l'appareil qui porte ce numéro. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici.",
+        "La phrase est correcte, mais l'appareil %s de la liste du compte a enregistré une mauvaise clé pour elle, la sauvegarde ne s'ouvre donc pas. Rien n'a été modifié. Le journal de cet appareil est conservé. Sur un autre appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez l'appareil qui porte ce numéro. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici. Si la liste change avant cela, les numéros peuvent changer aussi : saisissez d'abord la phrase ici, et l'application vous donnera le numéro actuel.",
       removal_waiting:
         "Le retrait d'un appareil que vous avez confirmé plus tôt n'est pas terminé, et aucune sauvegarde n'est envoyée d'ici là. Ouvrez « Appareils de ce compte » sur cet écran et terminez-y le retrait.",
       phrase_change_waiting:
@@ -422,13 +454,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "La liste des appareils de ce compte est presque pleine. Désormais, la phrase de récupération ne peut être changée qu'en retirant un appareil en même temps. Rien n'a été modifié.",
       device_list_full:
-        "La liste des appareils de ce compte est pleine, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+        "La liste des appareils de ce compte n'accepte plus aucun changement, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé. Les appareils de la liste gardent leur sauvegarde. Sur l'un d'eux, sous « Appareils de ce compte », vous verrez comment continuer.",
       join_declined:
         "Cet appareil n'a pas été ajouté au compte. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       join_unfinished:
         "Cet appareil est connecté, mais il n'est pas encore dans la liste des appareils du compte. Le journal présent ici est toujours le précédent. Saisissez de nouveau la phrase de récupération pour terminer.",
       join_unfinished_diary_taken:
         "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil n'est pas encore dans la liste des appareils du compte. Saisissez de nouveau la phrase de récupération pour terminer.",
+      join_backup_not_taken:
+        "Cet appareil est connecté, mais il n'est pas encore dans la liste des appareils du compte. Le journal présent ici est toujours le précédent. Pour laisser un appareil de côté, il faut une nouvelle sauvegarde, et ce compte ne peut pas en recevoir pour l'instant, en général parce que le serveur n'en accepte aucune de cette taille. Saisissez de nouveau la phrase de récupération et, cette fois, les codes de tous les appareils de la liste : aucune nouvelle sauvegarde n'est alors nécessaire. Si ce n'est pas possible, demandez à la personne qui gère le serveur d'autoriser des sauvegardes plus grandes.",
+      join_backup_not_taken_diary_taken:
+        "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil n'est pas encore dans la liste des appareils du compte. Pour laisser un appareil de côté, il faut une nouvelle sauvegarde, et ce compte ne peut pas en recevoir pour l'instant, en général parce que le serveur n'en accepte aucune de cette taille. Saisissez de nouveau la phrase de récupération et, cette fois, les codes de tous les appareils de la liste : aucune nouvelle sauvegarde n'est alors nécessaire. Si ce n'est pas possible, demandez à la personne qui gère le serveur d'autoriser des sauvegardes plus grandes.",
+      join_list_full:
+        "Cet appareil est connecté, mais il ne peut pas entrer dans la liste des appareils du compte : un autre changement vient d'y prendre la dernière place. Le journal présent ici est toujours le précédent. Les appareils de la liste gardent leur sauvegarde. Sur l'un d'eux, sous « Appareils de ce compte », vous verrez comment continuer.",
+      join_list_full_diary_taken:
+        "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil ne peut pas entrer dans la liste des appareils du compte : un autre changement vient d'y prendre la dernière place. Les appareils de la liste gardent leur sauvegarde. Sur l'un d'eux, sous « Appareils de ce compte », vous verrez comment continuer.",
     },
     otherPhonePrompt:
       "La sauvegarde du serveur peut contenir des entrées enregistrées par un autre appareil et absentes de celui-ci. Un envoi maintenant la remplace, et ces entrées sont perdues. La remplacer ?",
@@ -444,13 +484,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   it: {
     errors: {
       sync_server_update_required:
-        "Il tuo server di sincronizzazione non conosce il tipo di backup creato da questa versione dell'app. Aggiorna il server, poi riprova. Non è stato cambiato nulla.",
+        "Il tuo server di sincronizzazione non conosce il tipo di backup creato da questa versione dell'app. Non è stato cambiato nulla, e il diario su questo dispositivo funziona senza il server. Se il server lo gestisci tu, installa la sua versione più recente, poi riprova. Se lo gestisce qualcun altro, chiedi a quella persona di farlo.",
       sync_not_available_yet:
         "Ovumcy Cloud non offre ancora questo tipo di backup per il tuo account. Non è stato cambiato nulla. Riprova più tardi.",
       sync_data_from_newer_app:
         "I dati di sincronizzazione di questo account sono stati salvati da una versione più recente dell'app. Aggiorna l'app, poi riprova. Non è stato cambiato nulla.",
       backup_from_earlier_version:
-        "Il backup sul server è stato creato da una versione precedente dell'app e questa versione non può aprirlo. Quella versione precedente può ancora aprirlo ed esportare le voci in un file. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+        "Il backup sul server è stato creato da una versione precedente dell'app e questa versione non può aprirlo. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Per recuperare le voci di quel backup, usa un dispositivo che ha ancora la versione precedente: ripristina lì il backup, esporta tutte le voci come JSON e importa il file qui.",
       start_over_waiting:
         "Un nuovo inizio avviato su questo dispositivo non è completo, e finché non si decide non viene cambiato nient'altro. Fino ad allora conserva entrambe le frasi: la precedente e la nuova. Per completarlo, premi «Completa il nuovo inizio». Per rinunciarvi, carica di nuovo il backup e confermalo.",
       signed_out_before_join:
@@ -492,7 +532,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "La frase è giusta, ma il dispositivo chiamato «%s» ha salvato una chiave sbagliata per quella frase, quindi il backup non si apre. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Su un altro dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi quel dispositivo. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui.",
       recovery_key_refused_numbered:
-        "La frase è giusta, ma il dispositivo %s nell'elenco dell'account ha salvato una chiave sbagliata per quella frase, quindi il backup non si apre. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Su un altro dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi il dispositivo con quel numero. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui.",
+        "La frase è giusta, ma il dispositivo %s nell'elenco dell'account ha salvato una chiave sbagliata per quella frase, quindi il backup non si apre. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Su un altro dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi il dispositivo con quel numero. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui. Se prima di allora l'elenco cambia, possono cambiare anche i numeri: inserisci prima la frase qui e l'app ti dirà il numero attuale.",
       removal_waiting:
         "La rimozione di un dispositivo che hai confermato prima non è finita, e fino ad allora non viene caricato alcun backup. Apri «Dispositivi di questo account» in questa schermata e finisci lì la rimozione.",
       phrase_change_waiting:
@@ -506,13 +546,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "L'elenco dei dispositivi di questo account è quasi pieno. D'ora in poi la frase di recupero si può cambiare solo insieme alla rimozione di un dispositivo. Non è stato modificato nulla.",
       device_list_full:
-        "L'elenco dei dispositivi di questo account è pieno, quindi non se ne possono più aggiungere. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+        "L'elenco dei dispositivi di questo account non accetta più modifiche, quindi non si può aggiungere nessun altro dispositivo. Non è stato cambiato nulla. Il diario su questo dispositivo resta. I dispositivi nell'elenco mantengono il loro backup. Su uno di essi, in «Dispositivi di questo account», vedrai come proseguire.",
       join_declined:
         "Questo dispositivo non è stato aggiunto all'account. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       join_unfinished:
         "Su questo dispositivo l'accesso è stato eseguito, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Il diario qui è ancora quello di prima. Inserisci di nuovo la frase di recupero per finire.",
       join_unfinished_diary_taken:
         "Il diario del backup è ora su questo dispositivo, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Inserisci di nuovo la frase di recupero per finire.",
+      join_backup_not_taken:
+        "Su questo dispositivo l'accesso è stato eseguito, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Il diario qui è ancora quello di prima. Per lasciare fuori un dispositivo serve un nuovo backup, e questo account ora non può riceverne uno, di solito perché il server non ne accetta di queste dimensioni. Inserisci di nuovo la frase di recupero e, questa volta, i codici di tutti i dispositivi nell'elenco: così non serve un nuovo backup. Se non è possibile, chiedi a chi gestisce il server di consentire backup più grandi.",
+      join_backup_not_taken_diary_taken:
+        "Il diario del backup è ora su questo dispositivo, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Per lasciare fuori un dispositivo serve un nuovo backup, e questo account ora non può riceverne uno, di solito perché il server non ne accetta di queste dimensioni. Inserisci di nuovo la frase di recupero e, questa volta, i codici di tutti i dispositivi nell'elenco: così non serve un nuovo backup. Se non è possibile, chiedi a chi gestisce il server di consentire backup più grandi.",
+      join_list_full:
+        "Su questo dispositivo l'accesso è stato eseguito, ma il dispositivo non può entrare nell'elenco dei dispositivi dell'account: un'altra modifica ha appena occupato l'ultimo posto. Il diario qui è ancora quello di prima. I dispositivi nell'elenco mantengono il loro backup. Su uno di essi, in «Dispositivi di questo account», vedrai come proseguire.",
+      join_list_full_diary_taken:
+        "Il diario del backup è ora su questo dispositivo, ma il dispositivo non può entrare nell'elenco dei dispositivi dell'account: un'altra modifica ha appena occupato l'ultimo posto. I dispositivi nell'elenco mantengono il loro backup. Su uno di essi, in «Dispositivi di questo account», vedrai come proseguire.",
     },
     otherPhonePrompt:
       "Il backup sul server può contenere voci salvate da un altro dispositivo che questo non ha. Se carichi ora, quel backup viene sostituito e quelle voci vanno perse. Sostituirlo?",
@@ -528,13 +576,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   da: {
     errors: {
       sync_server_update_required:
-        "Din synkroniseringsserver kender ikke den slags backup, som denne version af appen laver. Opdater serveren, og prøv igen. Intet blev ændret.",
+        "Din synkroniseringsserver kender ikke den slags backup, som denne version af appen laver. Intet blev ændret, og dagbogen på denne enhed virker uden serveren. Hvis du selv driver serveren, så installér dens nyeste version, og prøv igen. Hvis en anden driver den, så bed vedkommende om det.",
       sync_not_available_yet:
         "Ovumcy Cloud tilbyder endnu ikke denne slags backup til din konto. Intet blev ændret. Prøv igen senere.",
       sync_data_from_newer_app:
         "Kontoens synkroniseringsdata er gemt af en nyere version af appen. Opdater appen, og prøv igen. Intet blev ændret.",
       backup_from_earlier_version:
-        "Backuppen på serveren er lavet af en tidligere version af appen, og denne version kan ikke åbne den. Den tidligere version kan stadig åbne den og eksportere registreringerne til en fil. Intet blev ændret. Dagbogen på denne enhed bevares.",
+        "Backuppen på serveren er lavet af en tidligere version af appen, og denne version kan ikke åbne den. Intet blev ændret. Dagbogen på denne enhed bevares. Vil du have registreringerne ud af den backup, så brug en enhed, der stadig har den tidligere version: Gendan backuppen dér, eksportér alle registreringer som JSON, og importér filen her.",
       start_over_waiting:
         "En ny start, der blev begyndt på denne enhed, er ikke afsluttet, og intet andet ændres, før det er afgjort. Behold indtil da begge fraser: den tidligere og den nye. Tryk på “Afslut den nye start” for at afslutte den. Hvis du vil opgive den, så upload igen, og bekræft det.",
       signed_out_before_join:
@@ -576,7 +624,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "Frasen er rigtig, men enheden med navnet “%s” har gemt en forkert nøgle til den, så backuppen kan ikke åbnes. Intet blev ændret. Dagbogen på denne enhed bevares. Åbn “Enheder på denne konto” på en anden enhed, der stadig er på kontoen, og fjern den enhed. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen.",
       recovery_key_refused_numbered:
-        "Frasen er rigtig, men enhed %s på kontoens liste har gemt en forkert nøgle til den, så backuppen kan ikke åbnes. Intet blev ændret. Dagbogen på denne enhed bevares. Åbn “Enheder på denne konto” på en anden enhed, der stadig er på kontoen, og fjern enheden med det nummer. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen.",
+        "Frasen er rigtig, men enhed %s på kontoens liste har gemt en forkert nøgle til den, så backuppen kan ikke åbnes. Intet blev ændret. Dagbogen på denne enhed bevares. Åbn “Enheder på denne konto” på en anden enhed, der stadig er på kontoen, og fjern enheden med det nummer. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen. Hvis listen ændres inden da, kan numrene også ændre sig: Indtast først frasen her, så siger appen det nuværende nummer.",
       removal_waiting:
         "Fjernelsen af en enhed, som du har bekræftet tidligere, er ikke færdig, og indtil da uploades ingen backup. Åbn “Enheder på denne konto” på denne skærm, og gør fjernelsen færdig der.",
       phrase_change_waiting:
@@ -590,13 +638,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Listen over enheder på denne konto er næsten fuld. Fra nu af kan gendannelsesfrasen kun ændres sammen med fjernelsen af en enhed. Intet blev ændret.",
       device_list_full:
-        "Listen over kontoens enheder er fuld, så der kan ikke tilføjes flere. Intet blev ændret. Dagbogen på denne enhed bevares.",
+        "Listen over kontoens enheder tager ikke imod flere ændringer, så der kan ikke tilføjes flere enheder. Intet blev ændret. Dagbogen på denne enhed bevares. Enhederne på listen beholder deres backup. På en af dem kan du under “Enheder på denne konto” se, hvordan du kommer videre.",
       join_declined:
         "Denne enhed blev ikke føjet til kontoen. Intet blev ændret. Dagbogen på denne enhed bevares.",
       join_unfinished:
         "Enheden er logget ind, men står endnu ikke på listen over kontoens enheder. Dagbogen her er stadig den tidligere. Indtast gendannelsesfrasen igen for at blive færdig.",
       join_unfinished_diary_taken:
         "Dagbogen fra backuppen er nu på denne enhed, men enheden står endnu ikke på listen over kontoens enheder. Indtast gendannelsesfrasen igen for at blive færdig.",
+      join_backup_not_taken:
+        "Enheden er logget ind, men står endnu ikke på listen over kontoens enheder. Dagbogen her er stadig den tidligere. Når en enhed skal udelades, kræver det en ny backup, og den kan kontoen ikke tage imod nu, som regel fordi serveren ikke accepterer nogen i den størrelse. Indtast gendannelsesfrasen igen og denne gang koderne for alle enheder på listen: Så er en ny backup ikke nødvendig. Hvis det ikke er muligt, så bed den, der driver serveren, om at tillade større backupper.",
+      join_backup_not_taken_diary_taken:
+        "Dagbogen fra backuppen er nu på denne enhed, men enheden står endnu ikke på listen over kontoens enheder. Når en enhed skal udelades, kræver det en ny backup, og den kan kontoen ikke tage imod nu, som regel fordi serveren ikke accepterer nogen i den størrelse. Indtast gendannelsesfrasen igen og denne gang koderne for alle enheder på listen: Så er en ny backup ikke nødvendig. Hvis det ikke er muligt, så bed den, der driver serveren, om at tillade større backupper.",
+      join_list_full:
+        "Enheden er logget ind, men kan ikke komme på listen over kontoens enheder: En anden ændring har lige taget den sidste plads. Dagbogen her er stadig den tidligere. Enhederne på listen beholder deres backup. På en af dem kan du under “Enheder på denne konto” se, hvordan du kommer videre.",
+      join_list_full_diary_taken:
+        "Dagbogen fra backuppen er nu på denne enhed, men enheden kan ikke komme på listen over kontoens enheder: En anden ændring har lige taget den sidste plads. Enhederne på listen beholder deres backup. På en af dem kan du under “Enheder på denne konto” se, hvordan du kommer videre.",
     },
     otherPhonePrompt:
       "Backuppen på serveren kan indeholde registreringer, som en anden enhed har gemt, og som denne enhed ikke har. Hvis du uploader nu, erstattes den, og de registreringer går tabt. Vil du erstatte den?",
@@ -612,13 +668,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
   ms: {
     errors: {
       sync_server_update_required:
-        "Pelayan segerak anda tidak mengenali jenis sandaran yang dibuat oleh versi aplikasi ini. Kemas kini pelayan, kemudian cuba lagi. Tiada apa-apa diubah.",
+        "Pelayan segerak anda tidak mengenali jenis sandaran yang dibuat oleh versi aplikasi ini. Tiada apa-apa diubah, dan diari pada peranti ini berfungsi tanpa pelayan. Jika anda sendiri mengendalikan pelayan itu, pasang versi terbaharunya, kemudian cuba lagi. Jika orang lain mengendalikannya, minta mereka melakukannya.",
       sync_not_available_yet:
         "Ovumcy Cloud belum menawarkan jenis sandaran ini untuk akaun anda. Tiada apa-apa diubah. Sila cuba lagi kemudian.",
       sync_data_from_newer_app:
         "Data segerak akaun ini disimpan oleh versi aplikasi yang lebih baharu. Kemas kini aplikasi, kemudian cuba lagi. Tiada apa-apa diubah.",
       backup_from_earlier_version:
-        "Sandaran pada pelayan dibuat oleh versi aplikasi yang lebih lama, dan versi ini tidak boleh membukanya. Versi lama itu masih boleh membukanya dan mengeksport rekod ke dalam fail. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+        "Sandaran pada pelayan dibuat oleh versi aplikasi yang lebih lama, dan versi ini tidak boleh membukanya. Tiada apa-apa diubah. Diari pada peranti ini kekal. Untuk mendapatkan rekod daripada sandaran itu, gunakan peranti yang masih mempunyai versi lama: pulihkan sandaran di sana, eksport semua rekod sebagai JSON, kemudian import fail itu di sini.",
       start_over_waiting:
         "Permulaan semula yang dimulakan pada peranti ini belum selesai, dan tiada apa-apa lain diubah sebelum itu diputuskan. Sehingga itu simpan kedua-dua frasa: yang terdahulu dan yang baharu. Untuk menyelesaikannya, tekan “Selesaikan permulaan semula”. Untuk membatalkannya, muat naik semula dan sahkannya.",
       signed_out_before_join:
@@ -660,7 +716,7 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       recovery_key_refused_named:
         "Frasa itu betul, tetapi peranti bernama “%s” menyimpan kunci yang salah untuknya, jadi sandaran tidak dapat dibuka. Tiada apa-apa diubah. Diari pada peranti ini kekal. Pada peranti lain yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti tersebut. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi.",
       recovery_key_refused_numbered:
-        "Frasa itu betul, tetapi peranti %s dalam senarai akaun menyimpan kunci yang salah untuknya, jadi sandaran tidak dapat dibuka. Tiada apa-apa diubah. Diari pada peranti ini kekal. Pada peranti lain yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti dengan nombor itu. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi.",
+        "Frasa itu betul, tetapi peranti %s dalam senarai akaun menyimpan kunci yang salah untuknya, jadi sandaran tidak dapat dibuka. Tiada apa-apa diubah. Diari pada peranti ini kekal. Pada peranti lain yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti dengan nombor itu. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi. Jika senarai berubah sebelum itu, nombornya juga boleh berubah: masukkan frasa itu di sini dahulu, dan aplikasi akan menyebut nombor yang terkini.",
       removal_waiting:
         "Pembuangan peranti yang anda sahkan sebelum ini belum selesai, dan sandaran tidak dimuat naik sehingga ia selesai. Buka “Peranti dalam akaun ini” pada skrin ini dan selesaikan pembuangan di sana.",
       phrase_change_waiting:
@@ -674,13 +730,21 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       phrase_needs_removal:
         "Senarai peranti akaun ini hampir penuh. Mulai sekarang frasa pemulihan hanya boleh ditukar bersama pembuangan sebuah peranti. Tiada apa-apa yang diubah.",
       device_list_full:
-        "Senarai peranti akaun ini sudah penuh, jadi tiada peranti lagi boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+        "Senarai peranti akaun ini tidak menerima perubahan lagi, jadi tiada peranti lain boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal. Peranti dalam senarai mengekalkan sandarannya. Pada salah satu peranti itu, di bawah “Peranti dalam akaun ini”, anda akan melihat cara untuk meneruskan.",
       join_declined:
         "Peranti ini tidak ditambahkan pada akaun. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       join_unfinished:
         "Peranti ini sudah dilog masuk, tetapi belum berada dalam senarai peranti akaun. Diari di sini masih yang terdahulu. Masukkan frasa pemulihan sekali lagi untuk menyelesaikannya.",
       join_unfinished_diary_taken:
         "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini belum berada dalam senarai peranti akaun. Masukkan frasa pemulihan sekali lagi untuk menyelesaikannya.",
+      join_backup_not_taken:
+        "Peranti ini sudah dilog masuk, tetapi belum berada dalam senarai peranti akaun. Diari di sini masih yang terdahulu. Untuk meninggalkan sesuatu peranti, sandaran baharu diperlukan, dan akaun ini tidak dapat menerimanya sekarang, biasanya kerana pelayan tidak menerima sandaran sebesar ini. Masukkan frasa pemulihan sekali lagi dan kali ini kod semua peranti dalam senarai: sandaran baharu tidak diperlukan lagi. Jika itu tidak mungkin, minta orang yang mengendalikan pelayan membenarkan sandaran yang lebih besar.",
+      join_backup_not_taken_diary_taken:
+        "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini belum berada dalam senarai peranti akaun. Untuk meninggalkan sesuatu peranti, sandaran baharu diperlukan, dan akaun ini tidak dapat menerimanya sekarang, biasanya kerana pelayan tidak menerima sandaran sebesar ini. Masukkan frasa pemulihan sekali lagi dan kali ini kod semua peranti dalam senarai: sandaran baharu tidak diperlukan lagi. Jika itu tidak mungkin, minta orang yang mengendalikan pelayan membenarkan sandaran yang lebih besar.",
+      join_list_full:
+        "Peranti ini sudah dilog masuk, tetapi tidak dapat masuk ke dalam senarai peranti akaun: perubahan lain baru sahaja mengambil tempat terakhir. Diari di sini masih yang terdahulu. Peranti dalam senarai mengekalkan sandarannya. Pada salah satu peranti itu, di bawah “Peranti dalam akaun ini”, anda akan melihat cara untuk meneruskan.",
+      join_list_full_diary_taken:
+        "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini tidak dapat masuk ke dalam senarai peranti akaun: perubahan lain baru sahaja mengambil tempat terakhir. Peranti dalam senarai mengekalkan sandarannya. Pada salah satu peranti itu, di bawah “Peranti dalam akaun ini”, anda akan melihat cara untuk meneruskan.",
     },
     otherPhonePrompt:
       "Sandaran pada pelayan mungkin mengandungi rekod yang disimpan oleh peranti lain dan tiada pada peranti ini. Memuat naik sekarang akan menggantikan sandaran itu, dan rekod tersebut akan hilang. Gantikan?",

@@ -31,6 +31,7 @@ import {
   buildRestartQuestionView,
   describeNothingToRestart,
   describeRestartFailure,
+  findListOffer,
   findRestartOffer,
   type RestartOutcome,
 } from "../../../services/restart-view-service";
@@ -569,6 +570,17 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     const wasWaitedFor = run.finish();
     noteReport(result, run.hasShownPhrase());
     if (isOver(run, opening, wasWaitedFor)) {
+      if (result.ok && result.removed.length > 0 && run.isOfThisAccount()) {
+        // No later opening of the list says that these devices are out now.
+        core.setAccountStatusMessage(
+          [
+            phraseCopy.result.removalFinished,
+            ...(result.sessions === "needs_credentials"
+              ? [copy.result.sessionsNeedCredentials]
+              : []),
+          ].join(" "),
+        );
+      }
       return;
     }
     // Left while it was being read, it can still have finished an earlier change.
@@ -992,7 +1004,8 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     const failure = describeRestartFailure(errorCode, restartCopy) ?? describeRefusal(result);
     if (isFromList) {
       setMessage(failure);
-      setRefusedCode(errorCode);
+      // A full list can still be read, so no new refusal would offer the way again.
+      setRefusedCode(refusedCode === "device_list_full" ? refusedCode : errorCode);
       await read(devices, opening);
       return;
     }
@@ -1346,7 +1359,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       ? "waiting"
       : findRestartOffer(core.errorState?.code);
   // The card about the phrase finishes a start-over that waits.
-  const listOffer = isStartOverWaiting ? null : findRestartOffer(refusedCode);
+  const listOffer = isStartOverWaiting ? null : findListOffer(refusedCode);
   return {
     copy,
     names,

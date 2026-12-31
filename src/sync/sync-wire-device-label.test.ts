@@ -1,6 +1,6 @@
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 
-import { wireDeviceLabel } from "./sync-wire-device-label";
+import { shownDeviceLabel, wireDeviceLabel } from "./sync-wire-device-label";
 
 const mockSwitch = { PROTOCOL_V2_ENABLED: false };
 jest.mock("./protocol-v2-switch", () => ({
@@ -23,4 +23,13 @@ it("sends the same word for everyone under protocol v2, of a length that servers
   const { length } = utf8ToBytes([...sent][0]!);
   expect(length).toBeGreaterThanOrEqual(2);
   expect(length).toBeLessThanOrEqual(64);
+});
+
+it("shows that word as no name under protocol v2 alone", () => {
+  mockSwitch.PROTOCOL_V2_ENABLED = true;
+  const word = wireDeviceLabel(NAMES[0]!);
+  expect([word, ` ${word} `, NAMES[0]!].map(shownDeviceLabel)).toEqual(["", "", NAMES[0]]);
+  mockSwitch.PROTOCOL_V2_ENABLED = false;
+  // Then somebody typed it.
+  expect(shownDeviceLabel(` ${word} `)).toBe(word);
 });

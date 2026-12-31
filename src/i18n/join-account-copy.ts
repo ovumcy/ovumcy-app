@@ -76,7 +76,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Read this before you confirm.",
     diary: {
       replaced:
-        "The diary on this device will be lost. The one from the account's backup takes its place. Records that are only on this device, and changes made since its last upload, cannot be recovered.",
+        "The diary on this device will be lost. The one from the account's backup takes its place. Records that are only on this device, and changes made since its last upload, cannot be recovered. To keep days that are recorded only here, cancel and first export them as JSON in Settings. Once the device has joined, import the file: it adds only the days that the diary then lacks.",
       kept: "The diary on this device stays.",
       uploaded:
         "The diary on this device stays. The account has no backup yet, so this diary becomes the first one, now or with your next upload.",
@@ -170,7 +170,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Прочитайте, прежде чем подтверждать.",
     diary: {
       replaced:
-        "Дневник на этом устройстве пропадёт. Его место займёт дневник из резервной копии аккаунта. Записи, которые есть только здесь, и изменения после последней отправки вернуть нельзя.",
+        "Дневник на этом устройстве пропадёт. Его место займёт дневник из резервной копии аккаунта. Записи, которые есть только здесь, и изменения после последней отправки вернуть нельзя. Чтобы сохранить дни, записанные только здесь, нажмите «Отмена» и сначала экспортируйте их в JSON в настройках. Когда устройство будет в аккаунте, импортируйте файл: он добавит только те дни, которых в дневнике тогда не будет.",
       kept: "Дневник на этом устройстве остаётся.",
       uploaded:
         "Дневник на этом устройстве остаётся. Резервной копии у аккаунта ещё нет, поэтому первой станет этот дневник: сейчас или при следующей отправке.",
@@ -263,7 +263,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Lee esto antes de confirmar.",
     diary: {
       replaced:
-        "El diario de este dispositivo se perderá. Ocupará su lugar el de la copia de la cuenta. Los registros que solo están en este dispositivo y los cambios hechos desde su última subida no se pueden recuperar.",
+        "El diario de este dispositivo se perderá. Ocupará su lugar el de la copia de la cuenta. Los registros que solo están en este dispositivo y los cambios hechos desde su última subida no se pueden recuperar. Para conservar los días registrados solo aquí, cancela y expórtalos primero como JSON en Ajustes. Cuando el dispositivo esté en la cuenta, importa el archivo: solo añade los días que falten entonces en el diario.",
       kept: "El diario de este dispositivo se conserva.",
       uploaded:
         "El diario de este dispositivo se conserva. La cuenta aún no tiene ninguna copia, así que este diario será la primera, ahora o con tu próxima subida.",
@@ -357,7 +357,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Lesen Sie das, bevor Sie bestätigen.",
     diary: {
       replaced:
-        "Das Tagebuch auf diesem Gerät geht verloren. An seine Stelle tritt das Tagebuch aus der Sicherung des Kontos. Einträge, die es nur auf diesem Gerät gibt, und Änderungen seit dem letzten Hochladen lassen sich nicht wiederherstellen.",
+        "Das Tagebuch auf diesem Gerät geht verloren. An seine Stelle tritt das Tagebuch aus der Sicherung des Kontos. Einträge, die es nur auf diesem Gerät gibt, und Änderungen seit dem letzten Hochladen lassen sich nicht wiederherstellen. Um Tage zu behalten, die nur hier eingetragen sind, brechen Sie ab und exportieren Sie sie zuerst in den Einstellungen als JSON. Wenn das Gerät im Konto ist, importieren Sie die Datei: Sie ergänzt nur die Tage, die dem Tagebuch dann fehlen.",
       kept: "Das Tagebuch auf diesem Gerät bleibt erhalten.",
       uploaded:
         "Das Tagebuch auf diesem Gerät bleibt erhalten. Das Konto hat noch keine Sicherung, daher wird dieses Tagebuch die erste: jetzt oder mit Ihrem nächsten Hochladen.",
@@ -454,7 +454,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Lisez ceci avant de confirmer.",
     diary: {
       replaced:
-        "Le journal de cet appareil sera perdu. Celui de la sauvegarde du compte prendra sa place. Les entrées qui ne sont que sur cet appareil et les changements faits depuis son dernier envoi ne pourront pas être récupérés.",
+        "Le journal de cet appareil sera perdu. Celui de la sauvegarde du compte prendra sa place. Les entrées qui ne sont que sur cet appareil et les changements faits depuis son dernier envoi ne pourront pas être récupérés. Pour garder les jours notés seulement ici, annulez et exportez-les d'abord en JSON dans les réglages. Une fois l'appareil dans le compte, importez le fichier : il n'ajoute que les jours qui manquent alors au journal.",
       kept: "Le journal de cet appareil est conservé.",
       uploaded:
         "Le journal de cet appareil est conservé. Le compte n'a pas encore de sauvegarde, ce journal devient donc la première, maintenant ou lors de votre prochain envoi.",
@@ -548,7 +548,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Leggi prima di confermare.",
     diary: {
       replaced:
-        "Il diario su questo dispositivo andrà perso. Al suo posto ci sarà quello del backup dell'account. Le voci presenti solo su questo dispositivo e le modifiche fatte dopo l'ultimo caricamento non si possono recuperare.",
+        "Il diario su questo dispositivo andrà perso. Al suo posto ci sarà quello del backup dell'account. Le voci presenti solo su questo dispositivo e le modifiche fatte dopo l'ultimo caricamento non si possono recuperare. Per conservare i giorni registrati solo qui, annulla ed esportali prima come JSON nelle Impostazioni. Quando il dispositivo sarà nell'account, importa il file: aggiunge solo i giorni che allora mancano nel diario.",
       kept: "Il diario su questo dispositivo resta.",
       uploaded:
         "Il diario su questo dispositivo resta. L'account non ha ancora un backup, quindi questo diario diventa il primo, ora o con il prossimo caricamento.",
@@ -642,7 +642,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Læs dette, før du bekræfter.",
     diary: {
       replaced:
-        "Dagbogen på denne enhed går tabt. Dagbogen fra kontoens backup træder i stedet. Registreringer, som kun findes på denne enhed, og ændringer siden sidste upload kan ikke gendannes.",
+        "Dagbogen på denne enhed går tabt. Dagbogen fra kontoens backup træder i stedet. Registreringer, som kun findes på denne enhed, og ændringer siden sidste upload kan ikke gendannes. Vil du beholde dage, der kun er registreret her, så annullér, og eksportér dem først som JSON i Indstillinger. Importér filen, når enheden er med i kontoen: den tilføjer kun de dage, som dagbogen da mangler.",
       kept: "Dagbogen på denne enhed bevares.",
       uploaded:
         "Dagbogen på denne enhed bevares. Kontoen har endnu ingen backup, så denne dagbog bliver den første, nu eller ved din næste upload.",
@@ -736,7 +736,7 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     readFirst: "Baca ini sebelum anda mengesahkan.",
     diary: {
       replaced:
-        "Diari pada peranti ini akan hilang. Diari daripada sandaran akaun mengambil tempatnya. Catatan yang hanya ada pada peranti ini dan perubahan selepas muat naik terakhirnya tidak dapat dipulihkan.",
+        "Diari pada peranti ini akan hilang. Diari daripada sandaran akaun mengambil tempatnya. Catatan yang hanya ada pada peranti ini dan perubahan selepas muat naik terakhirnya tidak dapat dipulihkan. Untuk menyimpan hari yang hanya direkodkan di sini, batalkan dan eksport dahulu sebagai JSON dalam Tetapan. Setelah peranti berada dalam akaun, import fail itu: ia hanya menambah hari yang belum ada dalam diari ketika itu.",
       kept: "Diari pada peranti ini kekal.",
       uploaded:
         "Diari pada peranti ini kekal. Akaun belum mempunyai sandaran, jadi diari ini menjadi yang pertama, sekarang atau semasa muat naik anda yang seterusnya.",

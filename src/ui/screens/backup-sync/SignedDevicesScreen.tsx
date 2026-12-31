@@ -24,6 +24,8 @@ import type { BackupSyncSignedDevicesConcern } from "./useBackupSyncSignedDevice
 export type SignedDevicesScreenProps = {
   concern: BackupSyncSignedDevicesConcern;
   onRestore: () => void;
+  // Opens over the list, which is there again after it.
+  onShowCode: () => void;
   restoreLabel: string;
   stepUpCopy: RecoveryKeyStepUpCopy;
   // Of the button on the sync screen by which an unfinished change can be given up.
@@ -38,6 +40,7 @@ export type SignedDevicesScreenProps = {
 export function SignedDevicesScreen({
   concern,
   onRestore,
+  onShowCode,
   restoreLabel,
   stepUpCopy,
   uploadLabel,
@@ -170,10 +173,28 @@ export function SignedDevicesScreen({
               );
             })}
             <Text style={styles.helper}>{names.nameHint}</Text>
-            <Text style={styles.helper} testID="signed-devices-own-earlier">
-              {copy.list.ownEarlierEntry}
-            </Text>
+            {list.devices.length === 1 ? (
+              <Text style={styles.body} testID="signed-devices-only-this">
+                {copy.list.onlyThisDevice}
+              </Text>
+            ) : (
+              <Text style={styles.helper} testID="signed-devices-own-earlier">
+                {copy.list.ownEarlierEntry}
+              </Text>
+            )}
           </FeatureCard>
+          {isPhraseUndecided || concern.listOffer ? null : (
+            <FeatureCard testID="signed-devices-add" title={copy.list.addTitle}>
+              <Text style={styles.body}>{copy.list.addBody}</Text>
+              <AppButton
+                disabled={isBusy || concern.isConfirming}
+                label={names.ownCode.openLabel}
+                onPress={onShowCode}
+                testID="signed-devices-show-code"
+                variant="secondary"
+              />
+            </FeatureCard>
+          )}
           {isPhraseUndecided || list.hasOpenPhrase ? null : (
             <FeatureCard testID="signed-devices-change-phrase-card" title={phraseCopy.card.title}>
               <Text style={styles.body}>{phraseCopy.card.body}</Text>
@@ -425,7 +446,7 @@ function RemovalResult({
   onRestore,
   restoreLabel,
   stepUpCopy,
-}: Omit<SignedDevicesScreenProps, "uploadLabel">) {
+}: Omit<SignedDevicesScreenProps, "onShowCode" | "uploadLabel">) {
   const styles = useThemedStyles(createStyles);
   const { copy, isBusy, names, outcome, phraseCopy, statement, stepUpPrompt } = concern;
   if (outcome === null) {

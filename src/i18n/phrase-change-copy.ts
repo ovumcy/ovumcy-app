@@ -134,7 +134,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "These devices came into the account through a device that is no longer in the list. If you did not add a device yourself, it can belong to someone else. Answer for each one.",
       needsRemoval:
         "The list of devices is almost full. The phrase can only be changed now if at least one of these devices is removed too.",
-      nobodyLeaves: "Nothing was sent. At least one of these devices has to be removed.",
+      nobodyLeaves: "Your answer was not sent. At least one of these devices has to be removed.",
       prompt: "Go on to the new recovery phrase?",
       accept: "Go on",
     },
@@ -269,7 +269,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Эти устройства попали в аккаунт через устройство, которого уже нет в списке. Если вы не добавляли устройство сами, оно может быть чужим. Ответьте про каждое.",
       needsRemoval:
         "Список устройств почти заполнен. Сейчас сменить фразу можно, только если убрать и хотя бы одно из этих устройств.",
-      nobodyLeaves: "Ничего не отправлено. Нужно убрать хотя бы одно из этих устройств.",
+      nobodyLeaves: "Ваш ответ не отправлен. Нужно убрать хотя бы одно из этих устройств.",
       prompt: "Перейти к новой фразе восстановления?",
       accept: "Продолжить",
     },
@@ -404,7 +404,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Estos dispositivos entraron en la cuenta a través de un dispositivo que ya no está en la lista. Si no añadiste tú un dispositivo, puede ser de otra persona. Responde por cada uno.",
       needsRemoval:
         "La lista de dispositivos está casi llena. Ahora la frase solo se puede cambiar si también se quita al menos uno de estos dispositivos.",
-      nobodyLeaves: "No se ha enviado nada. Hay que quitar al menos uno de estos dispositivos.",
+      nobodyLeaves: "Tu respuesta no se ha enviado. Hay que quitar al menos uno de estos dispositivos.",
       prompt: "¿Pasar a la nueva frase de recuperación?",
       accept: "Seguir",
     },
@@ -541,7 +541,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       needsRemoval:
         "Die Geräteliste ist fast voll. Die Phrase lässt sich jetzt nur ändern, wenn auch mindestens eines dieser Geräte entfernt wird.",
       nobodyLeaves:
-        "Es wurde nichts gesendet. Mindestens eines dieser Geräte muss entfernt werden.",
+        "Ihre Antwort wurde nicht gesendet. Mindestens eines dieser Geräte muss entfernt werden.",
       prompt: "Weiter zur neuen Wiederherstellungsphrase?",
       accept: "Weiter",
     },
@@ -681,7 +681,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Ces appareils sont entrés dans le compte par un appareil qui n'est plus dans la liste. Si vous n'avez pas ajouté un appareil vous-même, il peut appartenir à quelqu'un d'autre. Répondez pour chacun.",
       needsRemoval:
         "La liste des appareils est presque pleine. La phrase ne peut être changée maintenant que si au moins un de ces appareils est aussi retiré.",
-      nobodyLeaves: "Rien n'a été envoyé. Au moins un de ces appareils doit être retiré.",
+      nobodyLeaves: "Votre réponse n'a pas été envoyée. Au moins un de ces appareils doit être retiré.",
       prompt: "Passer à la nouvelle phrase de récupération ?",
       accept: "Continuer",
     },
@@ -822,7 +822,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       needsRemoval:
         "L'elenco dei dispositivi è quasi pieno. Ora la frase si può cambiare solo se viene rimosso anche almeno uno di questi dispositivi.",
       nobodyLeaves:
-        "Non è stato inviato nulla. Almeno uno di questi dispositivi deve essere rimosso.",
+        "La tua risposta non è stata inviata. Almeno uno di questi dispositivi deve essere rimosso.",
       prompt: "Passare alla nuova frase di recupero?",
       accept: "Continua",
     },
@@ -957,7 +957,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
         "Disse enheder kom ind på kontoen gennem en enhed, der ikke længere er på listen. Hvis du ikke selv har tilføjet en enhed, kan den tilhøre en anden. Svar for hver af dem.",
       needsRemoval:
         "Listen over enheder er næsten fuld. Frasen kan kun skiftes nu, hvis mindst en af disse enheder også fjernes.",
-      nobodyLeaves: "Der blev ikke sendt noget. Mindst en af disse enheder skal fjernes.",
+      nobodyLeaves: "Dit svar blev ikke sendt. Mindst en af disse enheder skal fjernes.",
       prompt: "Vil du gå videre til den nye gendannelsesfrase?",
       accept: "Gå videre",
     },
@@ -1093,7 +1093,7 @@ const STRINGS: Record<InterfaceLanguage, PhraseChangeCopy> = {
       needsRemoval:
         "Senarai peranti hampir penuh. Frasa hanya boleh ditukar sekarang jika sekurang-kurangnya satu daripada peranti ini turut dibuang.",
       nobodyLeaves:
-        "Tiada apa-apa dihantar. Sekurang-kurangnya satu daripada peranti ini perlu dibuang.",
+        "Jawapan anda tidak dihantar. Sekurang-kurangnya satu daripada peranti ini perlu dibuang.",
       prompt: "Teruskan ke frasa pemulihan baharu?",
       accept: "Teruskan",
     },

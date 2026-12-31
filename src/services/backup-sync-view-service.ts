@@ -7,6 +7,7 @@ import {
   type SyncPreferencesRecord,
 } from "../sync/sync-contract";
 import type { SyncDeviceManagementErrorCode } from "../sync/sync-client-service";
+import { shownDeviceLabel } from "../sync/sync-wire-device-label";
 import type { ManagedCloudActiveSubscription } from "../sync/managed-cloud-api-client";
 import type {
   LoadedSettingsState,
@@ -531,7 +532,7 @@ export function buildBackupSyncDeviceListView(
 ): BackupSyncDeviceListItemView[] {
   return devices.map((device) => ({
     deviceID: device.deviceID,
-    label: device.deviceLabel.trim() || copy.fallbackDeviceLabel,
+    label: shownDeviceLabel(device.deviceLabel) || copy.fallbackDeviceLabel,
     lastSeenText: formatSettingsLastSync(device.lastSeenAt, locale),
     isCurrentDevice: device.deviceID === currentDeviceID,
   }));
@@ -615,6 +616,9 @@ export function needsPhraseToJoin(errorCode: string | undefined): boolean {
     case "device_list_refused":
     case "join_unfinished":
     case "join_unfinished_diary_taken":
+    // With the codes of all devices no new backup is needed, and the phrase goes on.
+    case "join_backup_not_taken":
+    case "join_backup_not_taken_diary_taken":
       return true;
     default:
       return false;

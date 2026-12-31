@@ -1058,6 +1058,92 @@ describe("a stop after the answer", () => {
     expect(phone.client.writeState).not.toHaveBeenCalled();
   });
 
+  it("before the old place was given up asks again before the diary is replaced", async () => {
+    const { server, owner } = await createAccount();
+    const phone = await createOwnPhone(server);
+    await phone.recover();
+    const removed = await phone.ownID();
+    await change(server, owner, (own) => removeDevices({ ...own, deviceIDs: [removed] }));
+    await backUpAgain(owner, BACKUP_DAY);
+    await phone.keep("2026-03-05");
+    const kept = await phone.days();
+    jest.spyOn(joinEngine, "leaveOldPlace").mockRejectedValueOnce(new Error("killed"));
+    expect(await phone.adopt()).toMatchObject(refusal("join_unfinished"));
+    expect(await phone.days()).toEqual(kept);
+
+    // The notes about the diary are gone with the earlier keys, so nothing says "kept".
+    phone.ask.mockResolvedValueOnce(null);
+    expect(await phone.adopt()).toMatchObject({ ok: false });
+    expect(questions(phone).at(-1)).toMatchObject({ diary: "replaced" });
+    expect(await phone.days()).toEqual(kept);
+  });
+
+  it.each([
+    ["because the account takes no backup of this size", "backup_too_large"],
+    ["because the account takes no further backup", "no_further_backup"],
+  ] as const)("%s says that keeping every device goes on", async (_, status) => {
+    const { server, owner } = await createAccount();
+    await joinWithPhrase(createPhone(server, "tablet"), server, RECOVERY);
+    const phone = await createOwnPhone(server);
+    phone.ask.mockImplementationOnce(async () => ({
+      keepCodes: codesOf(server, [owner.context.deviceID]),
+    }));
+    jest.spyOn(joinEngine, "joinAccount").mockResolvedValueOnce({ status });
+
+    expect(await phone.recover()).toMatchObject({
+      ...refusal("join_backup_not_taken_diary_taken"),
+      signedIn: { ok: true },
+    });
+    expect(await phone.days()).toEqual([BACKUP_DAY]);
+    // With every code entered no new backup is sent.
+    expect(await phone.adopt()).toMatchObject({ ok: true });
+    expect(phone.client.putBackup).not.toHaveBeenCalled();
+    expect(idsOf(server)).toHaveLength(3);
+  });
+
+  it("says that the diary is the earlier one where the account has no backup to take", async () => {
+    const { server } = await createAccount();
+    server.state = { ...server.state, blob: null };
+    const phone = await createOwnPhone(server);
+    jest
+      .spyOn(joinEngine, "joinAccount")
+      .mockResolvedValueOnce({ status: "backup_too_large" });
+
+    expect(await phone.recover()).toMatchObject(refusal("join_backup_not_taken"));
+    expect(await phone.days()).toEqual([OWN_DAY]);
+  });
+
+  it.each([
+    [true, "join_list_full_diary_taken", BACKUP_DAY],
+    [false, "join_list_full", OWN_DAY],
+  ])("because the last place was taken meanwhile asks nothing more (a backup: %s)", async (hasBackup, code, day) => {
+    const { server } = await createAccount();
+    if (!hasBackup) {
+      server.state = { ...server.state, blob: null };
+    }
+    const phone = await createOwnPhone(server);
+    phone.ask.mockImplementationOnce(async () => {
+      const keepCodes = codesOf(server);
+      await joinWithPhrase(createPhone(server, "tablet"), server, RECOVERY);
+      jest.replaceProperty(registryRules, "MAX_REGISTRY_ENTRIES", 2 as never);
+      return { keepCodes };
+    });
+
+    expect(await phone.recover()).toMatchObject({ ...refusal(code), signedIn: { ok: true } });
+    expect(phone.ask).toHaveBeenCalledTimes(1);
+    expect(await phone.days()).toEqual([day]);
+    expect(idsOf(server)).toHaveLength(2);
+  });
+
+  it("because the entry could not be built for a full list says so too", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    jest
+      .spyOn(joinEngine, "joinAccount")
+      .mockResolvedValueOnce({ status: "not_built", reason: "chain_full" });
+    expect(await phone.recover()).toMatchObject(refusal("join_list_full_diary_taken"));
+  });
+
   it("does not call a phone signed in that another sign-in took over", async () => {
     const { server } = await createAccount();
     const phone = await createOwnPhone(server);
