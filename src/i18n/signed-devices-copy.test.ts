@@ -1,6 +1,10 @@
 import { SUPPORTED_INTERFACE_LANGUAGES } from "../models/profile";
 import { GIVEN_UP_BACKUP_DAYS } from "../sync/device-registry-state";
+import { getJoinAccountCopy } from "./join-account-copy";
 import { getPartnerCopy } from "./partner-copy";
+import { getPhraseChangeCopy } from "./phrase-change-copy";
+import { getRestartCopy } from "./restart-copy";
+import { getSettingsCopy } from "./settings-copy";
 import { getSignedDevicesCopy } from "./signed-devices-copy";
 import { getSyncStateRunCopy } from "./sync-state-run-copy";
 
@@ -61,6 +65,9 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       "recovery_key_refused_named",
       "recovery_key_refused_numbered",
       "removal_waiting",
+      "device_list_full",
+      "join_list_full",
+      "join_list_full_diary_taken",
     ] as const) {
       expect(errors[code]).toContain(copy.openLabel);
       const places = code.endsWith("ed_named") || code.endsWith("_numbered") ? ["%s"] : [];
@@ -69,6 +76,14 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
     expect(copy.signInOnly).toContain(copy.openLabel);
     expect(copy.phraseKey.notice).toContain(copy.openLabel);
     expect(copy.question.partners).toContain(getPartnerCopy(language).title);
+    expect(copy.list.addBody).toContain(getSettingsCopy(language).account.title);
+  });
+
+  it("run no two sentences together", () => {
+    const all = [copy, getSyncStateRunCopy, getJoinAccountCopy, getPhraseChangeCopy, getRestartCopy]
+      .map((one) => (typeof one === "function" ? one(language) : one))
+      .flatMap((one) => textsOf(one));
+    expect(all.filter(([, text]) => /\p{Ll}[.?!]\p{Lu}|[.?!] {2}/u.test(text))).toEqual([]);
   });
 
   it("say for how long the old backup is kept", () => {

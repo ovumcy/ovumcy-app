@@ -61,6 +61,11 @@ import { endLeftSessions, type LeftSessions } from "./sync-state-sessions";
  * After the answer the new identity is stored first. A stop from there on leaves a
  * device that is signed in to the account, has a whole diary, the earlier one or the
  * one of the backup, and uploads nothing until the phrase is entered again.
+ *
+ * A stop between the new identity and the old place loses the note that the diary here
+ * is based on the backup: the next attempt says "replaced" where the first one said
+ * "kept". Nothing is lost without a word: the diary stays until a new yes, and that
+ * question names the changes made since the last upload and how to save them first.
  */
 
 export type { ListedDevice };
@@ -222,6 +227,7 @@ async function replaceAndJoin<S extends SignedIn, F extends SignInFailure>(
   const run: Run = { ...opened, stored: signedIn.preferences, context };
   const { maxBlobBytes } = run;
   let imported: Awaited<ReturnType<typeof importSnapshot>> | null = null;
+  let obstacle: "join_backup_not_taken" | "join_list_full" | null = null;
   try {
     await run.goOnAs(identity);
     const left = await leaveOldPlace(context, account);
@@ -264,7 +270,20 @@ async function replaceAndJoin<S extends SignedIn, F extends SignInFailure>(
         }
         return member;
       }
-      if (result.status !== "list_changed" && result.status !== "other_choice_waiting") {
+      if (result.status === "backup_too_large" || result.status === "no_further_backup") {
+        obstacle = "join_backup_not_taken";
+      } else if (
+        result.status === "list_changed"
+          ? result.account.registry.entries.length >= MAX_REGISTRY_ENTRIES
+          : result.status === "not_built" && result.reason === "chain_full"
+      ) {
+        // Asked again, no answer could be carried out.
+        obstacle = "join_list_full";
+      }
+      if (
+        obstacle !== null ||
+        (result.status !== "list_changed" && result.status !== "other_choice_waiting")
+      ) {
         throw refuse("join_unfinished");
       }
       shown = result.account;
@@ -273,11 +292,16 @@ async function replaceAndJoin<S extends SignedIn, F extends SignInFailure>(
       keepCodes = await ask(input, shown, diary, result.status);
     }
   } catch {
-    // Its cause changes nothing for the person: the phrase finishes it from any step.
-    // Only a wipe or another sign-in has made "signed in" untrue.
+    // Any other cause than an `obstacle` changes nothing for the person: the phrase
+    // finishes it from any step. Only a wipe or another sign-in has made "signed in" untrue.
     const held = await input.secretStore.readSyncSecrets().catch(() => identity);
-    const unfinished = holdsSameIdentity(held, identity) ? "join_unfinished" : "sync_not_prepared";
-    const errorCode = imported === null ? unfinished : "join_unfinished_diary_taken";
+    const unfinished = obstacle ?? "join_unfinished";
+    const errorCode =
+      imported !== null
+        ? (`${unfinished}_diary_taken` as const)
+        : holdsSameIdentity(held, identity)
+          ? unfinished
+          : "sync_not_prepared";
     const preferences = imported?.preferences ?? signedIn.preferences;
     return { ok: false, errorCode, signedIn: { ...signedIn, preferences } };
   }

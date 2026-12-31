@@ -44,6 +44,8 @@ it("offers the phrase field for the first backup and for a device to add", () =>
     "device_list_refused",
     "join_unfinished",
     "join_unfinished_diary_taken",
+    "join_backup_not_taken",
+    "join_backup_not_taken_diary_taken",
   ];
   expect(Object.keys(errors).filter(needsPhraseToJoin)).toEqual(joinCodes);
   expect(Object.keys(errors).filter(needsCurrentRecoveryPhrase)).toEqual([

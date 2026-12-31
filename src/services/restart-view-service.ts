@@ -15,7 +15,12 @@ import { listDeviceNames } from "./join-account-view-service";
 type RestartTexts = { restart: RestartCopy; names: JoinAccountCopy };
 
 /** Why the way is offered. A start-over that waits is finished, and never begun anew. */
-export type RestartOffer = "lost" | "join_first" | "earlier_version" | "waiting";
+export type RestartOffer = "lost" | "join_first" | "earlier_version" | "waiting" | "list_full";
+
+/** A change of the list ended with this code, on a device that is in the list. */
+export function findListOffer(errorCode: string | null): RestartOffer | null {
+  return errorCode === "device_list_full" ? "list_full" : findRestartOffer(errorCode);
+}
 
 export function findRestartOffer(errorCode: string | null | undefined): RestartOffer | null {
   switch (errorCode) {
@@ -40,7 +45,7 @@ export type RestartOfferView = { title: string; lines: string[]; label: string }
 /** `uploadLabel`: the button on the sync screen by which a start-over can be given up. */
 export function buildRestartOfferView(
   offer: RestartOffer,
-  { offer: copy, waiting, news }: RestartCopy,
+  { offer: copy, question, waiting, news }: RestartCopy,
   uploadLabel: string,
 ): RestartOfferView {
   switch (offer) {
@@ -55,6 +60,12 @@ export function buildRestartOfferView(
         title: copy.earlierVersionLabel,
         lines: [copy.earlierVersion],
         label: copy.earlierVersionLabel,
+      };
+    case "list_full":
+      return {
+        title: copy.listFullTitle,
+        lines: [copy.listFull],
+        label: question.accept.start_over,
       };
     default:
       return {

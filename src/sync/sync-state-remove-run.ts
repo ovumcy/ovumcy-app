@@ -335,7 +335,9 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
         hasOtherBackup: backup.status === "newest" && !backup.isDiary,
       };
     };
-    // While a removal still waits, the chosen device can be the one that it takes out.
+    // While a removal still waits, the chosen device can be the one that it takes out. An
+    // earlier one that arrived in the same run is then not named: `kept` would say that
+    // nothing goes out any more. The list read after this shows it without that device.
     const decline = async () =>
       waiting === null && removed.length > 0
         ? finish("kept" as const)

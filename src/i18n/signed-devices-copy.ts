@@ -27,6 +27,11 @@ export type SignedDevicesCopy = {
     phraseByGone: string;
     wrongKey: string;
     ownEarlierEntry: string;
+    // In the place of the two notes about other devices.
+    onlyThisDevice: string;
+    // Above the button that shows the code of this device.
+    addTitle: string;
+    addBody: string;
     removeLabel: string;
     // For a screen reader, where every button would sound the same.
     removeNumberedLabel: string;
@@ -171,6 +176,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "It sent this device a wrong key, so the newest backup does not open here. Remove it if you do not trust it.",
       ownEarlierEntry:
         "This device can also be in the list a second time, from before it was added again. If you remove that earlier entry, you may have to sign in here again.",
+      onlyThisDevice:
+        "No other device is in the list. If you lose this one, only the recovery phrase can still open the backup. Keep it where you can find it.",
+      addTitle: "Add another device",
+      addBody:
+        "On the other device, open “Backup & sync”, sign in to this account and enter the recovery phrase. That device then asks for the codes of the devices that stay. One whose code is not entered there is left out, this one too. The button shows the code of this device.",
       removeLabel: "Remove",
       removeNumberedLabel: "Remove device %d",
       refreshLabel: "Read the list again",
@@ -226,14 +236,15 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       problems: {
         list_changed:
           "The list of devices changed in the meantime. Look at the new list and answer again.",
-        devices_unanswered: "Nothing was sent. Say for each device whether it stays.",
-        phrase_unanswered: "Nothing was sent. Answer the question about the recovery phrase.",
+        devices_unanswered: "Your answer was not sent. Say for each device whether it stays.",
+        phrase_unanswered:
+          "Your answer was not sent. Answer the question about the recovery phrase.",
         phrase_wrong:
-          "Nothing was sent. This is not the recovery phrase in use. Check all 12 words.",
+          "Your answer was not sent. This is not the recovery phrase in use. Check all 12 words.",
         phrase_not_own:
-          "Nothing was sent. The phrase is right, but if you did not set it yourself, someone else knows it too, and it has to be changed.",
+          "Your answer was not sent. The phrase is right, but if you did not set it yourself, someone else knows it too, and it has to be changed.",
         no_place_to_change_later:
-          "Nothing was sent. The list of devices is almost full, so the phrase cannot be changed later. Change it now, or type the phrase if you set it yourself.",
+          "Your answer was not sent. The list of devices is almost full, so the phrase cannot be changed later. Change it now, or type the phrase if you set it yourself.",
       },
       openAnswers: "To go on, answer every question above.",
       continueLabel: "Continue",
@@ -347,6 +358,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Оно передало этому устройству неверный ключ, поэтому новейшая резервная копия здесь не открывается. Уберите его, если не доверяете ему.",
       ownEarlierEntry:
         "Это устройство может быть в списке и второй раз: с того времени, когда его ещё не добавили заново. Если убрать ту, более раннюю запись, здесь, возможно, придётся снова войти.",
+      onlyThisDevice:
+        "Других устройств в списке нет. Если это потеряется, открыть резервную копию сможет только фраза восстановления. Храните её там, где сможете найти.",
+      addTitle: "Добавить другое устройство",
+      addBody:
+        "На другом устройстве откройте «Резервная копия и синхронизация», войдите в этот аккаунт и введите фразу восстановления. Затем то устройство спросит коды устройств, которые остаются. То, чей код там не введут, в аккаунте не останется, в том числе и это. Кнопка показывает код этого устройства.",
       removeLabel: "Убрать",
       removeNumberedLabel: "Убрать устройство %d",
       refreshLabel: "Прочитать список снова",
@@ -403,14 +419,14 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         list_changed:
           "Список устройств тем временем изменился. Посмотрите новый список и ответьте ещё раз.",
         devices_unanswered:
-          "Ничего не отправлено. Укажите для каждого устройства, остаётся ли оно.",
-        phrase_unanswered: "Ничего не отправлено. Ответьте на вопрос о фразе восстановления.",
+          "Ваш ответ не отправлен. Укажите для каждого устройства, остаётся ли оно.",
+        phrase_unanswered: "Ваш ответ не отправлен. Ответьте на вопрос о фразе восстановления.",
         phrase_wrong:
-          "Ничего не отправлено. Это не та фраза восстановления, которая действует сейчас. Проверьте все 12 слов.",
+          "Ваш ответ не отправлен. Это не та фраза восстановления, которая действует сейчас. Проверьте все 12 слов.",
         phrase_not_own:
-          "Ничего не отправлено. Фраза верна, но если задали её не вы, её знает кто-то ещё, и её нужно сменить.",
+          "Ваш ответ не отправлен. Фраза верна, но если задали её не вы, её знает кто-то ещё, и её нужно сменить.",
         no_place_to_change_later:
-          "Ничего не отправлено. Список устройств почти заполнен, поэтому сменить фразу позже нельзя. Смените её сейчас или введите, если вы задали её сами.",
+          "Ваш ответ не отправлен. Список устройств почти заполнен, поэтому сменить фразу позже нельзя. Смените её сейчас или введите, если вы задали её сами.",
       },
       openAnswers: "Чтобы продолжить, ответьте на все вопросы выше.",
       continueLabel: "Продолжить",
@@ -525,6 +541,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Envió a este dispositivo una clave incorrecta, así que la copia más reciente no se abre aquí. Quítalo si no te fías de él.",
       ownEarlierEntry:
         "Este dispositivo también puede estar en la lista una segunda vez, de antes de que se añadiera de nuevo. Si quitas esa entrada anterior, puede que tengas que volver a iniciar sesión aquí.",
+      onlyThisDevice:
+        "No hay ningún otro dispositivo en la lista. Si pierdes este, solo la frase de recuperación podrá abrir la copia. Guárdala donde puedas encontrarla.",
+      addTitle: "Añadir otro dispositivo",
+      addBody:
+        "En el otro dispositivo, abre «Copia y sync», inicia sesión en esta cuenta e introduce la frase de recuperación. Ese dispositivo pide entonces los códigos de los dispositivos que se quedan. El dispositivo cuyo código no se introduzca allí queda fuera, también este. El botón muestra el código de este dispositivo.",
       removeLabel: "Quitar",
       removeNumberedLabel: "Quitar el dispositivo %d",
       refreshLabel: "Leer la lista de nuevo",
@@ -580,15 +601,16 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       problems: {
         list_changed:
           "La lista de dispositivos ha cambiado mientras tanto. Mira la lista nueva y responde otra vez.",
-        devices_unanswered: "No se ha enviado nada. Indica para cada dispositivo si se queda.",
+        devices_unanswered:
+          "Tu respuesta no se ha enviado. Indica para cada dispositivo si se queda.",
         phrase_unanswered:
-          "No se ha enviado nada. Responde a la pregunta sobre la frase de recuperación.",
+          "Tu respuesta no se ha enviado. Responde a la pregunta sobre la frase de recuperación.",
         phrase_wrong:
-          "No se ha enviado nada. Esta no es la frase de recuperación en uso. Comprueba las 12 palabras.",
+          "Tu respuesta no se ha enviado. Esta no es la frase de recuperación en uso. Comprueba las 12 palabras.",
         phrase_not_own:
-          "No se ha enviado nada. La frase es correcta, pero si no la estableciste tú, otra persona también la conoce y hay que cambiarla.",
+          "Tu respuesta no se ha enviado. La frase es correcta, pero si no la estableciste tú, otra persona también la conoce y hay que cambiarla.",
         no_place_to_change_later:
-          "No se ha enviado nada. La lista de dispositivos está casi llena, así que la frase no se puede cambiar más tarde. Cámbiala ahora, o escríbela si la estableciste tú.",
+          "Tu respuesta no se ha enviado. La lista de dispositivos está casi llena, así que la frase no se puede cambiar más tarde. Cámbiala ahora, o escríbela si la estableciste tú.",
       },
       openAnswers: "Para seguir, responde a todas las preguntas de arriba.",
       continueLabel: "Continuar",
@@ -704,6 +726,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Es hat diesem Gerät einen falschen Schlüssel geschickt, daher lässt sich die neueste Sicherung hier nicht öffnen. Entfernen Sie es, wenn Sie ihm nicht vertrauen.",
       ownEarlierEntry:
         "Dieses Gerät kann auch ein zweites Mal in der Liste stehen, aus der Zeit, bevor es erneut hinzugefügt wurde. Wenn Sie diesen früheren Eintrag entfernen, müssen Sie sich hier möglicherweise neu anmelden.",
+      onlyThisDevice:
+        "Es steht kein anderes Gerät in der Liste. Wenn Sie dieses verlieren, lässt sich die Sicherung nur noch mit der Wiederherstellungsphrase öffnen. Bewahren Sie sie so auf, dass Sie sie wiederfinden.",
+      addTitle: "Weiteres Gerät hinzufügen",
+      addBody:
+        "Öffnen Sie auf dem anderen Gerät „Backup & Sync“, melden Sie sich bei diesem Konto an und geben Sie die Wiederherstellungsphrase ein. Das Gerät fragt dann nach den Codes der Geräte, die bleiben. Ein Gerät, dessen Code dort nicht eingegeben wird, fällt weg, auch dieses hier. Die Schaltfläche zeigt den Code dieses Geräts.",
       removeLabel: "Entfernen",
       removeNumberedLabel: "Gerät %d entfernen",
       refreshLabel: "Liste erneut lesen",
@@ -761,15 +788,15 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         list_changed:
           "Die Geräteliste hat sich inzwischen geändert. Sehen Sie sich die neue Liste an und antworten Sie noch einmal.",
         devices_unanswered:
-          "Es wurde nichts gesendet. Geben Sie für jedes Gerät an, ob es bleibt.",
+          "Ihre Antwort wurde nicht gesendet. Geben Sie für jedes Gerät an, ob es bleibt.",
         phrase_unanswered:
-          "Es wurde nichts gesendet. Beantworten Sie die Frage zur Wiederherstellungsphrase.",
+          "Ihre Antwort wurde nicht gesendet. Beantworten Sie die Frage zur Wiederherstellungsphrase.",
         phrase_wrong:
-          "Es wurde nichts gesendet. Das ist nicht die geltende Wiederherstellungsphrase. Prüfen Sie alle 12 Wörter.",
+          "Ihre Antwort wurde nicht gesendet. Das ist nicht die geltende Wiederherstellungsphrase. Prüfen Sie alle 12 Wörter.",
         phrase_not_own:
-          "Es wurde nichts gesendet. Die Phrase stimmt, aber wenn Sie sie nicht selbst festgelegt haben, kennt sie noch jemand, und sie muss geändert werden.",
+          "Ihre Antwort wurde nicht gesendet. Die Phrase stimmt, aber wenn Sie sie nicht selbst festgelegt haben, kennt sie noch jemand, und sie muss geändert werden.",
         no_place_to_change_later:
-          "Es wurde nichts gesendet. Die Geräteliste ist fast voll, daher lässt sich die Phrase später nicht ändern. Ändern Sie sie jetzt, oder geben Sie sie ein, wenn Sie sie selbst festgelegt haben.",
+          "Ihre Antwort wurde nicht gesendet. Die Geräteliste ist fast voll, daher lässt sich die Phrase später nicht ändern. Ändern Sie sie jetzt, oder geben Sie sie ein, wenn Sie sie selbst festgelegt haben.",
       },
       openAnswers: "Beantworten Sie alle Fragen oben, um fortzufahren.",
       continueLabel: "Weiter",
@@ -888,6 +915,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Il a envoyé une mauvaise clé à cet appareil, la sauvegarde la plus récente ne s'ouvre donc pas ici. Retirez-le si vous ne lui faites pas confiance.",
       ownEarlierEntry:
         "Cet appareil peut aussi figurer une deuxième fois dans la liste, depuis l'époque où il n'avait pas encore été ajouté de nouveau. Si vous retirez cette entrée précédente, vous devrez peut-être vous reconnecter ici.",
+      onlyThisDevice:
+        "Aucun autre appareil n'est dans la liste. Si vous perdez celui-ci, seule la phrase de récupération pourra encore ouvrir la sauvegarde. Gardez-la à un endroit où vous la retrouverez.",
+      addTitle: "Ajouter un autre appareil",
+      addBody:
+        "Sur l'autre appareil, ouvrez « Sauvegarde et sync », connectez-vous à ce compte et saisissez la phrase de récupération. Cet autre appareil demande alors les codes des appareils qui restent. Un appareil dont le code n'y est pas saisi est laissé de côté, celui-ci aussi. Le bouton affiche le code de cet appareil.",
       removeLabel: "Retirer",
       removeNumberedLabel: "Retirer l'appareil %d",
       refreshLabel: "Relire la liste",
@@ -943,15 +975,16 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       problems: {
         list_changed:
           "La liste des appareils a changé entre-temps. Regardez la nouvelle liste et répondez de nouveau.",
-        devices_unanswered: "Rien n'a été envoyé. Indiquez pour chaque appareil s'il reste.",
+        devices_unanswered:
+          "Votre réponse n'a pas été envoyée. Indiquez pour chaque appareil s'il reste.",
         phrase_unanswered:
-          "Rien n'a été envoyé. Répondez à la question sur la phrase de récupération.",
+          "Votre réponse n'a pas été envoyée. Répondez à la question sur la phrase de récupération.",
         phrase_wrong:
-          "Rien n'a été envoyé. Ce n'est pas la phrase de récupération en vigueur. Vérifiez les 12 mots.",
+          "Votre réponse n'a pas été envoyée. Ce n'est pas la phrase de récupération en vigueur. Vérifiez les 12 mots.",
         phrase_not_own:
-          "Rien n'a été envoyé. La phrase est correcte, mais si vous ne l'avez pas définie vous-même, quelqu'un d'autre la connaît aussi, et il faut la changer.",
+          "Votre réponse n'a pas été envoyée. La phrase est correcte, mais si vous ne l'avez pas définie vous-même, quelqu'un d'autre la connaît aussi, et il faut la changer.",
         no_place_to_change_later:
-          "Rien n'a été envoyé. La liste des appareils est presque pleine, la phrase ne peut donc pas être changée plus tard. Changez-la maintenant, ou saisissez-la si vous l'avez définie vous-même.",
+          "Votre réponse n'a pas été envoyée. La liste des appareils est presque pleine, la phrase ne peut donc pas être changée plus tard. Changez-la maintenant, ou saisissez-la si vous l'avez définie vous-même.",
       },
       openAnswers: "Pour continuer, répondez à toutes les questions ci-dessus.",
       continueLabel: "Continuer",
@@ -1067,6 +1100,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Ha inviato a questo dispositivo una chiave sbagliata, quindi il backup più recente qui non si apre. Rimuovilo se non ti fidi.",
       ownEarlierEntry:
         "Questo dispositivo può comparire nell'elenco anche una seconda volta, da prima che venisse aggiunto di nuovo. Se rimuovi quella voce precedente, potresti dover accedere di nuovo qui.",
+      onlyThisDevice:
+        "Nell'elenco non c'è nessun altro dispositivo. Se perdi questo, solo la frase di recupero potrà ancora aprire il backup. Conservala dove puoi ritrovarla.",
+      addTitle: "Aggiungi un altro dispositivo",
+      addBody:
+        "Sull'altro dispositivo apri «Backup & sync», accedi a questo account e inserisci la frase di recupero. Quel dispositivo chiede poi i codici dei dispositivi che restano. Un dispositivo il cui codice non viene inserito lì resta fuori, anche questo. Il pulsante mostra il codice di questo dispositivo.",
       removeLabel: "Rimuovi",
       removeNumberedLabel: "Rimuovi il dispositivo %d",
       refreshLabel: "Leggi di nuovo l'elenco",
@@ -1122,15 +1160,16 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       problems: {
         list_changed:
           "Nel frattempo l'elenco dei dispositivi è cambiato. Guarda il nuovo elenco e rispondi di nuovo.",
-        devices_unanswered: "Non è stato inviato nulla. Indica per ogni dispositivo se resta.",
+        devices_unanswered:
+          "La tua risposta non è stata inviata. Indica per ogni dispositivo se resta.",
         phrase_unanswered:
-          "Non è stato inviato nulla. Rispondi alla domanda sulla frase di recupero.",
+          "La tua risposta non è stata inviata. Rispondi alla domanda sulla frase di recupero.",
         phrase_wrong:
-          "Non è stato inviato nulla. Questa non è la frase di recupero in uso. Controlla tutte le 12 parole.",
+          "La tua risposta non è stata inviata. Questa non è la frase di recupero in uso. Controlla tutte le 12 parole.",
         phrase_not_own:
-          "Non è stato inviato nulla. La frase è giusta, ma se non l'hai impostata tu la conosce anche qualcun altro, e va cambiata.",
+          "La tua risposta non è stata inviata. La frase è giusta, ma se non l'hai impostata tu la conosce anche qualcun altro, e va cambiata.",
         no_place_to_change_later:
-          "Non è stato inviato nulla. L'elenco dei dispositivi è quasi pieno, quindi la frase non si può cambiare più tardi. Cambiala ora, o scrivila se l'hai impostata tu.",
+          "La tua risposta non è stata inviata. L'elenco dei dispositivi è quasi pieno, quindi la frase non si può cambiare più tardi. Cambiala ora, o scrivila se l'hai impostata tu.",
       },
       openAnswers: "Per continuare, rispondi a tutte le domande qui sopra.",
       continueLabel: "Continua",
@@ -1246,6 +1285,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Den har sendt denne enhed en forkert nøgle, så den nyeste backup kan ikke åbnes her. Fjern den, hvis du ikke stoler på den.",
       ownEarlierEntry:
         "Denne enhed kan også stå på listen en gang til, fra før den blev tilføjet igen. Hvis du fjerner den tidligere post, skal du måske logge ind igen her.",
+      onlyThisDevice:
+        "Der er ingen andre enheder på listen. Hvis du mister denne, kan kun gendannelsesfrasen stadig åbne backuppen. Opbevar den, hvor du kan finde den igen.",
+      addTitle: "Tilføj en anden enhed",
+      addBody:
+        "Åbn “Backup og synkronisering” på den anden enhed, log ind på denne konto, og indtast gendannelsesfrasen. Den enhed beder så om koderne for de enheder, der bliver. En enhed, hvis kode ikke indtastes dér, bliver udeladt, også denne. Knappen viser denne enheds kode.",
       removeLabel: "Fjern",
       removeNumberedLabel: "Fjern enhed %d",
       refreshLabel: "Læs listen igen",
@@ -1301,15 +1345,15 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       problems: {
         list_changed:
           "Listen over enheder er ændret i mellemtiden. Se den nye liste, og svar igen.",
-        devices_unanswered: "Der blev ikke sendt noget. Angiv for hver enhed, om den bliver.",
+        devices_unanswered: "Dit svar blev ikke sendt. Angiv for hver enhed, om den bliver.",
         phrase_unanswered:
-          "Der blev ikke sendt noget. Svar på spørgsmålet om gendannelsesfrasen.",
+          "Dit svar blev ikke sendt. Svar på spørgsmålet om gendannelsesfrasen.",
         phrase_wrong:
-          "Der blev ikke sendt noget. Det er ikke den gældende gendannelsesfrase. Kontrollér alle 12 ord.",
+          "Dit svar blev ikke sendt. Det er ikke den gældende gendannelsesfrase. Kontrollér alle 12 ord.",
         phrase_not_own:
-          "Der blev ikke sendt noget. Frasen er rigtig, men hvis du ikke selv har valgt den, kender en anden den også, og så skal den ændres.",
+          "Dit svar blev ikke sendt. Frasen er rigtig, men hvis du ikke selv har valgt den, kender en anden den også, og så skal den ændres.",
         no_place_to_change_later:
-          "Der blev ikke sendt noget. Listen over enheder er næsten fuld, så frasen kan ikke ændres senere. Skift den nu, eller indtast den, hvis du selv har valgt den.",
+          "Dit svar blev ikke sendt. Listen over enheder er næsten fuld, så frasen kan ikke ændres senere. Skift den nu, eller indtast den, hvis du selv har valgt den.",
       },
       openAnswers: "Svar på alle spørgsmål ovenfor for at gå videre.",
       continueLabel: "Fortsæt",
@@ -1424,6 +1468,11 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Ia menghantar kunci yang salah kepada peranti ini, jadi sandaran terbaharu tidak dapat dibuka di sini. Buang peranti itu jika anda tidak mempercayainya.",
       ownEarlierEntry:
         "Peranti ini juga mungkin berada dalam senarai buat kali kedua, dari masa sebelum ia ditambahkan semula. Jika anda membuang entri terdahulu itu, anda mungkin perlu log masuk semula di sini.",
+      onlyThisDevice:
+        "Tiada peranti lain dalam senarai. Jika anda kehilangan peranti ini, hanya frasa pemulihan masih boleh membuka sandaran. Simpan frasa itu di tempat yang anda boleh temui.",
+      addTitle: "Tambah peranti lain",
+      addBody:
+        "Pada peranti yang satu lagi, buka “Sandaran & segerak”, log masuk ke akaun ini dan masukkan frasa pemulihan. Peranti itu kemudian meminta kod peranti yang kekal. Peranti yang kodnya tidak dimasukkan di sana akan ditinggalkan, termasuk peranti ini. Butang ini menunjukkan kod peranti ini.",
       removeLabel: "Buang",
       removeNumberedLabel: "Buang peranti %d",
       refreshLabel: "Baca senarai sekali lagi",
@@ -1481,15 +1530,15 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         list_changed:
           "Senarai peranti telah berubah sementara itu. Lihat senarai baharu dan jawab sekali lagi.",
         devices_unanswered:
-          "Tiada apa-apa dihantar. Nyatakan untuk setiap peranti sama ada ia kekal.",
+          "Jawapan anda tidak dihantar. Nyatakan untuk setiap peranti sama ada ia kekal.",
         phrase_unanswered:
-          "Tiada apa-apa dihantar. Jawab soalan tentang frasa pemulihan.",
+          "Jawapan anda tidak dihantar. Jawab soalan tentang frasa pemulihan.",
         phrase_wrong:
-          "Tiada apa-apa dihantar. Ini bukan frasa pemulihan yang digunakan sekarang. Semak kesemua 12 perkataan.",
+          "Jawapan anda tidak dihantar. Ini bukan frasa pemulihan yang digunakan sekarang. Semak kesemua 12 perkataan.",
         phrase_not_own:
-          "Tiada apa-apa dihantar. Frasa itu betul, tetapi jika bukan anda yang menetapkannya, orang lain juga mengetahuinya, dan ia perlu ditukar.",
+          "Jawapan anda tidak dihantar. Frasa itu betul, tetapi jika bukan anda yang menetapkannya, orang lain juga mengetahuinya, dan ia perlu ditukar.",
         no_place_to_change_later:
-          "Tiada apa-apa dihantar. Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar kemudian. Tukar sekarang, atau taip frasa itu jika anda sendiri yang menetapkannya.",
+          "Jawapan anda tidak dihantar. Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar kemudian. Tukar sekarang, atau taip frasa itu jika anda sendiri yang menetapkannya.",
       },
       openAnswers: "Untuk meneruskan, jawab semua soalan di atas.",
       continueLabel: "Teruskan",

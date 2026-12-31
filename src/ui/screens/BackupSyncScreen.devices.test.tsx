@@ -2,6 +2,8 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { getJoinAccountCopy } from "../../i18n/join-account-copy";
+import { getPhraseChangeCopy } from "../../i18n/phrase-change-copy";
+import { getRestartCopy } from "../../i18n/restart-copy";
 import { getSignedDevicesCopy } from "../../i18n/signed-devices-copy";
 import { createSyncSecretsRecord } from "../../security/sync-crypto";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
@@ -101,6 +103,8 @@ const mockRemove = jest.spyOn(clientService, "removeSignedDevice");
 const mockAnswerPhrase = jest.spyOn(clientService, "answerForOpenPhrase");
 const mockSendKey = jest.spyOn(clientService, "sendOwnRecoveryPackage");
 const mockEndSession = jest.spyOn(clientService, "removeSyncDevice");
+const mockReadCode = jest.spyOn(clientService, "readSyncDeviceCode");
+const mockRestart = jest.spyOn(clientService, "restartSignedState");
 
 const listed = (
   deviceID: string,
@@ -294,6 +298,32 @@ describe("the list", () => {
     }
     // The flow is there, and nobody sees or reaches it.
     expect(screen.queryByTestId("settings-sync-restore-button")).toBeNull();
+  });
+
+  it("says what it means to be the only one, and how another device comes in", async () => {
+    mockRead.mockResolvedValue(listWith({ devices: [OWN] }));
+    await openList();
+    expect(await screen.findByTestId("signed-devices-only-this")).toHaveTextContent(
+      copy.list.onlyThisDevice,
+    );
+    expect(screen.queryByTestId("signed-devices-own-earlier")).toBeNull();
+    expect(byID("signed-devices-add")).toHaveTextContent(escaped(copy.list.addBody));
+  });
+
+  it("shows the code of this device over itself, and is there again after it", async () => {
+    const code = "0123-4567-89AB-CDEF-GHJK-MNPQ-RSTV";
+    mockReadCode.mockResolvedValue({ ok: true, code, isCurrentList: true });
+    await openList();
+    expect(await screen.findByTestId("signed-devices-show-code")).toHaveTextContent(
+      names.ownCode.openLabel,
+    );
+    expect(screen.queryByTestId("signed-devices-only-this")).toBeNull();
+    await press("signed-devices-show-code");
+    expect(await screen.findByTestId("own-code-value")).toHaveTextContent(code);
+    expect(screen.queryByTestId("signed-devices-list")).toBeNull();
+    await act(async () => mockGuard.back!());
+    expect(byID("signed-devices-list")).toBeOnTheScreen();
+    expect(mockRead).toHaveBeenCalledTimes(1);
   });
 
   it("stands beside the list of sign-ins, which can hold a device that never joined", async () => {
@@ -849,6 +879,49 @@ describe("the end of a removal", () => {
     expect(await screen.findByTestId("signed-devices-message")).toHaveTextContent(escaped(message));
     expect(screen.queryByTestId("removal-result")).toBeNull();
     expect(mockRead).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers a start-over only after a full list has refused, and again after no answer", async () => {
+    const restart = getRestartCopy("en");
+    mockRemove.mockResolvedValue({ ok: false, errorCode: "device_list_full" });
+    mockRestart.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    await openList();
+    await screen.findByTestId("signed-devices-add");
+    expect(screen.queryByTestId("restart-offer")).toBeNull();
+    await press("signed-device-remove-id-tablet");
+    expect(await screen.findByTestId("restart-offer")).toHaveTextContent(
+      escaped(restart.offer.listFull),
+    );
+    expect(screen.queryByTestId("signed-devices-add")).toBeNull();
+    expect(mockRestart).not.toHaveBeenCalled();
+    await press("restart-offer-start");
+    await waitFor(() =>
+      expect(screen.getByTestId("signed-devices-message")).toHaveTextContent(
+        escaped(restart.failure.noAnswer),
+      ),
+    );
+    expect(await screen.findByTestId("restart-offer")).toHaveTextContent(
+      escaped(restart.offer.listFull),
+    );
+    // It stands in the list alone.
+    await press("signed-devices-close");
+    expect(screen.queryByTestId("restart-offer")).toBeNull();
+  });
+
+  it.each([
+    ["ended", []],
+    ["needs_credentials", [copy.result.sessionsNeedCredentials]],
+  ] as const)("is told on the sync screen where the list was closed: %s", async (sessions, more) => {
+    const removalFinished = getPhraseChangeCopy("en").result.removalFinished;
+    const finish = holdRemoval(outcomeWith({ sessions, removed: [nameOf(LAPTOP)] }));
+    await openList();
+    await press("signed-device-remove-id-tablet");
+    await press("removal-reading-cancel");
+    await press("signed-devices-close");
+    expect(screen.queryByText(escaped(removalFinished))).toBeNull();
+    await finish();
+    expect(await screen.findByText([removalFinished, ...more].join(" "))).toBeOnTheScreen();
+    expect(screen.queryByTestId("removal-result")).toBeNull();
   });
 
   it("does not say that nothing happened when the run throws", async () => {

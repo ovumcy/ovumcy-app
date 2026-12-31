@@ -14,6 +14,9 @@ export type RestartCopy = {
     // An earlier version of the app made the backup: nothing of it comes back.
     earlierVersion: string;
     earlierVersionLabel: string;
+    // In the device list alone, after it has refused a change.
+    listFullTitle: string;
+    listFull: string;
     // Before the rest where the account's phrase can add this device again.
     joinFirst: string;
   };
@@ -99,6 +102,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "This version of the app can make a new backup from the diary on this device. The old one does not come back by that. The app first looks at what is there, and tells you what would be lost before it replaces anything.",
       earlierVersionLabel: "Set the backup up anew",
+      listFullTitle: "The list of devices is full",
+      listFull:
+        "The list has taken as many changes as it can hold. The devices in it can go on uploading and restoring the backup, but none can be added or removed any more, and the recovery phrase cannot be changed. If you need neither, there is no hurry. Both become possible again only after a start-over from the diary on this device. Every other device then has to join the account again with a new recovery phrase. The app first tells you what would be lost, and asks you before it replaces anything.",
       joinFirst:
         "First try the recovery phrase of the account: enter it on the “Backup & sync” screen. This device then joins the account again, and the backup and the other devices stay. If you started over on another device, use the new phrase that was shown there. Go on here only if no phrase works.",
     },
@@ -246,6 +252,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Эта версия приложения может сделать новую резервную копию из дневника на этом устройстве. Старая копия от этого не вернётся. Приложение сначала посмотрит, что там есть, и до любой замены скажет, что пропадёт.",
       earlierVersionLabel: "Настроить копию заново",
+      listFullTitle: "Список устройств заполнен",
+      listFull:
+        "Список больше не вмещает изменений. Устройства из него могут и дальше отправлять и восстанавливать резервную копию, но добавить или убрать устройство уже нельзя, и фразу восстановления не сменить. Если вам это сейчас не нужно, спешить некуда. Снова это станет возможно, только если начать заново с дневника на этом устройстве. Тогда каждому другому устройству придётся ещё раз войти в аккаунт по новой фразе восстановления. Сначала приложение скажет, что пропадёт, и спросит вас, прежде чем что-то заменить.",
       joinFirst:
         "Сначала попробуйте фразу восстановления аккаунта: введите её на экране «Резервная копия и синхронизация». Тогда это устройство снова войдёт в аккаунт, а копия и другие устройства останутся. Если вы начали заново на другом устройстве, вводите новую фразу, которую показали там. Продолжайте здесь, только если ни одна фраза не подходит.",
     },
@@ -396,6 +405,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Esta versión de la aplicación puede hacer una copia nueva con el diario de este dispositivo. La antigua no vuelve con eso. La aplicación mira primero qué hay allí y te dice qué se perdería antes de sustituir nada.",
       earlierVersionLabel: "Configurar la copia de nuevo",
+      listFullTitle: "La lista de dispositivos está llena",
+      listFull:
+        "La lista ya no admite más cambios. Los dispositivos que están en ella pueden seguir subiendo y restaurando la copia, pero ya no se puede añadir ni quitar ninguno, ni cambiar la frase de recuperación. Si no necesitas hacerlo ahora, no hay prisa. Eso solo vuelve a ser posible si se empieza de nuevo con el diario de este dispositivo. Entonces todos los demás dispositivos tendrán que unirse otra vez a la cuenta con una frase de recuperación nueva. La aplicación te dice primero qué se perdería y te pregunta antes de sustituir nada.",
       joinFirst:
         "Prueba primero la frase de recuperación de la cuenta: escríbela en la pantalla «Copia y sync». Así este dispositivo vuelve a unirse a la cuenta, y la copia y los demás dispositivos se conservan. Si empezaste de nuevo en otro dispositivo, usa la frase nueva que se mostró allí. Sigue aquí solo si no sirve ninguna frase.",
     },
@@ -549,6 +561,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Diese Version der App kann aus dem Tagebuch auf diesem Gerät eine neue Sicherung erstellen. Die alte kommt dadurch nicht zurück. Die App sieht zuerst nach, was dort liegt, und sagt Ihnen, was verloren ginge, bevor sie etwas ersetzt.",
       earlierVersionLabel: "Sicherung neu einrichten",
+      listFullTitle: "Die Geräteliste ist voll",
+      listFull:
+        "Die Liste nimmt keine Änderung mehr auf. Die Geräte darin können die Sicherung weiterhin hochladen und wiederherstellen, aber es lässt sich keines mehr hinzufügen oder entfernen, und die Wiederherstellungsphrase lässt sich nicht ändern. Wenn Sie das gerade nicht brauchen, eilt es nicht. Das geht erst wieder, wenn Sie mit dem Tagebuch auf diesem Gerät neu beginnen. Jedes andere Gerät muss dem Konto dann mit einer neuen Wiederherstellungsphrase neu beitreten. Die App sagt Ihnen zuerst, was verloren ginge, und fragt Sie, bevor sie etwas ersetzt.",
       joinFirst:
         "Versuchen Sie es zuerst mit der Wiederherstellungsphrase des Kontos: Geben Sie sie auf dem Bildschirm „Backup & Sync“ ein. Dann tritt dieses Gerät dem Konto wieder bei, und die Sicherung und die anderen Geräte bleiben. Wenn Sie auf einem anderen Gerät neu begonnen haben, nehmen Sie die neue Phrase, die dort angezeigt wurde. Machen Sie hier nur weiter, wenn keine Phrase passt.",
     },
@@ -702,6 +717,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Cette version de l'application peut faire une nouvelle sauvegarde à partir du journal de cet appareil. L'ancienne ne revient pas pour autant. L'application regarde d'abord ce qui se trouve sur le serveur et vous dit ce qui serait perdu avant de remplacer quoi que ce soit.",
       earlierVersionLabel: "Refaire la sauvegarde",
+      listFullTitle: "La liste des appareils est pleine",
+      listFull:
+        "La liste n'accepte plus aucun changement. Les appareils qui y figurent peuvent continuer à envoyer et à restaurer la sauvegarde, mais aucun ne peut plus être ajouté ni retiré, et la phrase de récupération ne peut plus être changée. Si vous n'en avez pas besoin maintenant, rien ne presse. Cela ne redevient possible que si vous recommencez avec le journal de cet appareil. Tous les autres appareils devront alors rejoindre le compte à nouveau avec une nouvelle phrase de récupération. L'application vous dit d'abord ce qui serait perdu et vous demande votre accord avant de remplacer quoi que ce soit.",
       joinFirst:
         "Essayez d'abord la phrase de récupération du compte : saisissez-la sur l'écran « Sauvegarde et sync ». Cet appareil rejoint alors le compte, et la sauvegarde et les autres appareils restent. Si vous avez recommencé sur un autre appareil, prenez la nouvelle phrase qui y a été affichée. Ne continuez ici que si aucune phrase ne convient.",
     },
@@ -856,6 +874,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Questa versione dell'app può creare un nuovo backup dal diario di questo dispositivo. Quello vecchio non torna per questo. L'app guarda prima che cosa c'è e ti dice che cosa andrebbe perso prima di sostituire qualcosa.",
       earlierVersionLabel: "Configura di nuovo il backup",
+      listFullTitle: "L'elenco dei dispositivi è pieno",
+      listFull:
+        "L'elenco non accetta più modifiche. I dispositivi che contiene possono continuare a caricare e ripristinare il backup, ma non se ne può più aggiungere o rimuovere nessuno, e la frase di recupero non si può cambiare. Se ora non ti serve, non c'è fretta. Tornerà possibile solo ricominciando dal diario su questo dispositivo. Tutti gli altri dispositivi dovranno allora rientrare nell'account con una nuova frase di recupero. L'app ti dice prima che cosa andrebbe perso e ti chiede conferma prima di sostituire qualcosa.",
       joinFirst:
         "Prova prima la frase di recupero dell'account: inseriscila nella schermata «Backup & sync». Così questo dispositivo rientra nell'account, e il backup e gli altri dispositivi restano. Se hai ricominciato su un altro dispositivo, usa la nuova frase mostrata lì. Continua qui solo se nessuna frase funziona.",
     },
@@ -1008,6 +1029,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Denne version af appen kan lave en ny backup ud fra dagbogen på denne enhed. Den gamle kommer ikke tilbage ved det. Appen ser først, hvad der ligger der, og siger, hvad der ville gå tabt, før den erstatter noget.",
       earlierVersionLabel: "Sæt backuppen op på ny",
+      listFullTitle: "Listen over enheder er fuld",
+      listFull:
+        "Listen tager ikke imod flere ændringer. Enhederne på den kan stadig uploade og gendanne backuppen, men der kan ikke længere tilføjes eller fjernes nogen, og gendannelsesfrasen kan ikke skiftes. Har du ikke brug for det nu, haster det ikke. Det bliver først muligt igen, hvis du begynder forfra med dagbogen på denne enhed. Så skal alle andre enheder med i kontoen igen med en ny gendannelsesfrase. Appen fortæller dig først, hvad der ville gå tabt, og spørger dig, før den erstatter noget.",
       joinFirst:
         "Prøv først kontoens gendannelsesfrase: Indtast den på skærmen “Backup og synkronisering”. Så kommer denne enhed med i kontoen igen, og backuppen og de andre enheder bliver. Hvis du er begyndt forfra på en anden enhed, så brug den nye frase, der blev vist der. Gå kun videre her, hvis ingen frase virker.",
     },
@@ -1158,6 +1182,9 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
       earlierVersion:
         "Versi aplikasi ini boleh membuat sandaran baharu daripada diari pada peranti ini. Sandaran lama tidak kembali dengan cara itu. Aplikasi melihat dahulu apa yang ada di sana dan memberitahu anda apa yang akan hilang sebelum menggantikan apa-apa.",
       earlierVersionLabel: "Sediakan sandaran semula",
+      listFullTitle: "Senarai peranti sudah penuh",
+      listFull:
+        "Senarai itu tidak menerima perubahan lagi. Peranti di dalamnya masih boleh memuat naik dan memulihkan sandaran, tetapi tiada peranti boleh ditambahkan atau dibuang lagi, dan frasa pemulihan tidak dapat ditukar. Jika anda tidak memerlukannya sekarang, tidak perlu tergesa-gesa. Semua itu hanya boleh dilakukan semula jika anda mula semula dengan diari pada peranti ini. Setiap peranti lain kemudiannya perlu menyertai akaun semula dengan frasa pemulihan baharu. Aplikasi memberitahu anda dahulu apa yang akan hilang, dan bertanya sebelum menggantikan apa-apa.",
       joinFirst:
         "Cuba frasa pemulihan akaun dahulu: masukkannya pada skrin “Sandaran & segerak”. Peranti ini kemudian menyertai akaun semula, dan sandaran serta peranti lain kekal. Jika anda telah bermula semula pada peranti lain, gunakan frasa baharu yang dipaparkan di sana. Teruskan di sini hanya jika tiada frasa yang berfungsi.",
     },
