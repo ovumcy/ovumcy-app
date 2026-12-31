@@ -41,6 +41,7 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncMode,
   type SyncPreferencesRecord,
+  type SyncSecretsRecord,
 } from "./sync-contract";
 import { prepareSyncSetup } from "./sync-setup-service";
 import * as snapshotService from "./sync-snapshot-service";
@@ -469,9 +470,17 @@ describe("another phrase before the first backup", () => {
     expect(phone.showNewPhrase).not.toHaveBeenCalled();
   });
 
-  it("keeps a session that is renewed at any moment before it is stored", async () => {
-    let isReached = true;
-    for (let moment = 1; isReached; moment += 1) {
+  /** Once for each read of the secrets after the yes, with `change` during that read. */
+  async function atEachRead(
+    change: (secretStore: SignedUp["secretStore"], held: SyncSecretsRecord) => Promise<unknown>,
+    check: (
+      result: Awaited<ReturnType<typeof makeFirstRecoveryPhrase>>,
+      stored: SyncSecretsRecord | null,
+    ) => void,
+  ) {
+    let moment = 0;
+    for (let isReached = true; isReached; ) {
+      moment += 1;
       const phone = await restarted();
       const { secretStore } = phone;
       const read = secretStore.readSyncSecrets.bind(secretStore);
@@ -483,18 +492,48 @@ describe("another phrase before the first backup", () => {
           reads += 1;
           if (reads === moment && held) {
             isReached = true;
-            const renewed = { ...held, managedRefreshToken: "made-up-renewed" };
-            await writeSyncSecretsUnlessWiped(secretStore, renewed, readSyncWipeEpoch());
+            await change(secretStore, held);
           }
           return held;
         });
         return true;
       });
-      expect(await phone.another()).toEqual({ ok: true });
-      expect((await read())?.managedRefreshToken ?? null).toBe(
-        isReached ? "made-up-renewed" : null,
-      );
+      const result = await phone.another();
+      if (isReached) {
+        check(result, await read());
+      } else {
+        expect(result).toEqual({ ok: true });
+      }
     }
+    expect(moment).toBeGreaterThan(2);
+  }
+
+  it("keeps a session that is renewed at any moment before it is stored", () =>
+    atEachRead(
+      (secretStore, held) =>
+        writeSyncSecretsUnlessWiped(
+          secretStore,
+          { ...held, managedRefreshToken: "made-up-renewed" },
+          readSyncWipeEpoch(),
+        ),
+      (result, stored) => {
+        expect(result).toEqual({ ok: true });
+        expect(stored?.managedRefreshToken).toBe("made-up-renewed");
+      },
+    ));
+
+  it("brings no keys back that are wiped at any moment before it is stored", () =>
+    atEachRead(
+      (secretStore) => runSyncWipe(() => secretStore.clearSyncSecrets()),
+      (_result, stored) => expect(stored).toBeNull(),
+    ));
+
+  it("is refused where this phone has made the first backup already", async () => {
+    const phone = await restarted();
+    await phone.confirmPhrase();
+    expect(await phone.upload()).toMatchObject({ ok: true });
+    expect(await phone.another()).toEqual(refusal("sync_state_changed"));
+    expect(phone.showNewPhrase).not.toHaveBeenCalled();
   });
 
   it("is not stored over keys that were wiped while it was shown", async () => {

@@ -365,6 +365,10 @@ describe("a change of the phrase", () => {
     expect(mockChallenge.mock.calls).toEqual([[deviceAuthPrompt, PHRASE_KEY_CHALLENGE]]);
     expect(byID("new-phrase-not-in-use")).toHaveTextContent(shown.notInUseYet);
     expect(byID("new-phrase-continue")).toBeDisabled();
+    await press("new-phrase-written-down");
+    expect(byID("new-phrase-continue")).toBeEnabled();
+    await press("new-phrase-written-down");
+    expect(byID("new-phrase-continue")).toBeDisabled();
     expect(answers).toEqual([]);
 
     await writeDown();
@@ -505,6 +509,63 @@ describe("a change of the phrase", () => {
     await allow();
     expect(await screen.findByTestId("signed-devices-stepup-password")).toBeOnTheScreen();
     expect(byID("removal-result-sessions")).toHaveTextContent(copy.result.sessionsNeedCredentials);
+  });
+
+  it.each(["phrase-before-cancel", "phrase-before-back"])(
+    "asks again over a list that changed, and ends with %s",
+    async (leave) => {
+      const question = { devices: DEVICES, letIn: [TABLET], needsRemoval: false, news: null };
+      const answers: unknown[] = [];
+      mockChange.mockImplementation(async ({ askBeforePhraseChange }) => {
+        answers.push(await askBeforePhraseChange!({ ...question, problem: null }));
+        answers.push(await askBeforePhraseChange!({ ...question, problem: "list_changed" }));
+        const errorCode = "phrase_change_declined";
+        return { ok: false, errorCode, newPhrase: null, phraseNews: null };
+      });
+      await openList();
+      await press("signed-devices-change-phrase");
+      await press("phrase-choice-id-tablet-stays");
+      expect(screen.queryByText(phraseCopy.before.needsRemoval)).toBeNull();
+      absent("phrase-before-problem");
+      mockChallenge.mockResolvedValueOnce({ ok: false, reason: "failed" });
+      await press("phrase-before-continue");
+      expect(await screen.findByTestId("phrase-before-notice")).toHaveTextContent(
+        escaped(account.errors.deviceAuthFailed),
+      );
+      expect(answers).toEqual([]);
+
+      await press("phrase-before-continue");
+      expect(await screen.findByTestId("phrase-before-problem")).toHaveTextContent(
+        escaped(copy.question.problems.list_changed),
+      );
+      // The earlier answers were about another list.
+      expect(byID("phrase-before-continue")).toBeDisabled();
+      await press(leave);
+      await screen.findByTestId("signed-devices-change-phrase");
+      expect(answers).toEqual([{ stays: { "id-tablet": true } }, null]);
+      absent("signed-devices-message");
+      absent("phrase-statement");
+    },
+  );
+
+  it.each([
+    ["without news of the phrase", null, phraseCopy.result.earlierStays],
+    ["with them in a card of their own", NOT_CHANGED, ""],
+  ])("says that it finished an earlier removal, %s", async (_name, phraseNews, stays) => {
+    mockChange.mockImplementation(async () =>
+      tellAfter({
+        ...CHANGED,
+        status: "kept",
+        removed: [nameOf(TABLET)],
+        newPhrase: null,
+        phraseNews,
+      } as unknown as Changed),
+    );
+    await openList();
+    await press("signed-devices-change-phrase");
+    const kept = [phraseCopy.result.removalFinished, stays].filter(Boolean).join(" ");
+    expect(await screen.findByTestId("removal-result-kept")).toHaveTextContent(kept);
+    expect(byID("removal-result-removed")).toHaveTextContent(/Old tablet/);
   });
 
   it("needs no second confirm where there was only news to read", async () => {
@@ -762,7 +823,76 @@ describe("a change that waits", () => {
     expect(answers).toEqual([answer, answer]);
   });
 
-  it("keeps both phrases after a cancel at the password", async () => {
+  it.each([
+    ["Cancel", "removal-cancel"],
+    ["the button above", "removal-copy-back"],
+  ])("goes on waiting after %s at the question about the backup", async (_name, leave) => {
+    mockRead.mockResolvedValue(listWith({ phraseNews: UNDECIDED }));
+    const answers: boolean[] = [];
+    mockChange.mockImplementation(async ({ askAboutCopy }) => {
+      answers.push(
+        await askAboutCopy!({
+          isLost: false,
+          finishesEarlierRemoval: true,
+          dropsKept: false,
+          wrongKeyFrom: null,
+          devices: DEVICES,
+        }),
+      );
+      const errorCode = "phrase_change_declined";
+      return { ok: false, errorCode, newPhrase: null, phraseNews: UNDECIDED };
+    });
+    await openList();
+    await press("phrase-undecided-finish");
+    expect(await screen.findByText(phraseCopy.copyQuestion.earlierChange)).toBeOnTheScreen();
+    expect(screen.getByText(phraseCopy.copyQuestion.cancelWaits)).toBeOnTheScreen();
+    await press(leave);
+    // The card says what waits. Nothing beside it speaks of a removal.
+    expect(await screen.findByTestId("phrase-undecided")).toBeOnTheScreen();
+    absent("signed-devices-message");
+    expect(answers).toEqual([false]);
+  });
+
+  it("cannot be finished while the list is read", async () => {
+    mockNews.mockResolvedValue(UNDECIDED);
+    let finish: (list: List) => void = () => {};
+    mockRead.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await openScreen();
+    await screen.findByTestId("backup-sync-phrase-notice");
+    await press("backup-sync-signed-devices-button");
+    expect(await screen.findByTestId("phrase-undecided")).toBeOnTheScreen();
+    absent("phrase-undecided-finish");
+    await act(async () => finish(listWith({ phraseNews: UNDECIDED })));
+    expect(byID("phrase-undecided-finish")).toBeEnabled();
+  });
+
+  it("stands alone beside a phrase that a removed device had set", async () => {
+    const list = listWith({ hasOpenPhrase: true, phraseNews: UNDECIDED });
+    mockRead.mockResolvedValue(list);
+    mockRemove.mockResolvedValue({
+      ...CHANGED,
+      status: "removed",
+      removed: [nameOf(TABLET)],
+      hasOpenPhrase: true,
+      newPhrase: null,
+      phraseNews: UNDECIDED,
+    } as unknown as StateRemovalResult);
+    await openList();
+    absent("signed-devices-open-phrase-change");
+    await press("signed-device-remove-id-tablet");
+    expect(await screen.findByTestId("removal-result-open-phrase")).toBeOnTheScreen();
+    absent("removal-result-change-phrase");
+    expect(byID("phrase-undecided-finish")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["below", "phrase-credentials-cancel"],
+    ["above", "phrase-credentials-back"],
+  ])("keeps both phrases after a cancel at the password (the button %s)", async (_name, leave) => {
     changeAsks(CHANGED, {
       asked: [
         CREDENTIALS,
@@ -775,7 +905,7 @@ describe("a change that waits", () => {
     await allow();
     expect(await screen.findByText(credentials.leavesUnfinished)).toBeOnTheScreen();
     mockRead.mockResolvedValue(listWith({ phraseNews: UNDECIDED }));
-    await press("phrase-credentials-cancel");
+    await press(leave);
     expect(await screen.findByTestId("phrase-undecided")).toHaveTextContent(
       escaped(said.undecided),
     );

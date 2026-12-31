@@ -10,6 +10,17 @@ import { usePhraseReport } from "./usePhraseReport";
 const UNUSED: PhraseReport = { newPhrase: "not_in_force", phraseNews: null };
 const UNDECIDED: PhraseReport = { newPhrase: "unknown", phraseNews: { status: "undecided" } };
 
+it("reads and notes nothing without an account", async () => {
+  const read = jest.spyOn(screenService, "readBackupSyncPhraseNews").mockResolvedValue(null);
+  read.mockClear();
+  const storage = createSettingsStorageMock();
+  const secretStore = createSyncSecretStoreMock();
+  const { result } = await renderHook(() => usePhraseReport(storage, secretStore, null));
+  await act(async () => result.current.noteReport(UNDECIDED));
+  expect(result.current.report).toBe(NO_PHRASE_REPORT);
+  expect(read).not.toHaveBeenCalled();
+});
+
 it("takes away only what was on the screen, not what a run has noted since", async () => {
   jest.spyOn(screenService, "readBackupSyncPhraseNews").mockResolvedValue(null);
   const storage = createSettingsStorageMock();
