@@ -40,7 +40,7 @@ All entries use `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`.
 - Signed entitlement token store (`ovumcy.entitlement-token`).
 - This device's signing and sealing keys for the next sync protocol (`ovumcy.device-keys-v2`), with the encryption keys of the current and a pending key period, the key of a replaced backup while that one is kept, the hash of the newest device-list entry the device trusts, and, for the current key period, the hash of the sealed key package for the recovery phrase that this device replaced on the server: the flows that create them are in the code and switched off, so none of these exists today; the wipe paths delete the entry regardless.
 - Sync certificate pins (`ovumcy.sync-cert-pins`): a store with a SecureStore backend, but no flow writes a pin today; the wipe paths delete the entry regardless.
-- Wipe mark (`ovumcy.wipe-in-progress`): present only while "Clear local data" or an account deletion is deleting data on the device; it says what is still to be deleted and nothing else.
+- Wipe mark (`ovumcy.wipe-in-progress`): present only while "Clear local data" or an account deletion is deleting data on the device; it says that and nothing else.
 
 None of these is health data; they are the keys and credentials that protect it, and the mark.
 

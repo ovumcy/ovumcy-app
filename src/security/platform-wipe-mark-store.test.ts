@@ -22,20 +22,20 @@ describe.each([
 ])("platform wipe mark store (%s)", (_platform, createStore) => {
   it("keeps the mark until it is cleared", async () => {
     const store = createStore();
-    await expect(store.readWipeMark()).resolves.toBeNull();
+    await expect(store.isWipeMarked()).resolves.toBe(false);
 
-    await store.writeWipeMark("all");
-    await expect(store.readWipeMark()).resolves.toBe("all");
+    await store.markWipe();
+    await expect(store.isWipeMarked()).resolves.toBe(true);
 
     await store.clearWipeMark();
-    await expect(store.readWipeMark()).resolves.toBeNull();
+    await expect(store.isWipeMarked()).resolves.toBe(false);
   });
 });
 
 it("writes the native mark with this-device-only keychain access", async () => {
-  await createNativeStore().writeWipeMark("secrets");
+  await createNativeStore().markWipe();
 
-  expect(SecureStore.setItemAsync).toHaveBeenLastCalledWith("ovumcy.wipe-in-progress", "secrets", {
+  expect(SecureStore.setItemAsync).toHaveBeenLastCalledWith("ovumcy.wipe-in-progress", "wipe", {
     keychainAccessible: "after-first-unlock-this-device-only",
   });
 });
