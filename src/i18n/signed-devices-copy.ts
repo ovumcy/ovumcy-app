@@ -216,7 +216,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Remove this device?",
       readFirst: "Read this first. Nothing is removed before you confirm.",
       effect:
-        "The removed device can no longer open backups made from now on. The diary on it stays there, and so does everything it has already opened.",
+        "The account gets a new key, and the removed device cannot open backups made with it. This device uses the new key from now on, and each other device as soon as it has received it. The diary on the removed device stays there, and so does everything it has already opened.",
       signIn:
         "Removing a device does not always sign it out of the account. Afterwards you see what the server answered.",
       partners:
@@ -260,7 +260,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Removing the device. Keep the app open.",
     },
     confirm: {
-      removes: "These devices will no longer open the account's new backups:",
+      removes: "These devices will not open backups made with the account's new key:",
       phraseStays:
         "The recovery phrase stays in use. Whoever knows it can still open the backup and join again.",
       question: "Remove from the account?",
@@ -403,7 +403,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Убрать это устройство?",
       readFirst: "Сначала прочитайте. Пока вы не подтвердите, ничего не будет убрано.",
       effect:
-        "Убранное устройство больше не сможет открыть резервные копии, сделанные с этого момента. Дневник на нём останется, как и всё, что оно уже открыло.",
+        "У аккаунта появится новый ключ, и копии, сделанные с ним, убранное устройство не откроет. Это устройство перейдёт на новый ключ сразу, а каждое другое — как только его получит. Дневник на убранном устройстве останется, как и всё, что оно уже открыло.",
       signIn:
         "Когда устройство убирают, оно не всегда выходит из аккаунта. После удаления вы увидите, что ответил сервер.",
       partners:
@@ -447,7 +447,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Убираем устройство. Не закрывайте приложение.",
     },
     confirm: {
-      removes: "Эти устройства больше не смогут открывать новые резервные копии аккаунта:",
+      removes: "Эти устройства не откроют копии, для которых взят новый ключ аккаунта:",
       phraseStays:
         "Фраза восстановления продолжит действовать. Тот, кто её знает, по-прежнему может открыть резервную копию и снова войти.",
       question: "Убрать из аккаунта?",
@@ -591,7 +591,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "¿Quitar este dispositivo?",
       readFirst: "Lee esto primero. No se quita nada antes de que confirmes.",
       effect:
-        "El dispositivo quitado ya no podrá abrir las copias que se hagan a partir de ahora. El diario que tiene se queda en él, igual que todo lo que ya haya abierto.",
+        "La cuenta recibe una clave nueva, y el dispositivo quitado no puede abrir las copias hechas con ella. Este dispositivo usa la clave nueva desde ahora, y cada uno de los demás en cuanto la recibe. El diario del dispositivo quitado se queda en él, igual que todo lo que ya haya abierto.",
       signIn:
         "Quitar un dispositivo no siempre cierra su sesión en la cuenta. Después verás qué respondió el servidor.",
       partners:
@@ -636,7 +636,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Quitando el dispositivo. No cierres la aplicación.",
     },
     confirm: {
-      removes: "Estos dispositivos ya no abrirán las copias nuevas de la cuenta:",
+      removes: "Estos dispositivos no abrirán las copias hechas con la clave nueva de la cuenta:",
       phraseStays:
         "La frase de recuperación sigue en uso. Quien la conozca todavía puede abrir la copia y volver a entrar.",
       question: "¿Quitar de la cuenta?",
@@ -782,7 +782,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Dieses Gerät entfernen?",
       readFirst: "Lesen Sie das zuerst. Vor Ihrer Bestätigung wird nichts entfernt.",
       effect:
-        "Das entfernte Gerät kann Sicherungen, die ab jetzt erstellt werden, nicht mehr öffnen. Das Tagebuch darauf bleibt dort, ebenso alles, was es schon geöffnet hat.",
+        "Das Konto bekommt einen neuen Schlüssel, und Sicherungen, die damit erstellt werden, kann das entfernte Gerät nicht öffnen. Dieses Gerät verwendet den neuen Schlüssel ab jetzt, jedes andere, sobald es ihn erhalten hat. Das Tagebuch auf dem entfernten Gerät bleibt dort, ebenso alles, was es schon geöffnet hat.",
       signIn:
         "Ein entferntes Gerät wird nicht immer vom Konto abgemeldet. Danach sehen Sie, was der Server geantwortet hat.",
       partners:
@@ -827,7 +827,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Das Gerät wird entfernt. Lassen Sie die App geöffnet.",
     },
     confirm: {
-      removes: "Diese Geräte können neue Sicherungen des Kontos nicht mehr öffnen:",
+      removes: "Diese Geräte können Sicherungen mit dem neuen Schlüssel des Kontos nicht öffnen:",
       phraseStays:
         "Die Wiederherstellungsphrase gilt weiter. Wer sie kennt, kann die Sicherung weiterhin öffnen und erneut beitreten.",
       question: "Aus dem Konto entfernen?",
@@ -975,7 +975,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Retirer cet appareil ?",
       readFirst: "Lisez d'abord ceci. Rien n'est retiré avant votre confirmation.",
       effect:
-        "L'appareil retiré ne pourra plus ouvrir les sauvegardes faites à partir de maintenant. Son journal y reste, tout comme ce qu'il a déjà ouvert.",
+        "Le compte reçoit une nouvelle clé, et l'appareil retiré ne peut pas ouvrir les sauvegardes faites avec elle. Cet appareil utilise la nouvelle clé dès maintenant, et chacun des autres dès qu'il l'a reçue. Le journal de l'appareil retiré y reste, tout comme ce qu'il a déjà ouvert.",
       signIn:
         "Retirer un appareil ne le déconnecte pas toujours du compte. Vous verrez ensuite ce que le serveur a répondu.",
       partners:
@@ -1020,7 +1020,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Retrait de l'appareil. Gardez l'application ouverte.",
     },
     confirm: {
-      removes: "Ces appareils n'ouvriront plus les nouvelles sauvegardes du compte :",
+      removes:
+        "Ces appareils n'ouvriront pas les sauvegardes faites avec la nouvelle clé du compte :",
       phraseStays:
         "La phrase de récupération reste en vigueur. Toute personne qui la connaît peut encore ouvrir la sauvegarde et rejoindre de nouveau le compte.",
       question: "Retirer du compte ?",
@@ -1165,7 +1166,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Rimuovere questo dispositivo?",
       readFirst: "Leggi prima questo. Non viene rimosso nulla prima della tua conferma.",
       effect:
-        "Il dispositivo rimosso non potrà più aprire i backup creati da ora in poi. Il diario che contiene resta lì, e così tutto ciò che ha già aperto.",
+        "L'account riceve una nuova chiave, e il dispositivo rimosso non può aprire i backup creati con quella. Questo dispositivo usa la nuova chiave da subito, e ciascuno degli altri appena l'ha ricevuta. Il diario sul dispositivo rimosso resta lì, e così tutto ciò che ha già aperto.",
       signIn:
         "Rimuovere un dispositivo non sempre lo disconnette dall'account. Dopo vedrai che cosa ha risposto il server.",
       partners:
@@ -1210,7 +1211,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Rimozione del dispositivo. Tieni aperta l'app.",
     },
     confirm: {
-      removes: "Questi dispositivi non apriranno più i nuovi backup dell'account:",
+      removes: "Questi dispositivi non apriranno i backup creati con la nuova chiave dell'account:",
       phraseStays:
         "La frase di recupero resta in uso. Chi la conosce può ancora aprire il backup ed entrare di nuovo.",
       question: "Rimuovere dall'account?",
@@ -1355,7 +1356,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Fjern denne enhed?",
       readFirst: "Læs dette først. Intet fjernes, før du bekræfter.",
       effect:
-        "Den fjernede enhed kan ikke længere åbne backupper, der laves fra nu af. Dagbogen på den bliver liggende, og det gør alt, den allerede har åbnet, også.",
+        "Kontoen får en ny nøgle, og den fjernede enhed kan ikke åbne backupper, der laves med den. Denne enhed bruger den nye nøgle fra nu af, og hver af de andre, så snart den har fået den. Dagbogen på den fjernede enhed bliver liggende, og det gør alt, den allerede har åbnet, også.",
       signIn:
         "En enhed bliver ikke altid logget ud af kontoen, når den fjernes. Bagefter ser du, hvad serveren svarede.",
       partners:
@@ -1399,7 +1400,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Fjerner enheden. Hold appen åben.",
     },
     confirm: {
-      removes: "Disse enheder kan ikke længere åbne kontoens nye backupper:",
+      removes: "Disse enheder kan ikke åbne backupper, der laves med kontoens nye nøgle:",
       phraseStays:
         "Gendannelsesfrasen gælder fortsat. Den, der kender den, kan stadig åbne backuppen og komme ind igen.",
       question: "Fjern fra kontoen?",
@@ -1544,7 +1545,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "Buang peranti ini?",
       readFirst: "Baca ini dahulu. Tiada apa-apa dibuang sebelum anda mengesahkan.",
       effect:
-        "Peranti yang dibuang tidak lagi boleh membuka sandaran yang dibuat mulai sekarang. Diari padanya kekal di situ, begitu juga semua yang telah dibukanya.",
+        "Akaun mendapat kunci baharu, dan peranti yang dibuang tidak boleh membuka sandaran yang dibuat dengannya. Peranti ini menggunakan kunci baharu itu mulai sekarang, dan setiap peranti lain sebaik sahaja menerimanya. Diari pada peranti yang dibuang kekal di situ, begitu juga semua yang telah dibukanya.",
       signIn:
         "Membuang peranti tidak semestinya melog keluar peranti itu daripada akaun. Selepas itu anda akan melihat jawapan pelayan.",
       partners:
@@ -1589,7 +1590,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       working: "Membuang peranti. Biarkan aplikasi terbuka.",
     },
     confirm: {
-      removes: "Peranti ini tidak lagi boleh membuka sandaran baharu akaun:",
+      removes: "Peranti ini tidak boleh membuka sandaran yang dibuat dengan kunci baharu akaun:",
       phraseStays:
         "Frasa pemulihan terus digunakan. Sesiapa yang mengetahuinya masih boleh membuka sandaran dan menyertai semula.",
       question: "Buang daripada akaun?",
