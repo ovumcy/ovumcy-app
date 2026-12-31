@@ -81,6 +81,11 @@ export type RestartQuestion = {
   hasRecords: boolean;
   /** The newest backup that this device has seen can hold more than the diary here. */
   lacksKnownBackup: boolean;
+  /**
+   * With `start_over`: another device can hold the part of the list that is missing, and
+   * bring everything back by making a backup. Say so first: afterwards it is too late.
+   */
+  otherDeviceMayHelp: boolean;
   /** This finishes a start-over that was begun earlier, with the phrase shown for that. */
   finishesEarlier: boolean;
 };
@@ -165,6 +170,11 @@ async function restart(
   let step = null as Step | null;
   let problem: CredentialProblem | null = null;
   let needsPermission = false;
+  /**
+   * The cloud wants the permission for a phrase change with a list that has one after the
+   * entry it remembers. Which entry that is no answer tells, so a refusal tries the other.
+   */
+  let changesPhraseLater = false;
   let unconfirmed = 0;
   let attempted: { way: RestartWay; entryHash: string } | null = null;
 
@@ -243,7 +253,11 @@ async function restart(
     const isWaitingOfOther =
       waiting !== null && (recovery === null || !isPhraseOf(waiting, recovery));
     const recoveryKeyID = recoveryKeyIDOf(found, recovery);
-    const key = `${way}:${recoveryKeyID}`;
+    const operation: StatePermissionOperation =
+      way === "put_back" || (way === "whole_list" && changesPhraseLater)
+        ? "phrase_change"
+        : "start_over";
+    const key = `${way}:${operation}:${recoveryKeyID}`;
     const needsStep =
       way === "start_over" || (isManaged ? needsPermission : needsPassword(found));
     if (needsStep && step?.key !== key) {
@@ -268,8 +282,6 @@ async function restart(
       }
       // The person can have taken long, and signed in to another account meanwhile.
       await requireCurrent(context);
-      const operation: StatePermissionOperation =
-        way === "put_back" ? "phrase_change" : "start_over";
       const answer = await run.authorizePhraseChange({ operation, recoveryKeyID, stepUp });
       if (answer.ok) {
         step = { authorization: answer.authorization, key };
@@ -295,7 +307,12 @@ async function restart(
       case "sent":
         return finish(way, result.state);
       case "unconfirmed":
-        if (result.errorCode === "start_over_required" && way === "put_back") {
+        // Over a list it makes no sense, and would come again for the same write.
+        if (
+          result.errorCode === "start_over_required" &&
+          way === "put_back" &&
+          found.server.length === 0
+        ) {
           keepObstacle(context, { code: "start_over_required", entryHash: null });
           continue;
         }
@@ -312,9 +329,17 @@ async function restart(
           problem = needsStep ? refused : null;
           needsPermission = true;
           step = null;
+          if (
+            needsStep &&
+            way === "whole_list" &&
+            refused === "permission_expired" &&
+            found.held!.registry.entries.some(({ signed }) => signed.cosig !== undefined)
+          ) {
+            changesPhraseLater = !changesPhraseLater;
+          }
           continue;
         }
-        if (result.errorCode === "named_entry_missing" && way !== "start_over") {
+        if (isManaged && result.errorCode === "named_entry_missing" && way !== "start_over") {
           const entryHash = found.held!.registry.newest.hash;
           keepObstacle(context, { code: "named_entry_missing", entryHash });
           continue;
@@ -370,6 +395,7 @@ function describeRestart(
     hasEarlierPackage: blob === null && server.isEarlierVersion,
     hasRecords,
     lacksKnownBackup: !isDiaryNewest(found),
+    otherDeviceMayHelp: found.mayComeBack,
     finishesEarlier: waiting !== null,
   };
 }

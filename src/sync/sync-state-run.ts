@@ -445,7 +445,13 @@ async function uploadDiary(
       hasTriedToFinish = true;
       givesUp = await finishEarlierChange(run, readSnapshot, confirmGivingUpPhrase);
     } else {
-      if (saved.status === "failed" && saved.errorCode === "named_entry_missing") {
+      // Only the cloud has a second record of the list. From an own server the answer is
+      // no reason to give up a list that can be used.
+      if (
+        run.stored.mode === "managed" &&
+        saved.status === "failed" &&
+        saved.errorCode === "named_entry_missing"
+      ) {
         const own = await readLocally(loadDeviceRegistry(context.stores));
         const entryHash = "anchor" in own ? (own.anchor.registry?.newest.hash ?? null) : null;
         keepObstacle(context, { code: "named_entry_missing", entryHash });

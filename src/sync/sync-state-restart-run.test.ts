@@ -23,6 +23,7 @@ import {
   lostAnswer,
   lostRequest,
   registryOf,
+  sealedBlob,
   type SyncStateServer,
 } from "../test/sync-state-server";
 import { runStateRestart, type RestartQuestion } from "./sync-state-restart-run";
@@ -314,7 +315,11 @@ describe("what is there now", () => {
       wipeEpoch,
     );
     expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
-    expect(setup.question()).toMatchObject({ list: "own", lacksKnownBackup: false });
+    expect(setup.question()).toMatchObject({
+      list: "own",
+      lacksKnownBackup: false,
+      otherDeviceMayHelp: false,
+    });
   });
 
   it("asks again when it changes while the password is typed", async () => {
@@ -343,6 +348,67 @@ describe("what is there now", () => {
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
     expect(setup.question()).toMatchObject({ way: "put_back", list: "none", lacksKnownBackup: true });
     expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it("gives up on a server that wants a start-over beside a part of the list", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    const sent = setup.writes().length;
+    setup.client.writeState = async (_, input) => {
+      setup.server.requests.push({ method: "writeState", input });
+      return { ok: false, errorCode: "start_over_required" };
+    };
+    expect(await setup.restart()).toMatchObject({ ok: false });
+    expect(setup.writes()).toHaveLength(sent + 2);
+    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing when the list has come back while it was being read", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    setup.server.intercept("getRegistry", async (send) => {
+      const answer = await send();
+      setup.server.state = setup.whole;
+      return answer;
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "sync_state_changed" });
+    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
+    expect(setup.server.state).toBe(setup.whole);
+  });
+
+  it("starts over when a signed backup beside a shortened list has the last number", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    const { entries } = setup.server.state;
+    const blob = sealedBlob({
+      registry: registryOf(entries)!,
+      author: await keysOf(setup.phone),
+      epochKey: setup.epochKey,
+      counter: Number.MAX_SAFE_INTEGER,
+      snapshot: utf8ToBytes("last"),
+      prevHead: new Uint8Array(32).fill(1),
+    });
+    setup.server.state = { ...setup.server.state, blob };
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+  });
+
+  it("keeps the list when only an own server says that an entry is missing", async () => {
+    const setup = await setUpRestart();
+    setup.server.nameEntry("cd".repeat(32));
+    expect(await setup.upload()).toMatchObject({ ok: false });
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_not_needed" });
+    setup.server.state = EMPTY;
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "device_list_shortened" });
+    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
+  });
+
+  it("says when another device can hold the rest of the list", async () => {
+    const setup = await setUpRestart();
+    shorten(setup);
+    await setup.phone.context.stores.storage.writeDeviceRegistryEntries([], () => true);
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({ way: "start_over", otherDeviceMayHelp: true });
   });
 
   it("names a list that is no valid one", async () => {
@@ -406,8 +472,25 @@ describe("the entry that the account service remembers", () => {
     setup.server.nameEntry("cd".repeat(32));
     expect(await setup.upload()).toMatchObject({ ok: false });
     expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
-    expect(setup.question()).toMatchObject({ list: "own", devicesAfter: 1 });
+    expect(setup.question()).toMatchObject({
+      list: "own",
+      devicesAfter: 1,
+      otherDeviceMayHelp: true,
+    });
     expect(setup.permissions).toEqual([]);
+  });
+
+  it("brings a list back whose phrase changed after that entry, with the permission for that", async () => {
+    const setup = await setUpRestart("managed");
+    const { hash } = registryOf(setup.server.state.entries)!.newest;
+    expect(await setup.change()).toMatchObject({ ok: true });
+    const { entries } = setup.server.state;
+    setup.server.state = await foreignState();
+    setup.server.nameEntry(hash);
+    const asked = count(setup.askForCredentials);
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "whole_list" });
+    expect(setup.server.state.entries).toEqual(entries);
+    expect(count(setup.askForCredentials)).toBe(asked + 2);
   });
 });
 
