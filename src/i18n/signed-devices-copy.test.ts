@@ -131,9 +131,11 @@ it.each([
   ["da", /en uærlig server skjule denne ændring/, /stadig åbne/],
   ["ms", /pelayan yang tidak jujur boleh menyembunyikan perubahan ini/, /masih boleh membuka/],
 ] as const)("say why every device that stays has to be opened, in %s", (language, hidden, open) => {
-  const { openEverywhere } = getSignedDevicesCopy(language).result;
+  const { openEverywhere, sessionsNeedCredentials } = getSignedDevicesCopy(language).result;
   expect(openEverywhere).toMatch(hidden);
   expect(openEverywhere).toMatch(open);
+  // On the same card: it must not promise that the removed device opens no new backup.
+  expect(sessionsNeedCredentials).not.toMatch(/backup|копи|copia|Sicherung|sauvegarde|sandaran/i);
 });
 
 it("use no word of the protocol in English", () => {

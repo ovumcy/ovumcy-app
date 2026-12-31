@@ -299,7 +299,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "The server ended the sign-ins it knew for the removed devices. A sign-in that it does not link to a device can still be open. If someone else may know your password, change it.",
       sessionsNeedCredentials:
-        "The server asks for your password and a code before it ends the sign-in of a removed device. Until then that device can stay signed in, but it cannot open new backups.",
+        "The server asks for your password and a code before it ends the sign-in of a removed device. Until then that device can stay signed in.",
       sessionsUnknown:
         "The server did not say whether a removed device is still signed in. Ask again when you are online.",
       sessionsLeftOpen:
@@ -487,7 +487,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "Сервер завершил входы убранных устройств, о которых знал. Вход, который он не связывает с устройством, может оставаться открытым. Если ваш пароль может знать кто-то ещё, смените его.",
       sessionsNeedCredentials:
-        "Чтобы завершить вход убранного устройства, сервер просит ваш пароль и код. До этого оно может оставаться в аккаунте, но новые резервные копии открыть не сможет.",
+        "Чтобы завершить вход убранного устройства, сервер просит ваш пароль и код. До этого оно может оставаться в аккаунте.",
       sessionsUnknown:
         "Сервер не сообщил, выполнен ли ещё вход на убранном устройстве. Спросите снова, когда будет связь.",
       sessionsLeftOpen:
@@ -676,7 +676,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "El servidor cerró las sesiones que conocía de los dispositivos quitados. Una sesión que no relacione con ningún dispositivo puede seguir abierta. Si otra persona puede conocer tu contraseña, cámbiala.",
       sessionsNeedCredentials:
-        "El servidor pide tu contraseña y un código antes de cerrar la sesión de un dispositivo quitado. Hasta entonces ese dispositivo puede seguir con la sesión iniciada, pero no puede abrir copias nuevas.",
+        "El servidor pide tu contraseña y un código antes de cerrar la sesión de un dispositivo quitado. Hasta entonces ese dispositivo puede seguir con la sesión iniciada.",
       sessionsUnknown:
         "El servidor no indicó si un dispositivo quitado sigue con la sesión iniciada. Vuelve a preguntar cuando tengas conexión.",
       sessionsLeftOpen:
@@ -871,7 +871,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "Der Server hat die Anmeldungen beendet, die er zu den entfernten Geräten kannte. Eine Anmeldung, die er keinem Gerät zuordnet, kann noch offen sein. Wenn jemand anders Ihr Passwort kennen könnte, ändern Sie es.",
       sessionsNeedCredentials:
-        "Der Server verlangt Ihr Passwort und einen Code, bevor er die Anmeldung eines entfernten Geräts beendet. Bis dahin kann das Gerät angemeldet bleiben, neue Sicherungen kann es aber nicht öffnen.",
+        "Der Server verlangt Ihr Passwort und einen Code, bevor er die Anmeldung eines entfernten Geräts beendet. Bis dahin kann das Gerät angemeldet bleiben.",
       sessionsUnknown:
         "Der Server hat nicht mitgeteilt, ob ein entferntes Gerät noch angemeldet ist. Fragen Sie erneut, wenn Sie online sind.",
       sessionsLeftOpen:
@@ -1060,7 +1060,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "Le serveur a mis fin aux connexions qu'il connaissait pour les appareils retirés. Une connexion qu'il ne relie à aucun appareil peut être encore ouverte. Si quelqu'un d'autre peut connaître votre mot de passe, changez-le.",
       sessionsNeedCredentials:
-        "Le serveur demande votre mot de passe et un code avant de mettre fin à la connexion d'un appareil retiré. D'ici là, cet appareil peut rester connecté, mais il ne peut pas ouvrir les nouvelles sauvegardes.",
+        "Le serveur demande votre mot de passe et un code avant de mettre fin à la connexion d'un appareil retiré. D'ici là, cet appareil peut rester connecté.",
       sessionsUnknown:
         "Le serveur n'a pas indiqué si un appareil retiré est encore connecté. Redemandez quand vous serez en ligne.",
       sessionsLeftOpen:
@@ -1250,7 +1250,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "Il server ha chiuso gli accessi che conosceva per i dispositivi rimossi. Un accesso che non collega a un dispositivo può essere ancora aperto. Se qualcun altro può conoscere la tua password, cambiala.",
       sessionsNeedCredentials:
-        "Il server chiede la tua password e un codice prima di chiudere l'accesso di un dispositivo rimosso. Fino ad allora quel dispositivo può restare connesso, ma non può aprire i nuovi backup.",
+        "Il server chiede la tua password e un codice prima di chiudere l'accesso di un dispositivo rimosso. Fino ad allora quel dispositivo può restare connesso.",
       sessionsUnknown:
         "Il server non ha detto se un dispositivo rimosso è ancora connesso. Chiedi di nuovo quando hai la connessione.",
       sessionsLeftOpen:
@@ -1439,7 +1439,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "Serveren har afsluttet de login, den kendte for de fjernede enheder. Et login, som den ikke knytter til en enhed, kan stadig være åbent. Hvis en anden kan kende din adgangskode, så skift den.",
       sessionsNeedCredentials:
-        "Serveren beder om din adgangskode og en kode, før den afslutter en fjernet enheds login. Indtil da kan enheden forblive logget ind, men den kan ikke åbne nye backupper.",
+        "Serveren beder om din adgangskode og en kode, før den afslutter en fjernet enheds login. Indtil da kan enheden forblive logget ind.",
       sessionsUnknown:
         "Serveren sagde ikke, om en fjernet enhed stadig er logget ind. Spørg igen, når du er online.",
       sessionsLeftOpen:
@@ -1630,7 +1630,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       sessionsEnded:
         "Pelayan telah menamatkan log masuk yang diketahuinya bagi peranti yang dibuang. Log masuk yang tidak dikaitkannya dengan mana-mana peranti mungkin masih terbuka. Jika orang lain mungkin mengetahui kata laluan anda, tukarkannya.",
       sessionsNeedCredentials:
-        "Pelayan meminta kata laluan anda dan satu kod sebelum menamatkan log masuk peranti yang dibuang. Sehingga itu, peranti tersebut mungkin kekal dilog masuk, tetapi ia tidak boleh membuka sandaran baharu.",
+        "Pelayan meminta kata laluan anda dan satu kod sebelum menamatkan log masuk peranti yang dibuang. Sehingga itu, peranti tersebut mungkin kekal dilog masuk.",
       sessionsUnknown:
         "Pelayan tidak menyatakan sama ada peranti yang dibuang masih dilog masuk. Tanya sekali lagi apabila anda dalam talian.",
       sessionsLeftOpen:
