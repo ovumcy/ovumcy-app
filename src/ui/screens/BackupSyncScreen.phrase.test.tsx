@@ -497,6 +497,16 @@ describe("a change of the phrase", () => {
     expect(byID("removal-result-sessions")).toHaveTextContent(copy.result.sessionsEnded);
   });
 
+  it("says what the password is for where a device that left earlier is still signed in", async () => {
+    changeAsks({ ...CHANGED, sessions: "needs_credentials", openSessions: ["id-gone"] } as Changed);
+    await openList();
+    await press("signed-devices-change-phrase");
+    await writeDown();
+    await allow();
+    expect(await screen.findByTestId("signed-devices-stepup-password")).toBeOnTheScreen();
+    expect(byID("removal-result-sessions")).toHaveTextContent(copy.result.sessionsNeedCredentials);
+  });
+
   it("needs no second confirm where there was only news to read", async () => {
     changeAsks(CHANGED, {
       before: { devices: DEVICES, letIn: [], needsRemoval: false, news: ELSEWHERE, problem: null },
