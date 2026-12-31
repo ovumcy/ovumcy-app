@@ -102,6 +102,9 @@ export type ManagedCloudAPIFailure = {
   retryAfterSeconds?: number;
 };
 
+/** The state writes for which the managed service gives a permission. */
+export type StatePermissionOperation = "phrase_change" | "start_over";
+
 // A login/register refusal.
 export type ManagedCloudAuthFailure = ManagedCloudAPIFailure;
 
@@ -500,8 +503,8 @@ export type ManagedCloudAPIClient = {
     input: {
       currentPassword: string;
       code?: string;
-      operation: "phrase_change";
-      /** `buildRecoveryKeyId` of the new phrase. */
+      operation: StatePermissionOperation;
+      /** `buildRecoveryKeyId` of the phrase that is in force afterwards. */
       recoveryKeyID: string;
     },
   ): Promise<{ ok: true; permission: string } | ManagedCloudAPIFailure>;

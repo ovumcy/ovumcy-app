@@ -7,7 +7,7 @@ import {
   removeDevices,
 } from "../security/protocol-v2-registry-builder";
 import { hasRecoveryKeys } from "../security/protocol-v2-registry-trust";
-import type { RegistryTrust } from "../security/registry-trust-record";
+import type { RegistryTrust, StoredBackupState } from "../security/registry-trust-record";
 import {
   isSameHead,
   loadDeviceRegistry,
@@ -119,16 +119,29 @@ async function readWaiting({ stores }: SyncStateContext) {
     : { pending: null, entry: null };
 }
 
-/** Null too when the database lost the entry: another one can then take its place. */
+/**
+ * Null too when the database lost the entry: another one can then take its place. A
+ * start-over is no change of this list: see `findWaitingStartOver`.
+ */
 export async function findWaiting(
   context: SyncStateContext,
   { registry, trust: { pending } }: ReadyState,
 ): Promise<BuiltEntry | null> {
-  if (pending === null || pending.expectedEntry !== registry.newest.hash) {
+  if (pending === null || pending.seq === 0 || pending.expectedEntry !== registry.newest.hash) {
     return null;
   }
   const { entry } = await readWaiting(context);
   return entry && resumePendingEntry(registry, pending, entry);
+}
+
+/**
+ * The hash of a start-over that the server can still put in the place of this list. No
+ * change of the list goes out beside it; the next backup gives it up, after a yes.
+ */
+export function findWaitingStartOver({ registry, trust: { pending } }: ReadyState): string | null {
+  return pending?.seq === 0 && pending.expectedEntry === registry.newest.hash
+    ? pending.hash
+    : null;
 }
 
 /** The listed devices that the entry of an earlier attempt still takes out. */
@@ -156,11 +169,7 @@ function readCopy(state: ReadyState): RemovalCopy {
     backup.status === "earlier_version" ||
     (backup.status === "refused" && backup.reason === "unsupported") ||
     !isReadable(backup.stored) ||
-    // Nothing signs this number, and the counter has to go above it for good. With no
-    // backup verified before there is none either that the next one could follow.
-    ("signed" in backup &&
-      backup.signed === null &&
-      (newest === null || backup.stored.generation > newest.counter + MAX_UNSIGNED_LEAD))
+    !isPlausible(backup, newest)
   ) {
     return { status: "not_replaceable" };
   }
@@ -190,14 +199,33 @@ async function noteKept(
 /** More backups than other devices can have made since, and few beside the whole counter. */
 const MAX_UNSIGNED_LEAD = 2 ** 32;
 
+/**
+ * False where nothing signs the number of a backup and the counter would have to go far
+ * above it, for good. With no backup verified before there is none either that the next
+ * one could follow.
+ */
+export function isPlausible(
+  backup: ReadyState["backup"],
+  newest: Pick<StoredBackupState, "counter"> | null,
+): boolean {
+  return (
+    !("signed" in backup) ||
+    backup.signed !== null ||
+    (newest !== null && backup.stored.generation <= newest.counter + MAX_UNSIGNED_LEAD)
+  );
+}
+
 /** The server's word alone, for a backup that did not parse: it goes into the record. */
-function isReadable({ generation, checksumSHA256 }: SyncStoredBackup): boolean {
+export function isReadable({ generation, checksumSHA256 }: SyncStoredBackup): boolean {
   return (
     Number.isSafeInteger(generation) && generation > 0 && /^[0-9a-f]{64}$/.test(checksumSHA256)
   );
 }
 
-function findPlace({ backup, trust: { backup: newest } }: ReadyState): OwnDiary["place"] {
+export function findPlace({
+  backup,
+  trust: { backup: newest },
+}: Pick<ReadyState, "backup" | "trust">): OwnDiary["place"] {
   if (backup.status === "none" || backup.status === "earlier_version") {
     return placeAfter(newest);
   }

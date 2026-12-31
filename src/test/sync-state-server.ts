@@ -24,6 +24,7 @@ import {
 import { type BuiltEntry, joinRegistry } from "../security/protocol-v2-registry-builder";
 import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
 import {
+  hashRegistryEntry,
   signEpochDelivery,
   verifyEd25519Strict,
   verifyEpochDeliverySignature,
@@ -53,8 +54,7 @@ import { createInMemorySecureStoreBackend } from "./secure-store-inventory";
 /**
  * One account of a sync server under protocol v2, in memory. It judges a write
  * in the order of the real one (ovumcy-sync-community, `WriteState`), and shows
- * whatever a test puts into `state`, as a hostile server would. It knows no
- * start-over.
+ * whatever a test puts into `state`, as a hostile server would.
  */
 
 type Method = keyof SyncStateContext["api"];
@@ -70,7 +70,7 @@ type ServerState = {
  */
 export type StepUp =
   | { password: string; code?: string }
-  | { permissions: { permission: string; recoveryKeyID: string }[] };
+  | { permissions: { permission: string; recoveryKeyID: string; operation: string }[] };
 /** Stands between the phone and the server for one request; `send` is the server. */
 type Interceptor = (send: () => Promise<unknown>) => Promise<unknown>;
 
@@ -92,6 +92,10 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
   };
   /** Null takes every phrase. */
   let stepUp: StepUp | null = null;
+  /** The entry that the service of a cloud account remembers, and this server lacks. */
+  let named: string | null = null;
+  /** Protocol 1 stored a recovery package here. No read of protocol 2 shows it. */
+  let hasEarlierPackage = false;
   const waiting: { method: Method; intercept: Interceptor }[] = [];
   const requests: { method: Method; input: unknown }[] = [];
 
@@ -109,11 +113,7 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
   const api: SyncStateContext["api"] = {
     getRegistry: (_, { fromSeq }) =>
       handle("getRegistry", { fromSeq }, () => {
-        const registry = registryOf(state.entries);
-        const newest = registry && {
-          seq: registry.newest.body.seq,
-          entryHash: registry.newest.hash,
-        };
+        const newest = headOf(state.entries);
         const entries = state.entries.slice(fromSeq, fromSeq + pageSize);
         return { ok: true as const, newest, entries };
       }),
@@ -143,6 +143,9 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
           : "invalid_blob";
         if (refusal) {
           return refuse(refusal);
+        }
+        if (named !== null) {
+          return refuse("named_entry_missing");
         }
         if (!isStoredGeneration(input.replaced) || !isStoredChecksum(input.replaced)) {
           return refuse("stale_generation");
@@ -216,6 +219,7 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
   function spendStepUp(
     { authorization }: SyncStateWrite,
     { newest }: VerifiedRegistry,
+    operation: string,
   ): SyncStateErrorCode | null {
     if (stepUp === null) {
       return null;
@@ -224,7 +228,10 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
       const recoveryKeyID = buildRecoveryKeyId(toByteArray(newest.body.recovery_kem_pk));
       const given = authorization && "permission" in authorization && authorization.permission;
       const index = stepUp.permissions.findIndex(
-        (one) => one.permission === given && one.recoveryKeyID === recoveryKeyID,
+        (one) =>
+          one.permission === given &&
+          one.recoveryKeyID === recoveryKeyID &&
+          one.operation === operation,
       );
       if (index < 0) {
         return "state_permission_required";
@@ -243,30 +250,49 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     return null;
   }
 
+  /** For which operation a cloud account needs a permission; null for none. */
+  function permitOperation({ operation, entries }: SyncStateWrite, returnsNamed: boolean) {
+    if (operation === "start_over" && !returnsNamed) {
+      return "start_over";
+    }
+    const known = returnsNamed ? entries.findIndex(({ body }) => bodyHash(body) === named) : -1;
+    return entries.slice(known + 1).some(({ cosig }) => cosig !== undefined)
+      ? "phrase_change"
+      : null;
+  }
+
   function write(input: SyncStateWrite) {
     if (input.entries.length === 0 || (input.blob && !isNamed(input.replaced))) {
       return refuse("invalid_state_write");
     }
-    const setsPhrase = input.entries.some(({ cosig }) => cosig !== undefined);
-    if (setsPhrase && !isPasswordRight(input)) {
+    const startsOver = input.operation === "start_over";
+    const needsStepUp = startsOver || input.entries.some(({ cosig }) => cosig !== undefined);
+    if (needsStepUp && !isPasswordRight(input)) {
       return refuse("invalid_current_password");
     }
-    const before = registryOf(state.entries);
-    if ((before?.newest.hash ?? null) !== input.expectedEntry) {
+    if ((headOf(state.entries)?.entryHash ?? null) !== input.expectedEntry) {
       return refuse("registry_conflict");
     }
-    if (before === null && state.blob !== null) {
+    if (!startsOver && state.entries.length === 0 && (state.blob || hasEarlierPackage)) {
       return refuse("start_over_required");
     }
     if (!isStoredGeneration(input.replaced)) {
       return refuse("stale_generation");
     }
-    const entries = [...state.entries, ...input.entries];
+    const before = startsOver ? null : registryOf(state.entries);
+    const entries = startsOver ? [...input.entries] : [...state.entries, ...input.entries];
     const checked = verifyRegistryChain(entries);
     if (!checked.ok) {
       return refuse("invalid_registry_entry");
     }
-    const { epoch, devices } = checked.registry.newest.body;
+    const returnsNamed = input.entries.some(({ body }) => bodyHash(body) === named);
+    if (!startsOver && named !== null && !returnsNamed) {
+      return refuse("named_entry_missing");
+    }
+    const { epoch, devices, scope_id: scopeID } = checked.registry.newest.body;
+    if (startsOver && registryOf(state.entries)?.newest.body.scope_id === scopeID) {
+      return refuse("invalid_registry_entry");
+    }
     const startsEpoch = epoch !== before?.newest.body.epoch;
     if (
       startsEpoch &&
@@ -284,10 +310,18 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if (input.blob && !isStoredChecksum(input.replaced)) {
       return refuse("stale_generation");
     }
-    const stepUpRefusal = setsPhrase && spendStepUp(input, checked.registry);
+    const operation =
+      stepUp && "permissions" in stepUp
+        ? permitOperation(input, returnsNamed)
+        : needsStepUp
+          ? input.operation
+          : null;
+    const stepUpRefusal = operation && spendStepUp(input, checked.registry, operation);
     if (stepUpRefusal) {
       return refuse(stepUpRefusal);
     }
+    named = null;
+    hasEarlierPackage = false;
     const replacedRecipients = input.deliveries.map(recipientOf);
     const kept = startsEpoch
       ? []
@@ -322,6 +356,13 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
       stepUp = next;
       return before;
     },
+    /** As after a sign-in to the cloud: the service names an entry that is not here. */
+    nameEntry(entryHash: string | null) {
+      named = entryHash;
+    },
+    keepEarlierPackage() {
+      hasEarlierPackage = true;
+    },
     get state() {
       return state;
     },
@@ -339,6 +380,16 @@ export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry |
   }
   const checked = verifyRegistryChain(entries);
   return (checked as Extract<typeof checked, { ok: true }>).registry;
+}
+
+/** What names the newest entry, also of a list that is no valid one. */
+function headOf(entries: readonly SignedObject[]) {
+  const newest = entries.at(-1);
+  return newest ? { seq: entries.length - 1, entryHash: bodyHash(newest.body) } : null;
+}
+
+function bodyHash(body: string): string {
+  return bytesToHex(hashRegistryEntry(toByteArray(body)));
 }
 
 function recipientOf({ body }: SignedObject): unknown {

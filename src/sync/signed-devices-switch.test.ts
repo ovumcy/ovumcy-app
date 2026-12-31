@@ -13,6 +13,7 @@ import {
   keepPhraseNewsTold,
   readSignedDevices,
   removeSignedDevice,
+  restartSignedState,
   sendOwnRecoveryPackage,
 } from "./sync-client-service";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
@@ -31,10 +32,14 @@ const mockRun = {
   runStatePhraseAnswer: jest.fn(async (_: unknown) => "answer"),
   runStatePackage: jest.fn(async (_: unknown) => "package"),
   runStatePhraseChange: jest.fn(async (_: unknown) => "phrase"),
+  runStateRestart: jest.fn(async (_: unknown) => "restart"),
   keepStatePhraseNews: jest.fn(async (..._: unknown[]) => true),
 };
 const mockLoad = jest.fn(async () => mockRun);
-jest.mock("./sync-state-load", () => ({ loadStateRemoveRun: () => mockLoad() }));
+jest.mock("./sync-state-load", () => ({
+  loadStateRemoveRun: () => mockLoad(),
+  loadStateRestartRun: () => mockLoad(),
+}));
 
 const told = { known: "ab".repeat(32), attempt: null };
 
@@ -61,6 +66,7 @@ function setUp() {
     phraseQuestions,
   };
   const change = { now, askBeforePhraseChange: jest.fn(), askAboutCopy, phraseQuestions };
+  const restart = { now, askBeforeRestart: jest.fn(), phraseQuestions };
   const answer = { recoveryPhrase: "words", setItMyself: false };
   const callAll = async () => [
     await readSignedDevices(source),
@@ -68,8 +74,9 @@ function setUp() {
     await answerForOpenPhrase({ ...source, ...answer }),
     await sendOwnRecoveryPackage(source),
     await changeSignedRecoveryPhrase({ ...source, ...change }),
+    await restartSignedState({ ...source, ...restart }),
   ];
-  return { storage, secretStore, createClient, source, removal, change, answer, callAll };
+  return { storage, secretStore, createClient, source, removal, change, restart, answer, callAll };
 }
 
 afterEach(() => {
@@ -79,9 +86,9 @@ afterEach(() => {
 
 it("does nothing about the signed list while protocol v2 is off", async () => {
   expect(jest.requireActual("./protocol-v2-switch")).toEqual({ PROTOCOL_V2_ENABLED: false });
-  const { source, storage, secretStore, createClient, removal, change, callAll } = setUp();
+  const { source, storage, secretStore, createClient, removal, change, restart, callAll } = setUp();
   expect(await callAll()).toEqual(
-    Array(5).fill({ ok: false, errorCode: "sync_not_available_yet" }),
+    Array(6).fill({ ok: false, errorCode: "sync_not_available_yet" }),
   );
   expect(await keepPhraseNewsTold(source, told)).toBe(false);
   const { askAboutRemoval, askAboutCopy, phraseQuestions } = removal;
@@ -90,6 +97,7 @@ it("does nothing about the signed list while protocol v2 is off", async () => {
     askAboutRemoval,
     askAboutCopy,
     change.askBeforePhraseChange,
+    restart.askBeforeRestart,
     ...Object.values(phraseQuestions),
     createClient,
     secretStore.readSyncSecrets,
@@ -103,8 +111,15 @@ it("does nothing about the signed list while protocol v2 is off", async () => {
 
 it("hands each run the screen's own answers, questions and stores while it is on", async () => {
   mockSwitch.PROTOCOL_V2_ENABLED = true;
-  const { source, removal, change, answer, callAll } = setUp();
-  expect(await callAll()).toEqual(["devices", "removal", "answer", "package", "phrase"]);
+  const { source, removal, change, restart, answer, callAll } = setUp();
+  expect(await callAll()).toEqual([
+    "devices",
+    "removal",
+    "answer",
+    "package",
+    "phrase",
+    "restart",
+  ]);
   const { storage, secretStore, preferences, stateRun } = source;
   const place = {
     storage,
@@ -121,6 +136,7 @@ it("hands each run the screen's own answers, questions and stores while it is on
   expect(mockRun.runStatePhraseAnswer.mock.calls).toEqual([[{ ...place, ...answer }]]);
   expect(mockRun.runStatePackage.mock.calls).toEqual([[place]]);
   expect(mockRun.runStatePhraseChange.mock.calls).toEqual([[{ ...place, ...change }]]);
+  expect(mockRun.runStateRestart.mock.calls).toEqual([[{ ...place, ...restart }]]);
 
   expect(await keepPhraseNewsTold(source, told)).toBe(true);
   expect(mockRun.keepStatePhraseNews.mock.calls).toEqual([
@@ -164,7 +180,8 @@ describe("who says yes to a new phrase", () => {
       managedClientFactory: () => ({ issueStatePermission }) as never,
     });
     const [[input]] = mockRun.runStateDevices.mock.calls as [[StateRunInput]];
-    return { secretStore, answer: await input.authorizePhraseChange({ recoveryKeyID, stepUp }) };
+    const request = { operation: "start_over" as const, recoveryKeyID, stepUp };
+    return { secretStore, answer: await input.authorizePhraseChange(request) };
   }
 
   it("is an own server itself, which gets the password with the entry", async () => {
@@ -179,7 +196,7 @@ describe("who says yes to a new phrase", () => {
     const { answer } = await authorizeFor("managed", issue);
     expect(answer).toEqual({ ok: true, authorization: { permission: "one use" } });
     expect(issue.mock.calls).toEqual([
-      ["managed session", { ...stepUp, operation: "phrase_change", recoveryKeyID }],
+      ["managed session", { ...stepUp, operation: "start_over", recoveryKeyID }],
     ]);
   });
 

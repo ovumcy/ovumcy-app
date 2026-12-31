@@ -149,7 +149,10 @@ export function loadDeviceRegistry(
       await settle(stores, { device, wipeEpoch }, registry);
     }
     const pendingEntry = trust.pending && (await readPending(storage, trust.pending));
-    if (registry === null && (trust.trusted !== null || pendingEntry === null)) {
+    // Stored since the loss, if there was one: a first entry, or that of a start-over.
+    const isBeginning =
+      pendingEntry !== null && (trust.trusted === null || trust.pending?.seq === 0);
+    if (registry === null && !isBeginning) {
       // The diary goes in the same wipe as the chain, and the server brings only the
       // chain back: once that is stored, nothing else tells that the diary was lost.
       const marked = await changeTrust(keyStore, { device, wipeEpoch }, (latest) => ({

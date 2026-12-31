@@ -1,0 +1,505 @@
+import { toByteArray } from "base64-js";
+
+import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
+import {
+  backupEnvelopeLength,
+  nextBackupCounter,
+  parseBackupEnvelope,
+} from "../security/protocol-v2-backup-envelope";
+import {
+  openEpochDelivery,
+  openRecoveryPackage,
+  sealEpochDeliveries,
+  sealRecoveryPackage,
+} from "../security/protocol-v2-key-delivery";
+import { buildRecoveryKeyId, type ProtocolV2Keys } from "../security/protocol-v2-keys";
+import {
+  isListedWithKeys,
+  MAX_REGISTRY_ENTRIES,
+  type VerifiedRegistry,
+  verifyRegistryChain,
+} from "../security/protocol-v2-registry";
+import { type BuiltEntry, createRegistry } from "../security/protocol-v2-registry-builder";
+import { acceptRegistry, currentEpochKey } from "../security/protocol-v2-registry-trust";
+import {
+  MAX_ENTRY_BODY_BYTES,
+  readSignedBody,
+  type SignedObject,
+} from "../security/protocol-v2-signed-object";
+import type { RegistryTrust, StoredEpochKey } from "../security/registry-trust-record";
+import { exceedsBlobUploadLimit } from "./bounded-response-body";
+import {
+  type DeviceRegistryState,
+  type DeviceRegistryWriter,
+  isSameHead,
+  loadDeviceRegistry,
+  resumePendingEntry,
+  savePendingEntry,
+  saveUpload,
+} from "./device-registry-state";
+import { updatePhraseNote } from "./phrase-note";
+import type { SyncStateAuthorization } from "./sync-api-client";
+import type { SyncBlobRecord } from "./sync-contract";
+import {
+  BACKUP_SCHEMA_VERSION,
+  decodeBlob,
+  judgeBackup,
+  type PresentState,
+  readLocally,
+  readServerBlob,
+  readServerList,
+  type ReadyState,
+  requestSync,
+  requireSaved,
+  runSyncState,
+  settlePendingEntry,
+  stopAtFailure,
+  SyncStateStopError,
+} from "./sync-state-read";
+import { findPlace, isPlausible, isReadable } from "./sync-state-remove";
+import {
+  keysStopped,
+  mayBeStored,
+  opensTo,
+  placeAfter,
+  sealUpload,
+  sent,
+  type UnsureWrite,
+  type WriteContext,
+} from "./sync-state-write";
+
+/**
+ * The way on where the server lost, shortened or replaced the state of the account
+ * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5, "Lost or
+ * shortened server state" and "Start-over"). Everything goes out in one write, which
+ * names what it replaces: until the server has taken it, what is there stays there, and
+ * opens with the phrase it opened with before.
+ */
+
+export type RestartWay =
+  /** The server holds the first part of this device's list, or nothing: it gets the rest. */
+  | "put_back"
+  /** It holds something else, and this device its whole list: that one takes the place. */
+  | "whole_list"
+  /** A new list with a new phrase. Every other device has to join again. */
+  | "start_over";
+
+/**
+ * Why the server refused an ordinary write, where no read shows it. `entryHash` is the
+ * newest entry of this device's list then: a list that has moved since is another case.
+ */
+export type RestartObstacle = {
+  code: "named_entry_missing" | "start_over_required";
+  entryHash: string | null;
+};
+
+/** The list this device is a member of, whole and with the key of its epoch. */
+type HeldList = { registry: VerifiedRegistry; trust: RegistryTrust; epochKey: StoredEpochKey };
+
+type OwnRegistry = Extract<DeviceRegistryState, { anchor: unknown }>;
+
+export type Restart = {
+  way: RestartWay;
+  /** Null while this device has no keys. */
+  own: OwnRegistry | null;
+  held: HeldList | null;
+  /** The start-over of an earlier attempt, which goes out again in place of a new one. */
+  waiting: BuiltEntry | null;
+  server: {
+    /** The newest entry, as the server names it. */
+    entryHash: string | null;
+    /** How many entries it shows. */
+    length: number;
+    /** Its list, where that is a valid one. */
+    registry: VerifiedRegistry | null;
+    blob: SyncBlobRecord | null;
+    /** Something of protocol 1 is stored there: a backup, or only its recovery package. */
+    isEarlierVersion: boolean;
+  };
+};
+
+/** What the person was shown as what gets replaced. The answer holds for exactly this. */
+export type ShownState = {
+  way: RestartWay;
+  entryHash: string | null;
+  generation: number;
+  checksum: string | null;
+  isEarlierVersion: boolean;
+};
+
+export type ReadRestartResult =
+  | { status: "restart"; restart: Restart }
+  /** This device can go on in the ordinary way, and must not be led to a start-over. */
+  | { status: "usable"; state: ReadyState }
+  /** Nothing is stored there and nothing was: the account is set up as a new one. */
+  | { status: "nothing_there" }
+  /** A later version of the app made the backup, and that one opens it. */
+  | { status: "newer_backup" }
+  | Exclude<PresentState, ReadyState>;
+
+/** Finds the way on. What still waits for its answer is settled first. */
+export function readRestart(
+  context: WriteContext,
+  obstacle: RestartObstacle | null = null,
+): Promise<ReadRestartResult> {
+  return runSyncState(async (): Promise<ReadRestartResult> => {
+    const state = await settlePendingEntry(context);
+    const isStuckAt = (hash: string) =>
+      obstacle?.code === "named_entry_missing" && obstacle.entryHash === hash;
+    if (state.status === "ready") {
+      const { registry } = state;
+      if (state.isListed && !isUsedUp(state) && !isStuckAt(registry.newest.hash)) {
+        return { status: "usable", state };
+      }
+    } else if (!isReplaceable(state)) {
+      return state;
+    }
+    const hasEarlierPackage = obstacle?.code === "start_over_required";
+    if (state.status === "no_list" && state.leftBehind === null && !hasEarlierPackage) {
+      return { status: "nothing_there" };
+    }
+
+    const loaded = await readLocally(loadDeviceRegistry(context.stores));
+    const own = "anchor" in loaded ? loaded : null;
+    const { entries, entryHash } = await readServerList(context);
+    const blob = await readServerBlob(context);
+    if (blob !== null && !isReadable(blob)) {
+      // No request can name it.
+      throw stopAtFailure({ ok: false, errorCode: "invalid_response" });
+    }
+    if (blob !== null && isOfLaterVersion(blob)) {
+      return { status: "newer_backup" };
+    }
+    const checked = entries.length === 0 ? null : verifyRegistryChain(entries);
+    const registry = checked?.ok ? checked.registry : null;
+    const isEarlierVersion =
+      blob === null
+        ? entries.length === 0 && hasEarlierPackage
+        : blob.schemaVersion < BACKUP_SCHEMA_VERSION;
+    const server = { entryHash, length: entries.length, registry, blob, isEarlierVersion };
+    const held = readHeld(own);
+    const way =
+      held === null || state.status === "ready" || isStuckAt(held.registry.newest.hash)
+        ? "start_over"
+        : findWayOf(held, own!, entries, server);
+    const waiting = way === "start_over" ? findWaitingStart(own) : null;
+    return { status: "restart", restart: { way, own, held, waiting, server } };
+  });
+}
+
+/** A list with no place left, or a scope that takes no further backup. */
+function isUsedUp({ registry, trust }: ReadyState): boolean {
+  return (
+    registry.entries.length >= MAX_REGISTRY_ENTRIES ||
+    nextBackupCounter(trust.backup?.counter ?? null) === null
+  );
+}
+
+/** Not where a later version of the app, or a new sign-in, is the way on. */
+function isReplaceable(state: Exclude<PresentState, ReadyState>): boolean {
+  switch (state.status) {
+    case "no_list":
+    case "not_member":
+    case "list_shortened":
+      return true;
+    case "list_refused":
+      return state.reason !== "unsupported";
+    default:
+      return false;
+  }
+}
+
+function isOfLaterVersion(blob: SyncBlobRecord): boolean {
+  if (blob.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+    return blob.schemaVersion > BACKUP_SCHEMA_VERSION;
+  }
+  const bytes = decodeBlob(blob);
+  const parsed = bytes && parseBackupEnvelope(bytes);
+  return parsed !== null && !parsed.ok && parsed.reason === "unsupported";
+}
+
+function findWaitingStart(own: OwnRegistry | null): BuiltEntry | null {
+  const pending = own?.anchor.trust.pending ?? null;
+  const entry = own?.pendingEntry ?? null;
+  return pending?.seq === 0 && entry ? resumePendingEntry(null, pending, entry) : null;
+}
+
+function readHeld(own: OwnRegistry | null): HeldList | null {
+  if (own === null || own.anchor.registry === null) {
+    return null;
+  }
+  const { trust, registry } = own.anchor;
+  const { device } = own;
+  const epochKey = currentEpochKey(trust, registry);
+  return epochKey !== null && isListedWithKeys(registry.newest.body, device.deviceID, device.keys)
+    ? { registry, trust, epochKey }
+    : null;
+}
+
+function findWayOf(
+  held: HeldList,
+  { anchor }: OwnRegistry,
+  entries: readonly SignedObject[],
+  server: Restart["server"],
+): RestartWay {
+  const { blob, registry } = server;
+  if (entries.length === 0) {
+    return blob === null && !server.isEarlierVersion ? "put_back" : "whole_list";
+  }
+  const accepted = acceptRegistry(entries, anchor);
+  if (!accepted.ok && accepted.reason === "shorter" && registry !== null) {
+    const backup = blob && judgeBackup(blob, registry, held.trust, held.epochKey);
+    // A number that nothing signs would move the counter of this list for good.
+    return backup === null || isPlausible(backup, held.trust.backup) ? "put_back" : "start_over";
+  }
+  // The server takes no start-over into the scope it holds.
+  return readScope(entries.at(-1)) === held.registry.newest.body.scope_id
+    ? "start_over"
+    : "whole_list";
+}
+
+/** Of an entry that need not be valid. */
+function readScope(entry: SignedObject | undefined): unknown {
+  const bytes = readSignedBody(entry, MAX_ENTRY_BODY_BYTES);
+  try {
+    const body: unknown = bytes && JSON.parse(new TextDecoder().decode(bytes));
+    return (body as { scope_id?: unknown } | null)?.scope_id;
+  } catch {
+    return undefined;
+  }
+}
+
+export function shownOf({ way, server }: Restart): ShownState {
+  const { entryHash, blob, isEarlierVersion } = server;
+  return {
+    way,
+    entryHash,
+    generation: blob?.generation ?? 0,
+    checksum: blob?.checksumSHA256 ?? null,
+    isEarlierVersion,
+  };
+}
+
+export function isSameShownState(left: ShownState | null, right: ShownState): boolean {
+  return (
+    left !== null &&
+    left.way === right.way &&
+    left.entryHash === right.entryHash &&
+    left.generation === right.generation &&
+    left.checksum === right.checksum &&
+    left.isEarlierVersion === right.isEarlierVersion
+  );
+}
+
+/**
+ * Whether the diary here holds what the newest backup held that this device has
+ * verified. Otherwise something in that backup can be missing from it.
+ */
+export function isDiaryNewest({ own }: Pick<Restart, "own">): boolean {
+  const { backup, diaryHead } = own?.anchor.trust ?? { backup: null, diaryHead: null };
+  return backup === null ? diaryHead === null : isSameHead(diaryHead, backup.head);
+}
+
+/**
+ * Whether the write can go out unasked: nothing at the server is lost by it, and the
+ * diary here is the newest. A start-over of an earlier attempt goes out again over a
+ * server that holds nothing, because it can then replace nothing either: the server
+ * takes it only while it is still empty.
+ */
+export function needsNoAnswer(restart: Restart): boolean {
+  const { way, held, waiting, server } = restart;
+  const { entryHash, blob, isEarlierVersion } = server;
+  if (way === "put_back") {
+    return (
+      isDiaryNewest(restart) &&
+      (blob === null || blob.checksumSHA256 === held!.trust.backup?.checksum)
+    );
+  }
+  return waiting !== null && entryHash === null && blob === null && !isEarlierVersion;
+}
+
+/** The entries that the write brings. */
+function entriesOf({ way, held, server }: Restart, start: BuiltEntry | null): SignedObject[] {
+  if (start !== null) {
+    return [start.entry];
+  }
+  const entries = held!.registry.entries.map(({ signed }) => signed);
+  return way === "put_back" ? entries.slice(server.length) : entries;
+}
+
+/** Whether a server with accounts of its own asks for the password. */
+export function needsPassword(restart: Restart): boolean {
+  return (
+    restart.way !== "put_back" || entriesOf(restart, null).some(({ cosig }) => cosig !== undefined)
+  );
+}
+
+/** The phrase that opens the new state, as a permission of the managed service names it. */
+export function recoveryKeyIDOf(
+  { way, held, waiting }: Restart,
+  recovery: ProtocolV2Keys | null,
+): string {
+  const list = way === "start_over" ? waiting?.registry : held!.registry;
+  return buildRecoveryKeyId(
+    list ? toByteArray(list.newest.body.recovery_kem_pk) : recovery!.kemPublicKey,
+  );
+}
+
+export type SendRestartResult =
+  /** The server shows the list, and it is this device's. */
+  | { status: "sent"; state: ReadyState }
+  /** Something else is there than what the person was asked about. Nothing was sent. */
+  | { status: "ask_first" }
+  | { status: "backup_too_large" }
+  | { status: "no_further_backup" }
+  | { status: "seal_failed" }
+  /** No answer came, and the state shows nothing of `entryHash` yet. Try again. */
+  | (Extract<UnsureWrite, { status: "unconfirmed" }> & { entryHash: string })
+  | Exclude<PresentState, ReadyState>;
+
+/**
+ * Sends the write for a state that was just read. `agreed` is what the person said yes
+ * to; only a write that `needsNoAnswer` goes out without it.
+ */
+export function sendRestart(
+  context: WriteContext,
+  restart: Restart,
+  input: {
+    agreed: ShownState | null;
+    label: string;
+    /** From the phrase the person has kept. Not needed to send a waiting start-over again. */
+    recovery: ProtocolV2Keys | null;
+    authorization: SyncStateAuthorization | null;
+    readSnapshot: () => Promise<Uint8Array>;
+    maxBlobBytes: number;
+  },
+): Promise<SendRestartResult> {
+  const { agreed, label, recovery, authorization, readSnapshot, maxBlobBytes } = input;
+  const { way, held, waiting, own, server } = restart;
+  return runSyncState(async (): Promise<SendRestartResult> => {
+    if (!needsNoAnswer(restart) && !isSameShownState(agreed, shownOf(restart))) {
+      return { status: "ask_first" };
+    }
+    const { stores, wipeEpoch, deviceID } = context;
+    const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
+    if (keys.status !== "present") {
+      return keysStopped(keys.status);
+    }
+    if (keys.deviceID !== deviceID) {
+      return { status: "other_device_keys" };
+    }
+    const start =
+      way === "start_over"
+        ? (waiting ?? createRegistry({ device: keys, label, recovery: recovery! }))
+        : null;
+    const { registry, epochKey } = start ?? held!;
+    const snapshot = await readLocally(readSnapshot());
+    if (exceedsBlobUploadLimit(backupEnvelopeLength(snapshot.length), maxBlobBytes)) {
+      return { status: "backup_too_large" };
+    }
+    const place = start ? placeAfter(null) : findPlaceOf(restart);
+    if (place === null) {
+      return { status: "no_further_backup" };
+    }
+    const upload = sealUpload(keys, registry, { ...place, epochKey, replaced: null }, snapshot);
+    const objects = sealObjects(keys, registry, epochKey, start && recovery);
+    if (upload === null || objects === null) {
+      return { status: "seal_failed" };
+    }
+
+    const writer = { device: keys, wipeEpoch };
+    if (start !== null) {
+      await savePendingStart(context, writer, start, own, server);
+    }
+    requireSaved(await saveUpload(stores, writer, upload.state));
+
+    const { entryHash, blob } = server;
+    const answer = await requestSync(context, (token) =>
+      context.api.writeState(token, {
+        operation: way === "put_back" ? "append" : "start_over",
+        entries: entriesOf(restart, start),
+        ...objects,
+        blob: upload.blob,
+        expectedEntry: entryHash,
+        replaced: blob && { generation: blob.generation, checksumSHA256: blob.checksumSHA256 },
+        ...(authorization && { authorization }),
+      }),
+    );
+    if (!answer.ok && !mayBeStored(answer.errorCode)) {
+      throw stopAtFailure(answer);
+    }
+    // The answer alone counts for nothing: the list has to be there.
+    const state = await settlePendingEntry(context);
+    const { newest } = registry;
+    if (state.status === "ready" && state.registry.entries[newest.body.seq]?.hash === newest.hash) {
+      return { status: "sent", state };
+    }
+    if (!answer.ok && answer.errorCode === "server_busy") {
+      throw stopAtFailure(answer);
+    }
+    return {
+      status: "unconfirmed",
+      errorCode: answer.ok ? "invalid_response" : answer.errorCode,
+      entryHash: newest.hash,
+    };
+  });
+}
+
+/** Above the newest backup of the list, and above the one that is there now. */
+function findPlaceOf({ way, held, server }: Restart) {
+  const { trust, epochKey } = held!;
+  const { registry, blob } = server;
+  // Another scope counts for itself, and the write replaces it whole.
+  if (way === "whole_list" || blob === null || registry === null) {
+    return placeAfter(trust.backup);
+  }
+  // By the list that the server shows: it can be of an earlier epoch than the own one.
+  return findPlace({ backup: judgeBackup(blob, registry, trust, epochKey), trust });
+}
+
+/** Null unless they open again from the bytes that will be sent. */
+function sealObjects(
+  device: StoredDeviceKeys,
+  registry: VerifiedRegistry,
+  epochKey: StoredEpochKey,
+  recovery: ProtocolV2Keys | null,
+) {
+  const source = { registry, sender: device, epochKey };
+  const deliveries = sealEpochDeliveries(source);
+  const recoveryPackage = sealRecoveryPackage(source);
+  const isWhole =
+    deliveries.some((delivery) =>
+      opensTo(openEpochDelivery(sent(delivery), registry, device), epochKey),
+    ) &&
+    (recovery === null ||
+      opensTo(openRecoveryPackage(sent(recoveryPackage), registry, recovery), epochKey));
+  return isWhole ? { deliveries, recoveryPackage } : null;
+}
+
+async function savePendingStart(
+  { stores, wipeEpoch }: WriteContext,
+  writer: DeviceRegistryWriter,
+  start: BuiltEntry,
+  own: OwnRegistry | null,
+  { entryHash, blob }: Restart["server"],
+): Promise<void> {
+  // First: after a restart nothing else says that a phrase shown here may be in force.
+  const begun = { attempt: start.registry.newest.hash, follows: entryHash };
+  if (!(await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, ...begun })))) {
+    throw new SyncStateStopError({ status: "not_stored", reason: "chain_not_stored" });
+  }
+  const expected = {
+    expectedEntry: entryHash,
+    expectedGeneration: blob?.generation ?? 0,
+    expectedChecksum: blob?.checksumSHA256 ?? null,
+  };
+  const waitingAtRead = own?.anchor.trust.pending ?? null;
+  // The answer of the person was compared with exactly this state.
+  const options = {
+    waitingAtRead,
+    agreed: expected,
+    phraseFingerprint:
+      waitingAtRead?.hash === begun.attempt ? waitingAtRead.phraseFingerprint : null,
+  };
+  requireSaved(await readLocally(savePendingEntry(stores, writer, start, expected, options)));
+}

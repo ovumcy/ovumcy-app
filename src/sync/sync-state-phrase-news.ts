@@ -60,17 +60,21 @@ export function findPhraseNews(
 ): PhraseNews | null {
   const { registry, trust, device } = state;
   const { known, attempt, follows } = note;
-  if (
-    (trust.pending !== null && trust.pending.hash === attempt) ||
-    (waiting !== null && changesPhrase(waiting))
-  ) {
+  const pending = trust.pending?.hash === attempt ? trust.pending : null;
+  // A start-over that expects another list cannot take the place of this one.
+  const isElsewhere = pending?.seq === 0 && pending.expectedEntry !== registry.newest.hash;
+  if ((pending !== null && !isElsewhere) || (waiting !== null && changesPhrase(waiting))) {
     return { status: "undecided" };
   }
   const { setBy, entryHash } = readPhraseOrigin(registry);
   const both = {
     told: { known: entryHash, attempt },
-    canStillArrive: registry.newest.hash === follows,
+    canStillArrive: isElsewhere || registry.newest.hash === follows,
   };
+  if (setBy === null && entryHash === attempt) {
+    // A start-over from here: this list began with the phrase that was shown for it.
+    return { status: "new_in_force", isLastShown: true, ...both };
+  }
   if (entryHash === known) {
     return attempt === null ? null : { status: "not_changed", ...both };
   }

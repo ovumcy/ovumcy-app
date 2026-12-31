@@ -405,6 +405,13 @@ async function readWithoutList(
 
 /** The whole list as the server shows it, with nothing in it checked. */
 export async function readServerChain(context: SyncStateContext): Promise<SignedObject[]> {
+  return (await readServerList(context)).entries;
+}
+
+/** The same, with the hash by which a request names the newest entry; null without a list. */
+export async function readServerList(
+  context: SyncStateContext,
+): Promise<{ entries: SignedObject[]; entryHash: string | null }> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const entries: unknown[] = [];
     let newestHash: string | undefined;
@@ -421,7 +428,7 @@ export async function readServerChain(context: SyncStateContext): Promise<Signed
         break;
       }
       if (newest === null) {
-        return [];
+        return { entries: [], entryHash: null };
       }
       newestHash = newest.entryHash;
       const { length } = page.entries;
@@ -431,7 +438,7 @@ export async function readServerChain(context: SyncStateContext): Promise<Signed
       entries.push(...page.entries.map(entryOf));
       if (entries.length > newest.seq) {
         // Checked by the reader that accepts the chain.
-        return entries as SignedObject[];
+        return { entries: entries as SignedObject[], entryHash: newestHash };
       }
     }
   }
@@ -554,7 +561,10 @@ function isOwnUpload(
 }
 
 /** Null when the text is no base64, or not what the server says it stored. */
-function decodeBlob({ ciphertextBase64, checksumSHA256 }: SyncBlobRecord): Uint8Array | null {
+export function decodeBlob({
+  ciphertextBase64,
+  checksumSHA256,
+}: SyncBlobRecord): Uint8Array | null {
   let bytes: Uint8Array;
   try {
     bytes = toByteArray(ciphertextBase64);

@@ -5,7 +5,12 @@ import type { LocalReminderScheduler } from "../services/local-reminder-schedule
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
-import { dropGivenUpBackup, saveVerifiedBackup } from "./device-registry-state";
+import {
+  dropGivenUpBackup,
+  loadDeviceRegistry,
+  saveVerifiedBackup,
+} from "./device-registry-state";
+import type { StatePermissionOperation } from "./managed-cloud-api-client";
 import type {
   SyncAPIClient,
   SyncRecoveryKeyStepUp,
@@ -28,6 +33,7 @@ import {
   snapshotNeedsNewerApp,
   SyncSnapshotFromNewerAppError,
 } from "./sync-snapshot-service";
+import { keepObstacle } from "./sync-state-obstacle";
 import { changesPhrase, type PhraseNews, readPhraseNews } from "./sync-state-phrase-news";
 import {
   openServerBackup,
@@ -50,6 +56,7 @@ import { describeDevices } from "./sync-state-removal-question";
 import {
   findLeaving,
   findWaiting,
+  findWaitingStartOver,
   finishWaitingChange,
   openRemoval,
 } from "./sync-state-remove";
@@ -91,7 +98,8 @@ export type StateRunInput = {
    * a server with accounts of its own that is the same, in the cloud a permission.
    */
   authorizePhraseChange: (input: {
-    /** `buildRecoveryKeyId` of the new phrase. */
+    operation: StatePermissionOperation;
+    /** `buildRecoveryKeyId` of the phrase that is in force afterwards. */
     recoveryKeyID: string;
     stepUp: SyncRecoveryKeyStepUp;
   }) => Promise<{ ok: true; authorization: SyncStateAuthorization } | StateRunFailure>;
@@ -186,22 +194,27 @@ export function runStateUpload(
         }
       },
     });
+    keepObstacle(run.context, null);
     const notes = await notesOf(run, state);
-
-    const preferences = await storage.updateSyncPreferencesRecord((latest) =>
-      isRunOf(run, latest)
-        ? {
-            record: { ...latest, setupStatus: "connected", lastSyncedAt: now.toISOString() },
-            // Settled only by the question this run asked, not when set meanwhile.
-            options: run.stored.probeBeforeUpload === true ? { probeBeforeUpload: false } : {},
-          }
-        : null,
-    );
-    if (!preferences) {
-      throw refuse("sync_not_prepared");
-    }
-    return { ok: true, preferences, ...notes };
+    return { ok: true, preferences: await storeBackupTime(run, now), ...notes };
   });
+}
+
+/** Notes that the diary is at the server. */
+export async function storeBackupTime(run: Run, now: Date): Promise<SyncPreferencesRecord> {
+  const preferences = await run.storage.updateSyncPreferencesRecord((latest) =>
+    isRunOf(run, latest)
+      ? {
+          record: { ...latest, setupStatus: "connected", lastSyncedAt: now.toISOString() },
+          // Settled only by the question this run asked, not when set meanwhile.
+          options: run.stored.probeBeforeUpload === true ? { probeBeforeUpload: false } : {},
+        }
+      : null,
+  );
+  if (!preferences) {
+    throw refuse("sync_not_prepared");
+  }
+  return preferences;
 }
 
 /** Reads the diary of this device at the moment it is sealed. */
@@ -287,14 +300,14 @@ export function oneAtATime<R>(run: () => Promise<R>): Promise<R | StateRunFailur
 
 export async function openRun(
   input: StateRunInput,
-  kind: "upload" | "restore" | "join" | "code" | "remove" | "devices",
+  kind: "upload" | "restore" | "join" | "code" | "remove" | "devices" | "restart",
   isUndisturbed: () => boolean,
 ): Promise<Run> {
   const { storage, secretStore, keyStore, preferences, connect, isScreenOpen, signInOver } = input;
   const { start } = signInOver ?? (await readSyncSecretsStart(secretStore));
   const stored = await storage.readSyncPreferencesRecord();
   // A restore that stopped partway left local data incomplete.
-  if (kind === "upload" && stored.restoreInProgress === true) {
+  if ((kind === "upload" || kind === "restart") && stored.restoreInProgress === true) {
     throw refuse("sync_not_prepared");
   }
   if (!signInOver && !namesSameConnection(stored, preferences)) {
@@ -432,6 +445,11 @@ async function uploadDiary(
       hasTriedToFinish = true;
       givesUp = await finishEarlierChange(run, readSnapshot, confirmGivingUpPhrase);
     } else {
+      if (saved.status === "failed" && saved.errorCode === "named_entry_missing") {
+        const own = await readLocally(loadDeviceRegistry(context.stores));
+        const entryHash = "anchor" in own ? (own.anchor.registry?.newest.hash ?? null) : null;
+        keepObstacle(context, { code: "named_entry_missing", entryHash });
+      }
       throw refusalOf(saved);
     }
   }
@@ -458,6 +476,12 @@ async function finishEarlierChange(
   }
   const { opened } = result;
   const { waiting } = opened;
+  const startOver = findWaitingStartOver(opened.state);
+  if (startOver !== null) {
+    // The list is there and this device is in it: the next backup keeps it so.
+    await confirmGivingUpPhrase([]);
+    return startOver;
+  }
   if (waiting === null) {
     return null;
   }
@@ -546,6 +570,9 @@ async function createList(
       dropConfirmedPhraseKeys();
       throw refusalOf(created);
     default:
+      if (created.status === "unconfirmed" && created.errorCode === "start_over_required") {
+        keepObstacle(context, { code: "start_over_required", entryHash: null });
+      }
       throw refusalOf(created);
   }
 }

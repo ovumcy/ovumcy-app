@@ -89,6 +89,7 @@ import {
   loadStateCodeRun,
   loadStateJoinRun,
   loadStateRemoveRun,
+  loadStateRestartRun,
   loadStateRun,
 } from "./sync-state-load";
 import type {
@@ -100,6 +101,7 @@ import type {
   StateRemovalInput,
   StateRemovalResult,
 } from "./sync-state-remove-run";
+import type { StateRestartInput, StateRestartResult } from "./sync-state-restart-run";
 import type { StateRunInput } from "./sync-state-run";
 import type { LeftSessions } from "./sync-state-sessions";
 import { wireDeviceLabel } from "./sync-wire-device-label";
@@ -3070,30 +3072,25 @@ function stateRunInput(
         isScreenOpen,
       ),
     createClient: apiClientFactory,
-    authorizePhraseChange: ({ recoveryKeyID, stepUp }) =>
+    authorizePhraseChange: (request) =>
       preferences.mode === "managed"
-        ? requestPhrasePermission(secretStore, managedClientFactory, recoveryKeyID, stepUp)
-        : Promise.resolve({ ok: true, authorization: stepUp }),
+        ? requestStatePermission(secretStore, managedClientFactory, request)
+        : Promise.resolve({ ok: true, authorization: request.stepUp }),
     isScreenOpen,
   };
 }
 
 /** The sync server knows no password of a cloud account: its own service checks it. */
-async function requestPhrasePermission(
+async function requestStatePermission(
   secretStore: SyncSecretStore,
   managedClientFactory: ManagedCloudAPIClientFactory,
-  recoveryKeyID: string,
-  stepUp: SyncRecoveryKeyStepUp,
+  { operation, recoveryKeyID, stepUp }: Parameters<StateRunInput["authorizePhraseChange"]>[0],
 ): ReturnType<StateRunInput["authorizePhraseChange"]> {
   const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
   const result = await callWithManagedSession(
     secretStore,
     (sessionToken) =>
-      managedClient.issueStatePermission(sessionToken, {
-        ...stepUp,
-        operation: "phrase_change",
-        recoveryKeyID,
-      }),
+      managedClient.issueStatePermission(sessionToken, { ...stepUp, operation, recoveryKeyID }),
     { managedClientFactory },
   );
   if (result.ok) {
@@ -3188,6 +3185,22 @@ export async function changeSignedRecoveryPhrase(
   const { runStatePhraseChange } = await loadStateRemoveRun();
   const questions = { askBeforePhraseChange, askAboutCopy, phraseQuestions };
   return runStatePhraseChange({ ...deviceRunInput(source), now, ...questions });
+}
+
+/**
+ * For an account whose state at the server is lost, shortened or replaced: puts this
+ * device's list and backup back, or starts over with a new phrase where that is the only
+ * way left. Only under protocol v2.
+ */
+export async function restartSignedState(
+  source: DeviceRunSource & Omit<StateRestartInput, keyof StateRunInput>,
+): Promise<StateRestartResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return { ...NOT_AVAILABLE };
+  }
+  const { now, askBeforeRestart, phraseQuestions } = source;
+  const { runStateRestart } = await loadStateRestartRun();
+  return runStateRestart({ ...deviceRunInput(source), now, askBeforeRestart, phraseQuestions });
 }
 
 /** Stores that the person has seen `PhraseNews.told`, so that it does not come again. */
