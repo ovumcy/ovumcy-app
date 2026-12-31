@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 
+import { getRestartCopy } from "../../../i18n/restart-copy";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as screenService from "../../../services/backup-sync-screen-service";
 import type { RemovalAnswer, RemovalQuestion } from "../../../sync/sync-state-removal-question";
@@ -8,6 +9,7 @@ import type {
   StatePhraseChangeResult,
   StateRemovalResult,
 } from "../../../sync/sync-state-remove-run";
+import type { StateRestartResult } from "../../../sync/sync-state-restart-run";
 import {
   createBackupSyncSessionCoreMock,
   createLoadedSettingsStateFixture,
@@ -39,6 +41,7 @@ const devices = {
   endSession: jest.fn(),
   hasEntries: jest.fn(),
   changePhrase: jest.fn(),
+  restart: jest.fn(),
   makeFirstPhrase: jest.fn(),
   keepPhraseNewsTold: jest.fn(),
 };
@@ -89,6 +92,7 @@ const join = {
   isScreenOpen: () => true,
   settleStillListed: jest.fn(),
   settleOtherBackup: jest.fn(),
+  dismissJoinedAccount: jest.fn(),
 } as Partial<BackupSyncJoin> as BackupSyncJoin;
 
 function held<T>() {
@@ -403,6 +407,169 @@ it("reads the list again after a change of the phrase that was left while it was
   });
   expect(devices.read).toHaveBeenCalledTimes(2);
   expect(result.current).toMatchObject({ message: "", outcome: null, statement: null });
+});
+
+describe("bringing the backup back", () => {
+  const told = { known: null, attempt: "ab" };
+  const ARRIVED = {
+    status: "new_in_force",
+    isLastShown: true,
+    canStillArrive: false,
+    isStartOver: true,
+    told,
+  } as const;
+  const DONE = {
+    ok: true,
+    status: "put_back",
+    preferences: { lastSyncedAt: "2026-12-26T10:00:00.000Z" },
+    hasOtherBackup: false,
+    needsPhraseChange: false,
+    sessions: "ended",
+    openSessions: [],
+    newPhrase: null,
+    phraseNews: null,
+  } as unknown as Extract<StateRestartResult, { ok: true }>;
+  const STARTED_OVER = {
+    ...DONE,
+    status: "start_over",
+    newPhrase: "in_force",
+    phraseNews: ARRIVED,
+  } as typeof DONE;
+  const REFUSED = { ok: false, newPhrase: null, phraseNews: null } as const;
+  const doneText = getRestartCopy("en").result.done;
+
+  /** On the sync screen: the list was not opened. */
+  async function onSyncScreen(overrides: Partial<BackupSyncSessionCore> = {}) {
+    const core = createBackupSyncSessionCoreMock({
+      state: createLoadedSettingsStateFixture(),
+      ensureDataSharingConsent: jest.fn(async () => true),
+      ...overrides,
+    });
+    const hook = await renderHook(() => useBackupSyncSignedDevices(core, join));
+    return { core, ...hook };
+  }
+
+  it("needs a stored state, and is begun once", async () => {
+    const { result: early } = await onSyncScreen({ state: null });
+    await act(() => early.current.restart());
+    expect(devices.restart).not.toHaveBeenCalled();
+
+    const run = held<StateRestartResult>();
+    devices.restart.mockReturnValue(run.promise);
+    const { result } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    await act(() => result.current.restart());
+    // Nothing is asked yet, so nothing can be answered.
+    await act(() => result.current.handleContinueRestart());
+    expect(devices.restart).toHaveBeenCalledTimes(1);
+    expect(mockChallenge).not.toHaveBeenCalled();
+    await run.finish({ ...REFUSED, errorCode: "restart_declined" });
+    expect(result.current).toMatchObject({ view: null, stage: null, restartMessage: "" });
+  });
+
+  it("does not begin without the consent", async () => {
+    const { result } = await onSyncScreen({ ensureDataSharingConsent: jest.fn(async () => false) });
+    await act(() => result.current.restart());
+    expect(devices.restart).not.toHaveBeenCalled();
+    expect(result.current.stage).toBeNull();
+  });
+
+  it("says on the sync screen what was done when it was left while the server was read", async () => {
+    const run = held<StateRestartResult>();
+    devices.restart.mockReturnValue(run.promise);
+    const { core, result } = await onSyncScreen();
+    await act(async () => void result.current.restart());
+    await act(() => result.current.cancel());
+    expect(result.current.stage).toBeNull();
+    await run.finish(DONE);
+    expect(core.setAccountStatusMessage).toHaveBeenCalledWith(doneText.put_back);
+    expect(result.current).toMatchObject({ view: null, restarted: null });
+    expect(devices.read).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "shows the next account nothing of it (left before: %s)",
+    async (isLeftBefore) => {
+      const run = held<StateRestartResult>();
+      devices.restart.mockReturnValue(run.promise);
+      const { result, rerender } = await onSyncScreen();
+      await act(async () => void result.current.restart());
+      if (isLeftBefore) {
+        await act(() => result.current.cancel());
+      }
+      mockOffers.mockReturnValue(false);
+      await rerender(undefined);
+      mockOffers.mockReturnValue(true);
+      await rerender(undefined);
+      await run.finish(DONE);
+      expect(result.current).toMatchObject({ view: null, stage: null, restarted: null });
+      expect(devices.read).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["another phrase was shown last", { isLastShown: false }],
+    ["an earlier one can still arrive", { canStillArrive: true }],
+  ])("leaves the news of the phrase to be read where %s", async (_name, change) => {
+    const phraseNews = { ...ARRIVED, ...change };
+    devices.restart.mockResolvedValue({ ...STARTED_OVER, phraseNews });
+    devices.read.mockResolvedValue({ ...LIST, phraseNews });
+    const { result } = await onSyncScreen();
+    await act(() => result.current.restart());
+    expect(devices.keepPhraseNewsTold).not.toHaveBeenCalled();
+    expect(result.current.statement).toMatchObject({ isUndecided: false, isStartOver: true });
+  });
+
+  it("leaves it to be read too where it cannot be stored as told", async () => {
+    devices.keepPhraseNewsTold.mockRejectedValue(new Error("disk"));
+    devices.restart.mockResolvedValue(STARTED_OVER);
+    devices.read.mockResolvedValue({ ...LIST, phraseNews: ARRIVED });
+    const { result } = await onSyncScreen();
+    await act(() => result.current.restart());
+    expect(result.current.restarted).toMatchObject({ status: "start_over" });
+    expect(result.current.statement).not.toBeNull();
+  });
+
+  it("reads the list again where it was begun there", async () => {
+    devices.read.mockResolvedValueOnce({ ok: false, errorCode: "device_list_shortened" });
+    devices.restart.mockResolvedValue(DONE);
+    const { result } = await openList();
+    expect(result.current.listOffer).not.toBeNull();
+    await act(() => result.current.restart());
+    expect(result.current).toMatchObject({
+      view: { status: "shown" },
+      restarted: DONE,
+      listOffer: null,
+    });
+  });
+
+  it("tells in the list that an earlier one had arrived", async () => {
+    devices.read.mockResolvedValueOnce({ ok: false, errorCode: "device_list_shortened" });
+    const { result } = await openList();
+    devices.read.mockResolvedValue({ ...LIST, phraseNews: ARRIVED });
+    devices.restart.mockResolvedValue({
+      ...REFUSED,
+      errorCode: "restart_not_needed",
+      phraseNews: ARRIVED,
+    });
+    await act(() => result.current.restart());
+    expect(result.current).toMatchObject({
+      view: { status: "shown" },
+      message: "",
+      statement: { isStartOver: true, isUndecided: false },
+    });
+  });
+
+  it("offers itself again for a refusal that it helps with", async () => {
+    devices.restart.mockResolvedValue({ ok: false, errorCode: "device_list_refused" });
+    const { core, result } = await onSyncScreen();
+    await act(() => result.current.restart());
+    expect(core.setErrorState).toHaveBeenLastCalledWith({
+      code: "device_list_refused",
+      scope: "sync",
+    });
+    expect(result.current.restartMessage).toBe("");
+  });
 });
 
 describe("another first phrase", () => {
