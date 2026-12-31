@@ -88,7 +88,7 @@ export async function setUp() {
     }),
     attachDevice: jest.fn(async (_: string, input: { deviceID: string }): Promise<unknown> => {
       if (session.boundTo !== input.deviceID) {
-        return { ok: false, errorCode: "generic" };
+        return { ok: false, errorCode: "session_device_bound" };
       }
       attached.add(input.deviceID);
       return { ok: true };

@@ -132,14 +132,20 @@ describe("the session of this phone", () => {
     expect(setup.attached.has(earlierID)).toBe(true);
   });
 
-  it("is not risked when the server does not say whose it is", async () => {
+  const FAULT = { ok: false, errorCode: "generic" };
+  const BOUND = { ok: false, errorCode: "session_device_bound" };
+  it.each([
+    ["no answer for the earlier id", [BOUND, LOST]],
+    ["a fault for the earlier id", [BOUND, FAULT]],
+    ["a fault for the own id", [FAULT]],
+  ])("is not risked when the server gives %s", async (_, answers) => {
     const setup = await setUp();
     const watch = await addWatch(setup);
     await removeFromLaptop(setup, [watch]);
     setup.session.boundTo = setup.tablet.context.deviceID;
-    setup.client.attachDevice
-      .mockResolvedValueOnce({ ok: false, errorCode: "generic" })
-      .mockResolvedValueOnce(LOST);
+    for (const answer of answers) {
+      setup.client.attachDevice.mockResolvedValueOnce(answer);
+    }
     expect(await upload(setup)).toMatchObject({ leftSessions: { sessions: "unknown" } });
     expect(setup.client.removeDevice).not.toHaveBeenCalled();
   });

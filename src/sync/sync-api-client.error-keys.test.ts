@@ -38,7 +38,7 @@ describe("mapServerErrorKey", () => {
     ["unsupported_media_type", 415, "generic"],
     ["not_found", 404, "generic"],
     ["host_not_allowed", 403, "generic"],
-    ["session_device_bound", 409, "generic"],
+    ["session_device_bound", 409, "session_device_bound"],
     ["recovery_key_conflict", 409, "recovery_key_conflict"],
     ["managed_bridge_disabled", 503, "generic"],
     ["internal_error", 500, "generic"],

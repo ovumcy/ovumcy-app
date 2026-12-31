@@ -53,6 +53,8 @@ export type SyncAPIErrorCode =
   | "unauthorized"
   | "invalid_device"
   | "too_many_devices"
+  // 409 on an attach. The session belongs to another device id.
+  | "session_device_bound"
   | "device_not_found"
   | "invalid_blob"
   | "invalid_recovery_package"
@@ -1454,6 +1456,7 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     case "unauthorized":
     case "invalid_device":
     case "too_many_devices":
+    case "session_device_bound":
     case "device_not_found":
     case "invalid_blob":
     case "invalid_recovery_package":
@@ -1484,9 +1487,8 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
       return "generic";
     // Requests this client never sends malformed (invalid_ciphertext,
     // unsupported_media_type, not_found), managed-bridge
-    // and host checks it never reaches (host_not_allowed, managed_*,
-    // session_device_bound) and internal_error stay
-    // generic on purpose.
+    // and host checks it never reaches (host_not_allowed, managed_*)
+    // and internal_error stay generic on purpose.
     default:
       return status === 503 ? "server_busy" : "generic";
   }

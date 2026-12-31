@@ -62,7 +62,7 @@ export async function endLeftSessions(
     const attach = (deviceID: string) =>
       call((token) => client.attachDevice(token, { deviceID, deviceLabel: wireDeviceLabel("") }));
     const own = await attach(context.deviceID);
-    if (!own.ok && own.errorCode !== "generic") {
+    if (!own.ok && own.errorCode !== "session_device_bound") {
       return plain("unknown");
     }
     // All of them before the first is ended: those that are left go to the person, who
@@ -70,7 +70,7 @@ export async function endLeftSessions(
     const others: string[] = [];
     for (const deviceID of bound) {
       const probe = own.ok ? null : await attach(deviceID);
-      if (probe && !probe.ok && probe.errorCode !== "generic") {
+      if (probe && !probe.ok && probe.errorCode !== "session_device_bound") {
         return plain("unknown");
       }
       if (!probe?.ok) {
