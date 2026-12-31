@@ -419,6 +419,13 @@ describe("a removal that was interrupted", () => {
     await finishes(setup, before);
   });
 
+  it("does not call the list full on the word of the server alone", async () => {
+    const setup = await setUp();
+    setup.server.intercept("writeState", async () => ({ ok: false, errorCode: "registry_full" }));
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "generic" });
+    expect(await runStateDevices(setup.input)).toMatchObject({ ok: true, isFull: false });
+  });
+
   it("while both requests are lost keeps it, and sends the same one later", async () => {
     const { setup, before } = await begin();
     setup.server.intercept("writeState", lostRequest);

@@ -63,6 +63,8 @@ describe("where the way back is offered", () => {
     ["join_list_full_diary_taken", null],
     ["sync_data_from_newer_app", null],
     ["network_failed", null],
+    // Also what a server gets that only says that the list is full.
+    ["generic", null],
     [undefined, null],
   ] as const)("answers %s with %s", (code, offer) => {
     expect(findRestartOffer(code)).toBe(offer);
