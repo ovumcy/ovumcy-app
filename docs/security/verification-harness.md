@@ -59,6 +59,29 @@ clock time before it matches; the same number anywhere else is still a hit.
 | Substituted recovery package | answers with another wrapped key and fingerprint | upload stops, nothing written |
 | Cross-origin redirect | answers through a redirect to another host | answer refused |
 
+## Operator attacks (the next sync protocol)
+
+That protocol is switched off in every build. These cases run the whole app on up to three devices,
+against a real server at the pinned commit or against the double in `src/test/sync-state-server.ts`,
+and compare the diary record by record. What the app cannot notice is listed as such; the promises
+are in [the trust model](../sync-trust-model.md), "Signed Device List".
+
+| The server | Expected app behaviour | Checked by |
+|---|---|---|
+| Got an older copy of its database back and shows an older backup | restore refused; the backup is replaced only after a yes | `cannot pass an older backup off as the newest one` in `sync-state-restored-server.live.test.ts` |
+| Shows the list from before a removal and a new phrase to the device that made them | refused; after a yes that device puts both back, and the removed device and the old phrase open nothing again | `gets a removal and a new phrase back from the device that made them`, same file |
+| Shows that older list to a new device | **not noticed by the phrase**; the removed device stands in the list that is shown, and the code of a device that knows the newer list fits none in it | `shows a new device by its codes that a list is older than the devices know`, same file |
+| Goes on with that older list together with the removed device | **not noticed** by a device that has not seen the removal: the removed device can open what it uploads meanwhile. Once it is shown the other list it refuses, keeps its diary, and the phrase leads back. A device that has seen the removal refuses at once | `is followed by a device that has not seen it, which then refuses the other list`, `gets nothing from the device that made it, whatever the removed one adds` in `sync-state-hostile-server.test.ts` |
+| Hides everything | a listed device refuses and sends nothing under the earlier protocol; **a new device** takes it for an account without a backup, and stores nothing there | `gets nothing under an earlier protocol from a listed device that enters its phrase`, `is taken for an account without a backup by a new device, which stores nothing`, same file |
+| Says that it stored a backup, and did not | **believed** until the next sync of that device, which refuses the older one and asks | `is believed for the time being, and is found out by the next sync`, same file |
+| Shows any earlier state, or parts of several, in any order of actions | no device accepts a list or a backup behind what it knows, and no diary changes except by a restore | `sync-state-hostile-server.property.test.ts` |
+| Has lost everything | the device brings back list, phrase and diary | `gets list, phrase and diary back when it has lost everything` in `sync-state-restored-server.live.test.ts` |
+| Is cut off at any request of a removal or a phrase change | the change is there whole or not at all, and the app then says which phrase opens the backup | `sync-state-devices.live.test.ts` |
+| Does not know the protocol | the app asks for an update of the server and stores nothing there | `sync-state-old-server.live.test.ts` |
+
+Not covered by them: Ovumcy Cloud itself, whose account service remembers the newest entry of a
+list. The double stands in for that service in `src/sync/sync-state-restart-run.test.ts`.
+
 ## Test vectors
 
 `docs/security/test-vectors/` holds one vector per cryptographic format with its exact bytes and
@@ -103,8 +126,9 @@ scan; it prints `VERIFIED` only when all of them pass. See
   or third-party SDKs is not seen; that needs an emulator behind a TLS proxy (not built yet).
 - Community sync in self-hosted mode only. Managed cloud, partner sharing, device enrollment and
   revocation, account recovery, billing and account deletion are not driven yet.
-- Rollback and fork resistance are checked only in the replay case above; the wider properties
-  belong to the state-chain and fork-consistency stages of the security program.
+- For today's protocol rollback is checked only in the replay case above. For the next one a list
+  that was split in two is refused by a device that has seen the other half; two devices do not
+  compare what each was shown.
 - iOS runtime: BLOCKED (no macOS host and no device). Play purchases: BLOCKED (no production
   artifact).
 
