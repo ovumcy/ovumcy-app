@@ -108,6 +108,67 @@ describe("a device of the tests", () => {
     await expect(phone.signIn(ACCOUNT)).rejects.toThrow("network_failed");
     expect(phone.requests.map(({ method }) => method)).toEqual(["login"]);
   });
+
+  it("is killed at the first request of a kind, and at none when that one never comes", async () => {
+    const { server, phone } = await setUp();
+    await phone.writeDay(C);
+    const stored = server.state.blob;
+    expect(await phone.killDuring(phone.upload, "putBackup", "before")).toBe(true);
+    expect(server.state.blob).toBe(stored);
+    expect(await phone.killDuring(phone.upload, "putBackup", "after")).toBe(true);
+    expect(server.state.blob!.generation).toBe(stored!.generation + 1);
+    expect(await phone.killDuring(phone.restore, "putBackup", "before")).toBe(false);
+  });
+
+  it("keeps its diary and its keys when it is disconnected", async () => {
+    const { phone } = await setUp();
+    const id = await phone.readID();
+    expect(await phone.disconnect()).toMatchObject({ ok: true });
+    expect([await phone.readID(), await phone.readDays()]).toEqual([id, [A]]);
+    expect(await phone.upload()).toMatchObject({ ok: false });
+  });
+
+  it("makes another phrase before the first backup", async () => {
+    const { createDevice } = createAccountServer();
+    const phone = createDevice("Phone");
+    const phrase = await phone.prepare();
+    const account = createAccount();
+    expect(await phone.signIn(account, "register")).toEqual(account);
+    expect(await phone.readAccountID()).toEqual(expect.any(String));
+    expect(await phone.makeFirstPhrase()).toEqual({ ok: true });
+    expect(phone.shown).toHaveLength(2);
+    expect(phone.shown[1]).not.toBe(phrase);
+  });
+
+  it.each([false, true])(
+    "has its account at the cloud when it gets the address of one, earlier build: %s",
+    async (isEarlierBuild) => {
+      // Nothing listens at this port.
+      const cloudURL = "http://127.0.0.1:1";
+      const phone = createAppDevice(cloudURL, "Phone", { cloudURL, isEarlierBuild });
+      await phone.prepare();
+      await expect(phone.signIn(ACCOUNT, "register")).rejects.toThrow(
+        "managed_registration_unconfirmed",
+      );
+
+      const login = "ABCD-EFGH";
+      phone.putBetween("register", async () => ({
+        ok: true,
+        auth: {
+          accountID: "cloud-account",
+          login,
+          sessionToken: "cloud-session",
+          sessionExpiresAt: "2026-04-20T08:10:00.000Z",
+          entitlement: { syncAllowed: true },
+          recoveryCode: "code",
+        },
+      }));
+      expect(await phone.signIn(ACCOUNT, "register")).toEqual({ ...ACCOUNT, login });
+      expect(await phone.readAccountID()).toBe("cloud-account");
+      expect(phone.requests.map(({ method }) => method)).toEqual(["register", "register"]);
+      expect(await phone.disconnect()).toMatchObject({ ok: true });
+    },
+  );
 });
 
 it("a call that the double does not have fails by its name", () => {

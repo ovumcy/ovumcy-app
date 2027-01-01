@@ -3,9 +3,13 @@ import { createDeviceKeyStore } from "../security/device-key-store";
 import { createRecoveryPhrase } from "../security/sync-crypto";
 import { createSyncSecretStore } from "../security/sync-secret-store";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
+import type { ManagedCloudAPIClient } from "../sync/managed-cloud-api-client";
 import type { SyncAPIClient } from "../sync/sync-api-client";
 import type { StateJoinOptions, UploadOverBackupGuard } from "../sync/sync-client-service";
-import { createDefaultSyncPreferencesRecord } from "../sync/sync-contract";
+import {
+  createDefaultSyncPreferencesRecord,
+  type SyncPreferencesRecord,
+} from "../sync/sync-contract";
 import type { AskToJoin, JoinQuestion } from "../sync/sync-state-join-run";
 import type { ChangeCredentials, CredentialQuestion } from "../sync/sync-state-phrase-run";
 import type { RemovalAnswer, RemovalQuestion } from "../sync/sync-state-removal-question";
@@ -16,35 +20,44 @@ import { createInMemorySecureStoreBackend } from "./secure-store-inventory";
  * The app on one device under protocol v2, as its screens call it: with storage of its
  * own, and with its own copy of every module, so that two devices share no memory and
  * `kill` leaves of the app what its storage holds. The server is whatever `baseURL`
- * names. The person says yes to everything, unless a test answers otherwise.
+ * names, and with `cloudURL` the account belongs to the account service there. The person
+ * says yes to everything, unless a test answers otherwise.
  */
 
 export const NOW = new Date("2026-03-20T08:10:00.000Z");
 
-type Method = keyof SyncAPIClient;
+type Method = keyof SyncAPIClient | keyof ManagedCloudAPIClient;
 /** Stands between the device and the server for one kind of request. */
 type Between = (send: () => Promise<unknown>) => Promise<unknown>;
-/** The requests that change something at the server. */
+/** The requests that change something at a server. */
 const CHANGES: readonly Method[] = [
   "writeState",
   "putBackup",
   "replaceRecoveryPackage",
   "attachDevice",
   "removeDevice",
+  "issueStatePermission",
 ];
 type Modules = {
   service: typeof import("../sync/sync-client-service");
   setup: typeof import("../sync/sync-setup-service");
   phrase: typeof import("../sync/sync-state-phrase");
   client: typeof import("../sync/sync-api-client");
+  cloud: typeof import("../sync/managed-cloud-api-client");
+  fetch: typeof import("../sync/redirect-refusing-fetch");
 };
 
-function loadApp(deviceKeyStore: object): Modules {
+function loadApp(deviceKeyStore: object, hasProtocolV2 = true): Modules {
   let modules: Modules | undefined;
   jest.isolateModules(() => {
     jest.doMock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
-    jest.doMock("../sync/protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: true }));
-    jest.doMock("../sync/app-wipe-scope-secret-stores", () => ({ deviceKeyStore }));
+    jest.doMock("../sync/protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: hasProtocolV2 }));
+    // No test signs in with a plan token, so there is none to clear.
+    const entitlementTokenStore = { clearEntitlementToken: async () => undefined };
+    jest.doMock("../sync/app-wipe-scope-secret-stores", () => ({
+      deviceKeyStore,
+      entitlementTokenStore,
+    }));
     // Loaded here and not at the first call, which comes when the modules are shared again.
     const loaded = (module: object) => async () => module;
     jest.doMock("../sync/sync-state-load", () => ({
@@ -61,6 +74,8 @@ function loadApp(deviceKeyStore: object): Modules {
       setup: jest.requireActual("../sync/sync-setup-service"),
       phrase: jest.requireActual("../sync/sync-state-phrase"),
       client: jest.requireActual("../sync/sync-api-client"),
+      cloud: jest.requireActual("../sync/managed-cloud-api-client"),
+      fetch: jest.requireActual("../sync/redirect-refusing-fetch"),
     };
   });
   return modules!;
@@ -78,16 +93,28 @@ export function dayOf(date: DayLogRecord["date"], notes: string): DayLogRecord {
   return { ...createEmptyDayLogRecord(date), isPeriod: true, flow: "medium", mood: 3, notes };
 }
 
+let cloudDevices = 0;
+
 export function createAppDevice(
   baseURL: string,
   label: string,
-  /** For a server that is a double: what stands in the place of the HTTP client. */
-  createClient?: () => SyncAPIClient,
+  {
+    createClient,
+    cloudURL,
+    isEarlierBuild = false,
+  }: {
+    /** For a server that is a double: what stands in the place of the HTTP client. */
+    createClient?: () => SyncAPIClient;
+    /** The account service. It has to take this machine for its proxy. */
+    cloudURL?: string;
+    /** Begins with a build that has protocol v2 switched off, until it is killed. */
+    isEarlierBuild?: boolean;
+  } = {},
 ) {
   const storage = createVolatileWebAppStorage();
   const secretStore = createSyncSecretStore(createInMemorySecureStoreBackend());
   const deviceKeyStore = createDeviceKeyStore(createInMemorySecureStoreBackend());
-  let app = loadApp(deviceKeyStore);
+  let app = loadApp(deviceKeyStore, !isEarlierBuild);
 
   const between = new Map<Method, Between>();
   /** Every request to the server, in order. */
@@ -95,12 +122,11 @@ export function createAppDevice(
   /** Called for every request, before `between`. */
   let watch: ((send: () => Promise<unknown>, method: Method) => Promise<unknown>) | null = null;
 
-  const factory = (url: string): SyncAPIClient => {
-    const client = createClient?.() ?? app.client.createSyncAPIClient(url);
-    return new Proxy(client, {
+  const watched = <C extends object>(client: C): C =>
+    new Proxy(client, {
       get(target, name) {
         const method = name as Method;
-        const call = target[method] as (...input: unknown[]) => Promise<unknown>;
+        const call = target[name as keyof C] as (...input: unknown[]) => Promise<unknown>;
         return (...input: unknown[]) => {
           requests.push({ method, input: input[1] });
           const send = () => call(...input);
@@ -110,9 +136,21 @@ export function createAppDevice(
         };
       },
     });
-  };
-  // There is no cloud here: a run that asks for its client fails.
-  const noCloud = null as never;
+  // For a cloud account the app names the hosted addresses, which no test may reach.
+  const factory = (url: string): SyncAPIClient =>
+    watched(createClient?.() ?? app.client.createSyncAPIClient(cloudURL ? baseURL : url));
+  // An address of its own for each device, as at home: the service counts requests by it.
+  cloudDevices += 1;
+  const address = `10.0.${cloudDevices >> 8}.${cloudDevices & 255}`;
+  // The app asks for this one only where the account belongs to the cloud.
+  const createCloudClient = (): ManagedCloudAPIClient =>
+    watched(
+      app.cloud.createManagedCloudAPIClient(cloudURL!, (url, init) => {
+        const headers = new Headers(init.headers);
+        headers.set("X-Forwarded-For", address);
+        return app.fetch.redirectRefusingFetch(url, { ...init, headers });
+      }),
+    );
 
   /** Every phrase that this device has shown, in order. */
   const shown: string[] = [];
@@ -178,18 +216,18 @@ export function createAppDevice(
     preferences: await readPreferences(),
     stateRun,
     apiClientFactory: factory,
-    managedClientFactory: noCloud,
+    managedClientFactory: createCloudClient,
   });
   const joinOptions = (): StateJoinOptions => ({
     ...stateRun,
     askToJoin: (question) => person.askToJoin(question),
   });
-  const draft = {
+  const draft: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
-    mode: "self_hosted" as const,
-    endpointInput: baseURL,
-    normalizedEndpoint: baseURL,
     deviceLabel: label,
+    ...(cloudURL
+      ? { mode: "managed" }
+      : { mode: "self_hosted", endpointInput: baseURL, normalizedEndpoint: baseURL }),
   };
 
   const device = {
@@ -202,6 +240,7 @@ export function createAppDevice(
     typed,
     person,
     readID: async () => (await secretStore.readSyncSecrets())!.device.deviceID,
+    readAccountID: async () => (await readPreferences()).accountId!,
     readSession: async () => (await secretStore.readSyncSecrets())!.authSessionToken!,
     writeDay: (day: DayLogRecord) => storage.writeDayLogRecord(day),
     /** The whole diary, record by record. */
@@ -223,24 +262,27 @@ export function createAppDevice(
     /**
      * Runs `action` and kills the app at request number `at` before the server gets it, or
      * at change number `at` after the server has made it: a lost answer to a question is
-     * the same stop as the one before the next request. False when the action ended first.
+     * the same stop as the one before the next request. `at` can also name a kind of
+     * request, for the first one of it. False when the action ended first.
      */
     async killDuring(
       action: () => Promise<unknown>,
-      at: number,
+      at: number | Method,
       moment: "before" | "after",
     ): Promise<boolean> {
       let count = 0;
+      const [place, kinds] =
+        typeof at === "string" ? [1, [at]] : [at, moment === "after" ? CHANGES : null];
       const killed = new Promise<true>((resolve) => {
         watch = async (send, method) => {
-          if (moment === "after" && !CHANGES.includes(method)) {
+          if (count < place && kinds?.includes(method) === false) {
             return send();
           }
           count += 1;
-          if (count < at) {
+          if (count < place) {
             return send();
           }
-          if (count === at && moment === "after") {
+          if (count === place && moment === "after") {
             await send();
           }
           resolve(true);
@@ -275,8 +317,11 @@ export function createAppDevice(
       shown.push(recoveryPhrase);
       return recoveryPhrase;
     },
-    /** With the keys that this device holds. */
-    async signIn(next: Account, how: "register" | "login" = "login") {
+    /**
+     * With the keys that this device holds. Returns what signs in to the account from now
+     * on: the account service makes up the login of a new one.
+     */
+    async signIn(next: Account, how: "register" | "login" = "login"): Promise<Account> {
       const connected = await app.service.connectSyncAccount(
         storage,
         secretStore,
@@ -285,14 +330,27 @@ export function createAppDevice(
         how,
         NOW,
         factory,
-        noCloud,
+        createCloudClient,
         keyReplacement,
       );
       if (!connected.ok) {
         throw new Error(connected.errorCode);
       }
-      account = next;
+      const made = "accountLogin" in connected ? connected.accountLogin : undefined;
+      account = made ? { ...next, login: made } : next;
+      return account;
     },
+    /** The keys and the diary stay here. */
+    disconnect: async () =>
+      app.service.disconnectSyncAccount(
+        storage,
+        secretStore,
+        await readPreferences(),
+        factory,
+        createCloudClient,
+        undefined,
+        { clearPartnerShareSecrets: async () => undefined },
+      ),
     confirmPhrase: async (phrase = shown.at(-1)!) =>
       expect(await app.phrase.confirmRecoveryPhrase(secretStore, phrase)).toBe("confirmed"),
 
@@ -303,7 +361,7 @@ export function createAppDevice(
         await readPreferences(),
         NOW,
         factory,
-        noCloud,
+        createCloudClient,
         guard,
         undefined,
         stateRun,
@@ -314,7 +372,7 @@ export function createAppDevice(
         secretStore,
         await readPreferences(),
         factory,
-        noCloud,
+        createCloudClient,
         undefined,
         undefined,
         stateRun,
@@ -331,7 +389,7 @@ export function createAppDevice(
         phrase,
         NOW,
         factory,
-        noCloud,
+        createCloudClient,
         keyReplacement,
         joinOptions(),
       );
@@ -346,7 +404,7 @@ export function createAppDevice(
         () => true,
         keyReplacement,
         factory,
-        noCloud,
+        createCloudClient,
         joinOptions(),
       ),
     readList: async () => app.service.readSignedDevices(await source()),
@@ -357,7 +415,7 @@ export function createAppDevice(
         await readPreferences(),
         stateRun,
         factory,
-        noCloud,
+        createCloudClient,
       );
       expect(result).toEqual(expect.objectContaining({ ok: true }));
       return (result as Extract<typeof result, { ok: true }>).code;
@@ -378,6 +436,11 @@ export function createAppDevice(
         askBeforePhraseChange: async (question) => ({ stays: letAllStay(question) }),
         askAboutCopy,
         phraseQuestions,
+      }),
+    makeFirstPhrase: async () =>
+      app.service.makeFirstRecoveryPhrase({
+        ...(await source()),
+        showNewPhrase: phraseQuestions.showNewPhrase,
       }),
     restart: async () =>
       app.service.restartSignedState({

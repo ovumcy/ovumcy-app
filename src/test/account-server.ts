@@ -69,6 +69,7 @@ export function createAccountServer() {
   return {
     server,
     client,
-    createDevice: (label: string) => createAppDevice(BASE_URL, label, () => client),
+    createDevice: (label: string) =>
+      createAppDevice(BASE_URL, label, { createClient: () => client }),
   };
 }
