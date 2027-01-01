@@ -92,6 +92,8 @@ app against both servers at their pinned commits, in `sync-state.managed.live.te
 | Someone sends the permission of a start-over again | refused by the sync server | `lets a device in no list start over, with a permission for one time` |
 | The app ends before or after the request of a removal or a phrase change | the change is there whole or not at all, and the next try finishes it | `a removal with a new phrase goes out, finishes both`, `a phrase change goes out, has one phrase that opens the backup and names it` |
 | The plan ends and comes back | nothing is stored meanwhile, and diary, list and backup are as before | `keeps the diary, the list and the backup as they were`, `finishes a phrase change that the end of the plan stopped` |
+| The account wants a code at sign-in | no device is taken in, removed or given a new phrase without a code; a wrong or used code changes nothing, and one code is enough for a change whose answer was lost | `takes a device in only with the code`, `removes a device together with a new phrase once, after a wrong code and a used one`, `changes the phrase once, after a wrong code and a used one`, `changes nothing where the person stops after a wrong code`, `makes one change of a request whose answer was lost, for one code` |
+| The sync server has nothing left and the account service names no list, and a device finishes a start-over from before | asked again first | `takes a start-over from before only after a new yes, also where nobody names a list` |
 
 Not covered by them: the hosted service as it is deployed, and an account service that works together
 with a dishonest sync server.
