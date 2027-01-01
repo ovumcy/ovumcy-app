@@ -41,7 +41,7 @@ import {
   saveUpload,
   saveVerifiedBackup,
 } from "./device-registry-state";
-import { updatePhraseNote } from "./phrase-note";
+import { readPhraseNote, updatePhraseNote } from "./phrase-note";
 import type {
   SyncBackupUpload,
   SyncStateErrorCode,
@@ -144,14 +144,19 @@ export type CreateFirstStateResult =
 /**
  * Whether the person agreed to a waiting first entry as what replaces a list or a backup,
  * and not only as the first backup of an account that holds nothing. An entry that only
- * goes on a list of others replaces nothing.
+ * goes on a list of others replaces nothing. The note names each start-over before it goes
+ * out. It can be lost apart from the entry, which then still shows most of them.
  */
-export function mayReplaceState(pending: PendingEntry): boolean {
+export async function mayReplaceState(
+  stores: Pick<DeviceRegistryStores, "storage">,
+  pending: PendingEntry | null,
+): Promise<boolean> {
   return (
-    pending.seq === 0 &&
+    pending?.seq === 0 &&
     (pending.phraseFingerprint === null ||
       pending.expectedEntry !== null ||
-      pending.highestGeneration > 0)
+      pending.highestGeneration > 0 ||
+      (await readPhraseNote(stores)).attempt === pending.hash)
   );
 }
 
@@ -204,7 +209,7 @@ export function createFirstState(
 
     const waiting = state.own?.pendingEntry ?? null;
     const pending = state.own?.anchor.trust.pending ?? null;
-    if (pending !== null && mayReplaceState(pending) && !mayFinishStartOver) {
+    if (!mayFinishStartOver && (await mayReplaceState(context.stores, pending))) {
       return { status: "list_shortened" };
     }
     const waitingFingerprint = pending?.phraseFingerprint ?? null;

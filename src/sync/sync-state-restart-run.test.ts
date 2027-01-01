@@ -34,7 +34,7 @@ import { loadDeviceRegistry } from "./device-registry-state";
 import { updatePhraseNote } from "./phrase-note";
 import type { SyncStateWrite } from "./sync-api-client";
 import type { SyncBlobRecord, ToldPhrase } from "./sync-contract";
-import { readObstacle } from "./sync-state-obstacle";
+import { keepObstacle, readObstacle } from "./sync-state-obstacle";
 import { confirmRecoveryPhrase } from "./sync-state-phrase";
 import { keepPhraseNews } from "./sync-state-phrase-news";
 import {
@@ -1274,6 +1274,44 @@ describe("a phone without keys", () => {
     expect(setup.writes()).toHaveLength(written);
     expect(await setup.restart()).toMatchObject({ ok: true, isFirstBackup: true });
     expect(setup.question()).toMatchObject({ list: "none", otherDeviceMayHelp: true });
+  });
+
+  it.each([
+    ["nothing but a name", null],
+    ["a list without a backup, and then over nothing", foreignState],
+  ])("asks again about a first backup that started over %s", async (_name, readForeign) => {
+    const setup = await setUpForgotten("managed");
+    enterOwnPhrase(setup);
+    const { getRegistry } = setup.client;
+    const loseWrite = async () => {
+      setup.server.intercept("writeState", async () => {
+        setup.client.getRegistry = async () => LOST;
+        return LOST;
+      });
+      expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "network_failed" });
+      setup.client.getRegistry = getRegistry;
+    };
+    if (readForeign) {
+      setup.server.state = { ...(await readForeign()), blob: null };
+      await loseWrite();
+      expect(setup.question()).toMatchObject({ list: "other", backup: null });
+      setup.server.state = EMPTY;
+    }
+    await loseWrite();
+    expect(setup.question()).toMatchObject({ list: "none", isFirstBackup: true });
+
+    // As after a restart of the app, which remembers no refusal.
+    setup.server.nameEntry(null);
+    keepObstacle(setup.phone.context, null);
+    const written = setup.writes().length;
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "device_list_shortened",
+    });
+    expect(setup.writes()).toHaveLength(written);
+    expect(await setup.restart()).toMatchObject(SENT_AFTER_ALL);
+    expect(setup.question()).toMatchObject({ list: "none", otherDeviceMayHelp: true });
+    expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
   });
 
   it("keeps one phrase, and says so, when the answer to that start-over was lost", async () => {
