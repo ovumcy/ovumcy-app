@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createInMemoryLocalDataKeyStore } from "../../security/local-data-key-store";
+import { mayBeAttempt, readPhraseNote } from "../../sync/phrase-note";
 import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
 import { createNodeSqliteStorage } from "../../test/create-node-sqlite-storage";
 import { createDefaultBootstrapState, type LocalAppStorage } from "./storage-contract";
@@ -154,6 +155,30 @@ describe("the registry table", () => {
     await disk.storage.writePhraseNote({ known, attempt: null, follows: null }, always);
     expect(disk.rows(TABLE).map(({ id }) => id)).toEqual([-3]);
     expect(JSON.stringify(disk.rows(TABLE))).not.toContain(known);
+  });
+
+  it.each([
+    ["damaged", "'x'"],
+    ["of another row", "(SELECT encrypted_payload FROM device_registry_entries WHERE id = -1)"],
+  ])("tells a note that is %s from one that is not there", async (_name, payload) => {
+    const disk = createNodeSqliteStorage();
+    const attempt = "ab".repeat(32);
+    const other = "cd".repeat(32);
+    await disk.storage.writePendingRegistryEntry(entry("sent"), always);
+    expect(await mayBeAttempt(disk, attempt)).toBe(false);
+    await disk.storage.writePhraseNote({ known: null, attempt, follows: null }, always);
+    expect(await mayBeAttempt(disk, attempt)).toBe(true);
+    expect(await mayBeAttempt(disk, other)).toBe(false);
+
+    disk.exec(`UPDATE device_registry_entries SET encrypted_payload = ${payload} WHERE id = -3`);
+    for (const storage of [disk.storage, disk.reopen()]) {
+      expect(await mayBeAttempt({ storage }, attempt)).toBe(true);
+      // For everything else it is lost, and a new one takes its place.
+      expect(await readPhraseNote({ storage })).toEqual({ known: null, attempt: null, follows: null });
+    }
+    const next = { known: other, attempt: null, follows: null };
+    await expect(disk.storage.writePhraseNote(next, always)).resolves.toBe(true);
+    await expect(disk.storage.readPhraseNote()).resolves.toEqual(next);
   });
 
   it("holds one encrypted row for each entry", async () => {
