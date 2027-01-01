@@ -169,7 +169,7 @@ Non-goals: preventing the operator from withholding or deleting data (availabili
 | KDF, MAC | HKDF-SHA256, HMAC-SHA256 | in use |
 | Device and recovery signatures | Ed25519 (RFC 8032), strict verification: a non-canonical encoding of a key or signature and a public key of small order are refused; the app checks the cofactored equation, so a verifier without the cofactor (Go's `crypto/ed25519`) refuses some signatures that only a dishonest signer can make | implemented, not used yet (EV-0013, EV-0014) |
 | Key delivery to devices and to the recovery key (`kem_suite` 1) | HPKE (RFC 9180) base mode with the X-Wing KEM (ML-KEM-768 combined with X25519; an Internet-Draft, not an RFC, pinned to draft-connolly-cfrg-xwing-kem-11), `HKDF-SHA256`, `ChaCha20Poly1305`; HPKE ids `0x647a`, `0x0001`, `0x0003`; each delivery is also signed by the sending device | implemented, not used yet; the X-Wing library has no independent audit (EV-0013, EV-0014) |
-| Password authentication | OPAQUE-3DH (RFC 9807) with P256-SHA256 (RFC 9497), HKDF-SHA-256, HMAC-SHA-256 and SHA-256; key stretching by scrypt (RFC 7914), profile 1 of section 2.6.1 | specified, not implemented; protocol code written by the project, no independent review |
+| Password authentication | OPAQUE-3DH (RFC 9807) with P256-SHA256 (RFC 9497), HKDF-SHA-256, HMAC-SHA-256 and SHA-256; key stretching by scrypt (RFC 7914), profile 1 of section 2.6.1 | implemented in the sync server, the account service and the app; the app uses it towards a self-hosted server only; protocol code written by the project, no independent review |
 | Unlinkable entitlement | Privacy Pass (RFC 9576, 9577, 9578), publicly verifiable token type `0x0002` (blind RSA, RFC 9474) | candidate; Ovumcy Cloud issues, sync server verifies |
 | Padding | Padmé (section 2.5) | implemented, not used yet |
 | Signed JSON | the signature covers the exact bytes that are sent and stored (section 2.5) | new |
@@ -502,7 +502,7 @@ Each device posts its latest checkpoint after every verified upload or restore, 
 
 #### 2.6.1 Sign-in with a password
 
-No build uses this yet. The protocol code is written by the project on existing curve and hash libraries. Nobody outside the project has reviewed it, and it is not switched on before the conditions in the [roadmap](REMEDIATION_ROADMAP.md) are met.
+The app uses this towards a self-hosted sync server: every request of section "Self-hosted sync server" in the [data flow map](DATA_FLOW_MAP.md). Towards the account service it still sends the password inside TLS. The protocol code is written by the project on existing curve and hash libraries. Nobody outside the project has reviewed it, and no release is built with it before the conditions in the [roadmap](REMEDIATION_ROADMAP.md) are met.
 
 **Suite.** OPAQUE-3DH with P256-SHA256 (RFC 9497, base mode), HKDF-SHA-256, HMAC-SHA-256, SHA-256 and P-256. This is a configuration that RFC 9807, section 7, recommends, with one change: scrypt runs with `p = 3` in place of 1. Client and server identity are left empty, so the public keys stand in their place.
 
@@ -624,7 +624,7 @@ The password goes into OPAQUE as typed after NFC, white space at the ends includ
 
 **Reset.** The recovery code gives a reset token as today. The new record is made when the reset is asked for. A held reset keeps it for its 48 hours and applies it in one transaction with the new recovery code.
 
-**No way back to a password field.** The app has no code that sends a password. A missing route, a page or broken JSON in place of the answer means "update your server" or "no connection".
+**No way back to a password field.** The app has no code that sends a password to a self-hosted server; for the account service this follows with the rest of unit O6. A missing route, a page or broken JSON in place of the answer means "update your server" or "no connection".
 
 **Limits.**
 

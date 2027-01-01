@@ -294,14 +294,18 @@ describe("runSyncUpload with PUT /sync/rekey (self-hosted)", () => {
     ).resolves.toEqual({ ok: false, errorCode: "recovery_key_code_required" });
   });
 
-  it("treats a lost reply as landed when the stored blob is this attempt's", async () => {
+  it.each([
+    ["a lost reply", "network_failed"],
+    // The server had this proof already, so an earlier send of it may have landed.
+    ["a used proof", "proof_used"],
+  ])("treats %s as landed when the stored blob is this attempt's", async (_what, errorCode) => {
     const getBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "blob_not_found" });
     const harness = setup({
       getRecoveryKey: jest
         .fn()
         .mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" }),
       getBlob,
-      rekey: jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" }),
+      rekey: jest.fn().mockResolvedValue({ ok: false, errorCode }),
     });
     harness.rekey.mockImplementation(async (_token, input) => {
       getBlob.mockResolvedValueOnce({
@@ -311,7 +315,7 @@ describe("runSyncUpload with PUT /sync/rekey (self-hosted)", () => {
           updatedAt: NOW.toISOString(),
         },
       });
-      return { ok: false, errorCode: "network_failed" };
+      return { ok: false, errorCode };
     });
 
     const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
@@ -323,19 +327,22 @@ describe("runSyncUpload with PUT /sync/rekey (self-hosted)", () => {
     expect(harness.putBlob).not.toHaveBeenCalled();
   });
 
-  it("keeps a lost reply a network failure when the stored blob is not this attempt's", async () => {
+  it.each([
+    ["a lost reply", "network_failed"],
+    ["a used proof", "proof_used"],
+  ])("keeps %s a failure when the stored blob is not this attempt's", async (_what, errorCode) => {
     const harness = setup({
       getRecoveryKey: jest
         .fn()
         .mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" }),
-      rekey: jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" }),
+      rekey: jest.fn().mockResolvedValue({ ok: false, errorCode }),
     });
 
     const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
       stepUp: STEP_UP,
     });
 
-    expect(result).toEqual({ ok: false, errorCode: "network_failed" });
+    expect(result).toEqual({ ok: false, errorCode });
   });
 
   it("passes the server's wait through a busy rekey", async () => {

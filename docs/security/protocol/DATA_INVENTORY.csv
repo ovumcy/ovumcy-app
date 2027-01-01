@@ -5,7 +5,7 @@ I-03,app,secure storage,local-data key / master key / device keys / epoch key an
 I-04,app,secure storage,deviceSecretHex,unused random secret; no longer created and dropped from an older record at its next write,plaintext in OS secure storage,no,no,none,D (removed)
 I-05,sync,accounts,id,random account id; on Ovumcy Cloud equals the account-service id,plaintext,yes,yes,account service,U
 I-06,sync,accounts,login,self-hosted: user-chosen login; Ovumcy Cloud: derived from the account id,plaintext,yes,yes,none,
-I-07,sync,accounts,password_hash,password,bcrypt cost 12,password in clear inside TLS,hash only; password at sign-in,none,A (OPAQUE)
+I-07,sync,accounts,password_hash,password,OPAQUE record; bcrypt cost 12 for an account without one,record or proof inside TLS; never the password,record or hash only,none,A (OPAQUE)
 I-08,sync,accounts,recovery_code_hash,password-reset code,bcrypt cost 12,code in clear inside TLS,hash only; code at use,none,A
 I-09,sync,accounts,totp_secret_encrypted,TOTP secret,AES-256-GCM under operator key,enrolment response,yes,none,A
 I-10,sync,accounts,mode / premium_active / lapsed_at / ordering stamps,account state,plaintext,no,yes,account service,

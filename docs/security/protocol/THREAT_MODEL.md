@@ -87,7 +87,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | R: server-side changes leave no verifiable trace | T-OP | Open | none | INV-4, INV-5 / C, F |
 | I: password seen at sign-in | T-OP, T-NET | Open | TLS only. In v2 the password stays on the phone (OPAQUE, specification 2.6.1) | INV-8 / A |
 | I: the sign-in shows which names have an account | T-AC | Partial | one answer and equal work for a wrong password and an unknown name. In v2 one stored record answers for every unknown name; registration still shows a taken name | INV-8 / A |
-| T: a proof of the password is moved to another action, or a new record is swapped on the way | T-NET | Open | TLS only. In v2 `confirm` covers the purpose and the exact body, a ticket works once, and `registration_mac` covers the server's half of a password change | INV-8 / A |
+| T: a proof of the password is moved to another action, or a new record is swapped on the way | T-NET | Partial | TLS only towards the account service. Towards a self-hosted server, and in v2 everywhere, `confirm` covers the purpose and the exact body, a ticket works once, and `registration_mac` covers the server's half of a password change | INV-8 / A |
 | T: a server or a party inside TLS sends a crafted point, message or profile | T-OP, T-NET | Open | no such messages yet; in v2 the list of checks in specification 2.6.1, each with a test that removes it | INV-8, INV-10 / A |
 | I: a password is guessed through a route that the sign-in limits do not count | T-AC | Open | no such route yet; in v2 every evaluation under the key of a name counts, the one for a registration included (specification 2.6.1, "Guessing") | INV-8 / A |
 | S: a stolen session is used with the proof of another account | T-AC | Open | no such proof yet; in v2 the account of the ticket has to be the account of the session | INV-8 / A |
@@ -153,8 +153,8 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | --- | --- | --- | --- | --- |
 | T: tampered server image | T-SC | Partial | signed images with provenance and SBOM for the sync server; hosted service unverifiable by users | B |
 | T: tampered app build | T-SC | Partial | store signing, dependency verification; build not reproducible | B |
-| T: a malicious server build captures passwords | T-SC, T-OP | Open | none beyond release signing. In v2 a server has no password to capture; a web build that it serves itself still could | INV-8 / A, B |
-| T: an error in the project's own sign-in code | T-OP, T-NET, T-AC | Open | not in use yet; in v2 fixed vectors, 300 cases judged by a third implementation, removed checks, a second look by a session that wrote none of it. No independent review | INV-8 / A |
+| T: a malicious server build captures passwords | T-SC, T-OP | Partial | the account service: none beyond release signing. A self-hosted server, and in v2 both, has no password to capture; a web build that it serves itself still could | INV-8 / A, B |
+| T: an error in the project's own sign-in code | T-OP, T-NET, T-AC | Open | in use towards a self-hosted server in builds from source, in no release; fixed vectors, 300 cases judged by a third implementation, removed checks, a second look by a session that wrote none of it. No independent review | INV-8 / A |
 
 ## LINDDUN per data flow
 
@@ -167,7 +167,7 @@ Categories: **L**inking, **I**dentifying, **N**on-repudiation, **D**etecting, **
 | DF-2 Recovery package | Identifying | The package tag is a deterministic function of the phrase (safe at 128-bit entropy) | Accepted | R keeps the property explicit |
 | DF-3 Device registry | Identifying, Linking | User-entered device labels and per-device first and last seen times are server-visible | Open | M (DEC-1) |
 | DF-3 | Linking, Detecting | In v2 the operator sees how many devices an account has, their public keys, and when one is added or removed | Accepted | D |
-| DF-4 Sign-in and step-up | Data disclosure | Password reaches the server inside TLS | Open | A |
+| DF-4 Sign-in and step-up | Data disclosure | The password reaches the account service inside TLS; a self-hosted server gets a proof | Partial | A |
 | DF-4 | Linking | Session activity times per session | Partial | M |
 | DF-5 Sync-session mint over the bridge | Linking | Account service records when sync is used | Open | U, M |
 | DF-6 Store purchase and verification | Linking, Identifying | Purchase, subscription and account id joinable by the operator | Open | U |

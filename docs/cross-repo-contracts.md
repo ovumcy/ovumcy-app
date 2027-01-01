@@ -296,10 +296,12 @@ known-compatible" is explicit instead of implicit.
   repository is `SKIPPED` locally, but a CI run fails on it (fork and Dependabot pull requests opt out via
   `OVUMCY_ALLOW_UNREADABLE_PEERS`); a token that fails is an `ERROR`.
 - **Refresh** the peer SHAs when the contracts are re-validated against newer peer commits.
-- **Minimum sync-community version:** this app build requires `ovumcy-sync-community` v0.4.0 or later.
-  Every step-up body the app sends is accepted only from v0.4.0 on, so an older self-hosted server
-  rejects those requests. The `sync-live` workflow therefore runs the live suite twice: against the
-  manifest pin and against the `v0.4.0` release commit, the supported minimum.
+- **Minimum sync-community version:** registration, sign-in and every action that asks for the account
+  password need a `ovumcy-sync-community` server that takes a proof of the password
+  (`/auth/opaque/start`, `/auth/opaque/register`). No release has it yet: v0.4.7 is too old, and the
+  manifest pin `0a515230` has it. An older server makes the app ask for an update; a device that is
+  signed in there keeps backing up and restoring. The `sync-live` workflow runs the whole live suite
+  against the manifest pin, and that one promise against the `v0.4.0` release commit.
 
 ## Release smoke — account contour (P2.14)
 
