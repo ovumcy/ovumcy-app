@@ -64,11 +64,9 @@ export function createAuthenticator(secretBase32: string) {
       const near = new Set(
         Array.from({ length: 21 }, (_, step) => readCodeAt(secretBase32, now + (step - 10) * STEP_MS)),
       );
-      let code = 0;
-      while (near.has(String(code).padStart(6, "0"))) {
-        code += 1;
-      }
-      return String(code).padStart(6, "0");
+      // One more than there are codes to avoid.
+      const codes = Array.from({ length: near.size + 1 }, (_, code) => String(code).padStart(6, "0"));
+      return codes.find((code) => !near.has(code))!;
     },
   };
 }

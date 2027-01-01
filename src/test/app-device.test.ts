@@ -197,11 +197,12 @@ describe("a device of the tests", () => {
       ok: true,
       capabilities: { syncEnabled: true },
     });
+    phone.person.readCode = async () => "123456";
     phone.putBetween("deleteAccount", async () => ({ ok: true }));
     expect(await phone.deleteAccount()).toEqual({ ok: true });
     expect(phone.requests.at(-1)).toMatchObject({
       method: "deleteAccount",
-      input: { currentPassword: ACCOUNT.password },
+      input: { currentPassword: ACCOUNT.password, code: "123456" },
     });
     expect(await phone.readDays()).toEqual([]);
     expect(await phone.secretStore.readSyncSecrets()).toBeNull();
