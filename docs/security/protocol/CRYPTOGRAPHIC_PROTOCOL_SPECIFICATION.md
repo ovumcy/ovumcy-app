@@ -612,11 +612,11 @@ What has to be counted is every evaluation of an element under the key of a name
 - A backup consists of the database and the key together.
 - The keys are not changed on a schedule. Each record names its key id. After a change, unknown names answer with the newest key, so an account that still has a record under an older one can be told apart from them.
 
-**Password rules** are checked in the app when a password is set, since the server cannot see it. They are the rules of the servers today, one set for both, applied after NFC:
+**Password rules** are checked in the app when a password is set, since the server cannot see it. They follow the rules of the servers today and are one set for both, applied after NFC:
 
 - at least 12 code points, not counting white space at both ends, and at most 1,024 bytes of UTF-8 in all;
 - trimmed and in lower case not on the servers' list of common passwords;
-- in lower case not containing `ovumcy` or the normalised sign-in name, neither as typed nor with white space, `-` and `_` removed. A sign-in name shorter than four code points is not looked for. The two small forms of the Greek sigma count as one letter here;
+- in lower case not containing `ovumcy` or the normalised sign-in name, neither as typed nor with white space, `-` and `_` removed. A sign-in name shorter than four code points is not looked for. The two small forms of the Greek sigma count as one letter here, and `İ` in lower case is `i`;
 - no unpaired surrogates;
 - the new password of a change differs from the present one. For a reset nobody can tell.
 

@@ -30,8 +30,11 @@ describe("rules for a new password", () => {
     ["1,025 bytes with white space at the ends", `abcdefghijkl${" ".repeat(1013)}`, "too-long"],
     ["a common one", "winniethepooh", "too-common"],
     ["a common one in capitals and with spaces", "  WinnieThePooh ", "too-common"],
+    ["a common one with a Turkish capital", "WİNNİETHEPOOH", "too-common"],
+    ["a common one with the white space U+0085", "winniethepooh\u0085", "too-common"],
+    ["eleven code points and U+0085", "abcdefghijk\u0085", "too-short"],
     ["the product name", "my OVUMCY diary", "contains-product-name"],
-    ["the product name in pieces", "my O-v_u m\u00a0Cy diary", "contains-product-name"],
+    ["the product name in pieces", "my O-v_u m\u00a0C\u0085y diary", "contains-product-name"],
     ["the sign-in name", "x Anna@Example.org x", "contains-sign-in-name"],
     ["the sign-in name in pieces", "an-na@exa mple_.org", "contains-sign-in-name"],
     ["a high surrogate alone", "abcdefghijkl\ud83c", "unpaired-surrogate"],
@@ -59,6 +62,10 @@ describe("rules for a new password", () => {
 
   it("finds a sign-in name that is passed as it was typed", () => {
     expect(problem("quiet lena lanterns", { signInName: " Lena " })).toBe("contains-sign-in-name");
+    expect(problem("quiet deniz lanterns", { signInName: "DENİZ" })).toBe("contains-sign-in-name");
+    expect(problem("quiet DENI\u0307Z lanterns", { signInName: "deniz" })).toBe(
+      "contains-sign-in-name",
+    );
   });
 
   it("finds a sign-in name that is written with a combining mark", () => {
@@ -79,13 +86,13 @@ describe("rules for a new password", () => {
 });
 
 describe("the list of common passwords", () => {
-  it("holds only what the other rules let through and the check can find", () => {
+  it("holds only what the check refuses", () => {
     expect(commonPasswords).toHaveLength(6106);
     expect(new Set(commonPasswords).size).toBe(6106);
-    const unfit = commonPasswords.filter(
-      (entry) => entry !== entry.trim().toLowerCase() || entry.length < 12,
-    );
-    expect(unfit).toEqual([]);
+    const found = commonPasswords.filter((entry) => problem(entry) === "too-common");
+    const others = commonPasswords.filter((entry) => !found.includes(entry));
+    // Three entries are over 1,024 bytes.
+    expect(others.map((entry) => problem(entry))).toEqual(["too-long", "too-long", "too-long"]);
   });
 });
 

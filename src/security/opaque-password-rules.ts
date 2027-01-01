@@ -22,7 +22,7 @@ export type NewPasswordProblem =
   | "same-as-current";
 
 declare const accepted: unique symbol;
-/** A new password that passed the rules below. Only `checkNewPassword` gives one. */
+/** A new password that passed the rules below. In the app only `checkNewPassword` gives one. */
 export type AcceptedPassword = string & { readonly [accepted]: true };
 
 export type NewPasswordCheck =
@@ -39,8 +39,18 @@ export function encodePassword(typed: string): Uint8Array {
 
 const codePoints = (text: string): number => [...text].length;
 
-/** In lower case, with one form of the Greek sigma: a name can end inside the password. */
-const fold = (text: string): string => text.toLowerCase().replaceAll("ς", "σ");
+/**
+ * In lower case as the servers write it, with one form of the Greek sigma: a name can
+ * end inside the password. `toLowerCase` makes two code points of İ, and the white
+ * space of JavaScript has no U+0085.
+ */
+const fold = (text: string): string =>
+  text
+    .normalize("NFC")
+    .replaceAll("İ", "i")
+    .replaceAll("\u0085", " ")
+    .toLowerCase()
+    .replaceAll("ς", "σ");
 
 type NewPasswordContext = Readonly<{
   signInName: string;
@@ -52,18 +62,18 @@ function findProblem(typed: string, rules: NewPasswordContext): NewPasswordProbl
   const password = typed.normalize("NFC");
   // With the u flag only a surrogate without its partner matches.
   if (/[\uD800-\uDFFF]/u.test(password)) return "unpaired-surrogate";
-  const trimmed = password.trim();
+  const lowered = fold(password);
+  const trimmed = lowered.trim();
   if (codePoints(trimmed) < MIN_CODE_POINTS) return "too-short";
   const bytes = utf8ToBytes(password);
   bytes.fill(0);
   if (bytes.length > MAX_BYTES) return "too-long";
-  if (commonPasswords.includes(trimmed.toLowerCase())) return "too-common";
+  if (commonPasswords.includes(trimmed)) return "too-common";
 
-  const lowered = fold(password);
   const compact = lowered.replace(/[\s_-]/g, "");
   const contains = (word: string) => lowered.includes(word) || compact.includes(word);
   if (contains(PRODUCT_NAME)) return "contains-product-name";
-  const name = fold(rules.signInName.normalize("NFC").trim());
+  const name = fold(rules.signInName).trim();
   if (codePoints(name) >= MIN_NAME_CODE_POINTS && contains(name)) return "contains-sign-in-name";
   if (password === rules.currentPassword?.normalize("NFC")) return "same-as-current";
   return null;
