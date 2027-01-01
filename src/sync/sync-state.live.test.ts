@@ -264,7 +264,7 @@ describeIfLive("protocol v2 on a real server", () => {
         callSync: (call) => call(session),
       });
       const send = async () => {
-        const read = await readRestart(second.context);
+        const read = await readRestart(second.context, { isManaged: false });
         const { restart } = read as Extract<typeof read, { status: "restart" }>;
         expect(restart).toMatchObject({ way: "start_over", held: null });
         return sendRestart(second.context, restart, {
@@ -344,7 +344,7 @@ describeIfLive("protocol v2 on a real server", () => {
         ...before.phone.context,
         callSync: (call) => call(session),
       };
-      const read = await readRestart(context);
+      const read = await readRestart(context, { isManaged: false });
       const { restart } = read as Extract<typeof read, { status: "restart" }>;
       expect(restart).toMatchObject({ way: "whole_list", server: { isEarlierVersion: true } });
       const input = {

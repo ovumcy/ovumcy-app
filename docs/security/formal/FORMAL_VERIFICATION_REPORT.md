@@ -68,6 +68,8 @@ The first three are rules that had been corrected before the model was written. 
 
 While the server stores neither a list nor a backup, a waiting start-over goes out again, with nothing expected, and the person is not asked a second time. In the runs with a restore the server can lose everything, so they cover this rule: no backup is replaced unseen, because the server commits such a request only while it is still empty. `weak-silent-start-over` drops the condition that nothing is stored. `NoStartOverUnseen` then fails after 16,792 states.
 
+On a hosted account the app asks there as well (protocol specification, 2.5). The model has no account service and keeps the weaker rule of a self-hosted server. A further question only takes steps away from the model, so what the runs say about lost or replaced backups holds for both.
+
 ### A replaced entry that the server takes after all
 
 The record holds only the list that its last request expected. With two restores this frees the place too early:

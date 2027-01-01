@@ -559,11 +559,12 @@ describe("the entry that the account service remembers", () => {
 });
 
 describe("a start-over that was interrupted", () => {
-  const beginOnForeignList = async () => {
-    const setup = await setUpRestart();
+  const beginOnForeignList = async (kind: Kind = "self_hosted") => {
+    const setup = await setUpRestart(kind);
     await takeOut(setup);
     return setup;
   };
+  const beginOnForeignCloudList = () => beginOnForeignList("managed");
   /** The server refuses every ordinary write to the list that the phone is in. */
   const beginOnOwnList = async () => {
     const setup = await setUpRestart("managed");
@@ -776,13 +777,69 @@ describe("a start-over that was interrupted", () => {
     expect(await setup.change()).toMatchObject({ ok: false, phraseNews: undecided });
   });
 
-  it("goes out again unasked to a server that holds nothing any more", async () => {
+  it("goes out again unasked to an own server that holds nothing any more", async () => {
     const { setup } = await interrupt(lostRequest);
     setup.server.state = EMPTY;
     const asked = count(setup.askBeforeRestart);
     expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
     expect(count(setup.askBeforeRestart)).toBe(asked);
     expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
+  });
+
+  it.each([
+    ["taken out of its list", beginOnForeignCloudList, "cd".repeat(32)],
+    ["taken out of its list, where the cloud names nothing", beginOnForeignCloudList, null],
+    ["with a list of its own", beginOnOwnList, "cd".repeat(32)],
+  ])("is asked about again once the cloud holds nothing: a phone %s", async (_name, begin, named) => {
+    const { setup } = await interrupt(lostRequest, begin);
+    setup.server.state = EMPTY;
+    setup.server.nameEntry(named);
+    const written = setup.writes().length;
+    setup.askForCredentials.mockClear();
+    setup.askBeforeRestart.mockClear();
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.askBeforeRestart.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          way: "start_over",
+          isAgain: false,
+          list: "none",
+          backup: null,
+          otherDeviceMayHelp: true,
+          finishesEarlier: true,
+        }),
+      ],
+    ]);
+    expect(setup.askForCredentials).not.toHaveBeenCalled();
+    expect(setup.writes()).toHaveLength(written);
+    expect(setup.server.state).toBe(EMPTY);
+
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    expect(count(setup.askBeforeRestart)).toBe(2);
+    expect(setup.shown).toHaveLength(1);
+    expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
+  });
+
+  it("does not go out unasked where the cloud loses everything between two reads", async () => {
+    const { setup } = await interrupt(lostRequest, async () => {
+      const begun = await setUpRestart("managed");
+      await loseKeys(begun);
+      begun.server.state = await foreignState();
+      return begun;
+    });
+    const written = setup.writes().length;
+    setup.server.intercept("getRegistry", (send) => send());
+    setup.server.intercept("getRegistry", (send) => {
+      setup.server.state = EMPTY;
+      return send();
+    });
+    setup.askForCredentials.mockClear();
+    setup.askBeforeRestart.mockResolvedValue(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({ finishesEarlier: true, list: "none", backup: null });
+    expect(setup.askForCredentials).not.toHaveBeenCalled();
+    expect(setup.writes()).toHaveLength(written);
   });
 
   it("asks again when the server loses everything after the yes, and names other devices", async () => {
@@ -1186,6 +1243,7 @@ describe("a phone without keys", () => {
     const written = setup.writes().length;
     setup.askBeforeRestart.mockResolvedValue(false);
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({ isFirstBackup: true });
     expect(setup.writes()).toHaveLength(written);
   });
 
@@ -1263,7 +1321,7 @@ describe("the way on", () => {
     expect(await setup.remove()).toMatchObject({ ok: true });
     expect(await read(setup.tablet)).toMatchObject({ status: "ready", isListed: false });
     setup.server.state = EMPTY;
-    expect(await readRestart(setup.tablet.context)).toMatchObject({
+    expect(await readRestart(setup.tablet.context, { isManaged: false })).toMatchObject({
       status: "restart",
       restart: { way: "start_over", held: null, mayComeBack: true },
     });
@@ -1426,7 +1484,7 @@ describe("one write by itself", () => {
     const setup = await setUpRestart();
     setup.server.state = await foreignState();
     const { context } = setup.phone;
-    const found = await readRestart(context);
+    const found = await readRestart(context, { isManaged: false });
     const { restart } = found as Extract<typeof found, { status: "restart" }>;
     const sent = setup.writes().length;
     const send = async (
