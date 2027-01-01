@@ -216,7 +216,7 @@ async function restart(
 
   for (;;) {
     const read: ReadRestartResult = await withOwnKeys(run, () =>
-      readRestart(context, readObstacle(context)),
+      readRestart(context, { isManaged, obstacle: readObstacle(context) }),
     );
     switch (read.status) {
       case "restart":

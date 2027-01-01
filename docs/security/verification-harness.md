@@ -87,6 +87,7 @@ app against both servers at their pinned commits, in `sync-state.managed.live.te
 |---|---|---|
 | The sync server got an older copy of its database back | refused by every device, also by one that still opens the older backup; the device that has the list puts it back | `is refused, and gets its list back from the device that has it` |
 | The same, and no device has the list | refused; the account begins again only after a yes, with a backup of the diary on that device | `is refused without a device that has the list, and begins again after a yes` |
+| The sync server has nothing left, and a device that was taken out of the list finishes a start-over from before | asked again first; after a no, the device that has the list puts everything back | `is not replaced by a start-over from before without a new yes, and comes back whole` |
 | Someone sends the permission of a start-over again | refused by the sync server | `lets a device in no list start over, with a permission for one time` |
 | The app ends before or after the request of a removal or a phrase change | the change is there whole or not at all, and the next try finishes it | `a removal with a new phrase goes out, finishes both`, `a phrase change goes out, has one phrase that opens the backup and names it` |
 | The plan ends and comes back | nothing is stored meanwhile, and diary, list and backup are as before | `keeps the diary, the list and the backup as they were`, `finishes a phrase change that the end of the plan stopped` |

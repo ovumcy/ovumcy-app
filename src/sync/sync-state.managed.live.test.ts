@@ -417,6 +417,36 @@ describeIfLive("a cloud account under protocol v2", () => {
       expect(await next.upload()).toEqual(DONE);
       expect(await openWith(next, next.shown.at(-1)!)).toEqual([C, D]);
     });
+
+    it("is not replaced by a start-over from before without a new yes, and comes back whole", async () => {
+      const { account, phone, phrase, others } = await setUp("Tablet");
+      const [tablet] = others as [AppDevice];
+      expect(await phone.remove(await tablet.readID())).toEqual(DONE);
+      await tablet.signIn(account);
+      await tablet.writeDay(B);
+      expect(await tablet.killDuring(tablet.restart, "writeState", "before")).toBe(true);
+      expect(tablet.asked.restarts).toHaveLength(1);
+
+      await sync.putDatabaseBack(null);
+      tablet.person.askBeforeRestart = async (question) => {
+        tablet.asked.restarts.push(question);
+        return false;
+      };
+      expect(await tablet.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+      expect(tablet.asked.restarts.slice(1)).toEqual([
+        expect.objectContaining({
+          way: "start_over",
+          list: "none",
+          finishesEarlier: true,
+          otherDeviceMayHelp: true,
+        }),
+      ]);
+
+      // The device that has the list loses nothing by the wait.
+      expect(await phone.restart()).toEqual(expect.objectContaining({ ok: true, status: "put_back" }));
+      expect(await openWith(phone, phrase)).toEqual([A]);
+      expect(await listed(phone)).toEqual(await idsOf(phone));
+    });
   });
 
   describe("whose plan ends and comes back", () => {

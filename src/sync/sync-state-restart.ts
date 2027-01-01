@@ -110,8 +110,11 @@ export type Restart = {
    * it, and nobody has agreed to a start-over yet.
    */
   isFirstBackup: boolean;
-  /** Only the account service still knows of a list: a start-over takes its place there. */
-  isListForgotten: boolean;
+  /**
+   * Of a cloud account: its account service can name a list that the server does not show,
+   * which no read tells. A start-over takes the place of that one too.
+   */
+  isManaged: boolean;
   /**
    * With `start_over`: the list went on, or did once, past what the server shows. Another
    * device that has the rest can still put it back, and that would lose nothing.
@@ -152,7 +155,7 @@ export type ReadRestartResult =
 /** Finds the way on. What still waits for its answer is settled first. */
 export function readRestart(
   context: WriteContext,
-  obstacle: RestartObstacle | null = null,
+  { isManaged, obstacle = null }: { isManaged: boolean; obstacle?: RestartObstacle | null },
 ): Promise<ReadRestartResult> {
   return runSyncState(async (): Promise<ReadRestartResult> => {
     const state = await settlePendingEntry(context);
@@ -221,7 +224,7 @@ export function readRestart(
       (trusted === null
         ? isListForgotten && entries.length === 0
         : isStuckAt(trusted.hash) || isShown(trusted.hash) !== true);
-    const kind = { isFirstBackup, isListForgotten, mayComeBack };
+    const kind = { isFirstBackup, isManaged, mayComeBack };
     return { status: "restart", restart: { way, own, held, waiting, ...kind, server } };
   });
 }
@@ -341,12 +344,13 @@ export function isDiaryNewest({ own }: Pick<Restart, "own">): boolean {
 
 /**
  * Whether the write can go out unasked: nothing at the server is lost by it, and the
- * diary here is the newest. A start-over of an earlier attempt goes out again over a
- * server that holds nothing, because it can then replace nothing either: the server
- * takes it only while it is still empty. Not where the account service remembers a list.
+ * diary here is the newest. A start-over of an earlier attempt goes out again over an own
+ * server that holds nothing, because it can then replace nothing either: the server takes
+ * it only while it is still empty. In the cloud it is asked about: the account service can
+ * still name the lost list, and a start-over ends the way back for the device that has it.
  */
 export function needsNoAnswer(restart: Restart): boolean {
-  const { way, held, waiting, isFirstBackup, isListForgotten, server } = restart;
+  const { way, held, waiting, isFirstBackup, isManaged, server } = restart;
   const { entryHash, blob, isEarlierVersion } = server;
   if (way === "put_back") {
     return (
@@ -355,7 +359,7 @@ export function needsNoAnswer(restart: Restart): boolean {
     );
   }
   const isEmpty = entryHash === null && blob === null && !isEarlierVersion;
-  return waiting !== null && !isFirstBackup && isEmpty && !isListForgotten;
+  return waiting !== null && !isFirstBackup && isEmpty && !isManaged;
 }
 
 /** The entries that the write brings. */
