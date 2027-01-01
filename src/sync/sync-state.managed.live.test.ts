@@ -447,6 +447,31 @@ describeIfLive("a cloud account under protocol v2", () => {
       expect(await openWith(phone, phrase)).toEqual([A]);
       expect(await listed(phone)).toEqual(await idsOf(phone));
     });
+
+    it("gets no start-over from before as the first backup of a device without a list", async () => {
+      const { account, phone, phrase } = await setUp();
+      const next = await signInWithoutPhrase(account, "New phone");
+      await next.writeDay(B);
+      expect(await next.killDuring(next.restart, "writeState", "before")).toBe(true);
+      expect(next.asked.restarts).toHaveLength(1);
+
+      await sync.putDatabaseBack(null);
+      const sent = next.requests.length;
+      expect(await next.upload()).toEqual({ ok: false, errorCode: "device_list_shortened" });
+      expect(next.asked.uploads).toEqual([]);
+      expect(next.requests.slice(sent).map(({ method }) => method)).not.toContain("writeState");
+
+      next.person.askBeforeRestart = async (question) => {
+        next.asked.restarts.push(question);
+        return false;
+      };
+      expect(await next.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+      expect(next.asked.restarts.slice(1)).toEqual([
+        expect.objectContaining({ list: "none", finishesEarlier: true, otherDeviceMayHelp: true }),
+      ]);
+      expect(await phone.restart()).toEqual(expect.objectContaining({ ok: true, status: "put_back" }));
+      expect(await openWith(phone, phrase)).toEqual([A]);
+    });
   });
 
   describe("whose plan ends and comes back", () => {

@@ -562,6 +562,7 @@ async function createList(
         recovery: agreedEntry === undefined ? readConfirmedPhraseKeys(secrets) : null,
         phraseFingerprint,
         ...(agreedEntry === undefined ? {} : { agreedEntry }),
+        mayFinishStartOver: run.stored.mode !== "managed",
         snapshot,
         maxBlobBytes,
       }),
