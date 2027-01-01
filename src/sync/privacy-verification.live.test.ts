@@ -42,6 +42,8 @@ jest.mock("expo/fetch", () => ({
   },
 }));
 
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
+
 const liveBaseURL = (process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "").replace(/\/+$/, "");
 // Optional: the server's database and log, scanned for canaries at the end.
 // Once named, each must exist; only the WAL file may be absent.
@@ -73,7 +75,7 @@ const healthCanaries: Canary[] = [
   { label: "bbt value", value: String(canaryBBT) },
   { label: "weight value", value: String(canaryWeight) },
 ];
-const secretCanaries: Canary[] = [];
+const secretCanaries: Canary[] = [{ label: "password", value: password }];
 const consoleOutput: string[] = [];
 const harnesses: TrafficHarness[] = [];
 

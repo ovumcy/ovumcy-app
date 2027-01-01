@@ -29,6 +29,7 @@
     "test:live:sync": "jest --runInBand --ci --testPathPatterns sync-client-service.live.test",
     "test:live:sync-v2": "jest --runInBand --ci --testPathPatterns sync-state.live.test sync-state-devices.live.test sync-state-restored-server.live.test sync-state-account.live.test privacy-verification-v2.live.test",
     "test:live:sync-v2-old-server": "jest --runInBand --ci --testPathPatterns sync-state-old-server.live.test",
+    "test:live:password-proof": "jest --runInBand --ci --testPathPatterns password-proof.live.test",
     "test:live:managed":"jest --runInBand --ci --testPathPatterns sync-client-service.managed.live.test",
     "test:live:managed-v2": "jest --runInBand --ci --testPathPatterns sync-state.managed.live.test",
     "test:verify:privacy": "jest --runInBand --ci --testPathPatterns privacy-verification.live.test",

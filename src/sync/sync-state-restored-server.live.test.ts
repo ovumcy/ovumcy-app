@@ -14,6 +14,7 @@ import { openAccount } from "./sync-state-join";
  */
 
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
 
 const binary = process.env.OVUMCY_SYNC_LIVE_SERVER_BIN ?? "";
 const describeIfLive = binary ? describe : describe.skip;

@@ -38,6 +38,7 @@ import {
 // The suite-wide expo/fetch stub forwards to globalThis.fetch, which jest-expo
 // points back at expo/fetch; a live run needs a fetch that reaches the network.
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
 
 const liveBaseURL = process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "";
 const describeIfLive = liveBaseURL ? describe : describe.skip;

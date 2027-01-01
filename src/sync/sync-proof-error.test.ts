@@ -131,7 +131,7 @@ const ACTIONS: Action[] = [
         storage,
         secretStore,
         preferences,
-        { resetToken: "token-1", newPassword: NEW_PASSWORD },
+        { login: "anna", resetToken: "token-1", newPassword: NEW_PASSWORD },
         connect,
       ),
   ],
