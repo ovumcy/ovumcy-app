@@ -28,7 +28,7 @@ without them the server-side scan is skipped and the network checks still run.
 ## Canary method
 
 Each run mints values unique to it and plants them in a day log: a note, a temperature and a
-weight. The recovery phrase and master key of every account the run creates are
+weight. The recovery phrase, the master key and the password of every account the run creates are
 added as canaries too. A canary counts as found in any of these forms: plain, lower or upper case,
 percent-encoded, hex, UTF-16LE, standard or URL-safe base64 at every byte alignment, and its
 SHA-256 as hex, base64 or raw bytes (a bare hash of a low-entropy value lets the holder guess it).
@@ -85,8 +85,8 @@ are in [the trust model](../sync-trust-model.md), "Signed Device List".
 The last case of that file is the canary scan for this protocol: made-up notes, a temperature, a weight
 and device names, the phrases, the keys of phrase, devices and backup, and the key of today's protocol
 are in no traffic and no console output, and in no file of the server's database. The log scan leaves
-out the two numbers, as above. The passwords, which the server gets at each sign-in, are in none of
-its files either.
+out the two numbers, as above. The passwords are canaries too: the server gets a proof and never the
+password itself.
 
 The account on a server of one's own, in `sync-state-account.live.test.ts`:
 

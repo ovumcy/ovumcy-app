@@ -253,7 +253,7 @@ describe("a device of the tests", () => {
   });
 
   it.each([
-    ["an own server", {}, "http://127.0.0.1:1/auth/login"],
+    ["an own server", {}, "http://127.0.0.1:1/auth/opaque/start"],
     ["the cloud", { cloudURL: "http://127.0.0.1:2" }, "http://127.0.0.1:2/auth/login"],
   ])("has the network that it is given, for %s", async (_name, options, address) => {
     // As in a suite with a client of its own, which loads the network before any device.
