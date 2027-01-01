@@ -704,6 +704,22 @@ describe("a start-over that waits", () => {
     expect(mockChange).not.toHaveBeenCalled();
   });
 
+  it("asks over the list as well for the one phrase of a first backup", async () => {
+    const { firstBackup } = copy;
+    const waits = { ...UNDECIDED, isFirstBackup: true } as PhraseNews;
+    mockNews.mockResolvedValue(waits);
+    mockRead.mockResolvedValue({ ...LIST, phraseNews: waits });
+    await openScreen();
+    await screen.findByTestId("restart-offer");
+    await press("backup-sync-signed-devices-button");
+    const card = await screen.findByTestId("phrase-undecided");
+    expect(card).toHaveTextContent(escaped(firstBackup.undecided));
+    expect(card).toHaveTextContent(escaped(firstBackup.howToEnd));
+    expect(card).not.toHaveTextContent(
+      escaped(waiting.howToEnd.replace("%s", account.syncNowLabel)),
+    );
+  });
+
   it("is given up in an upload only after its own question", async () => {
     const answers: unknown[] = [];
     mockUpload.mockImplementation(async (...args) => {

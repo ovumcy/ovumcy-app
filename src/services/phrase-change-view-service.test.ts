@@ -138,6 +138,7 @@ describe("what is said about the phrase", () => {
     expect(describe_(report)).toEqual({
       isUndecided: true,
       isStartOver: false,
+      isFirstBackup: false,
       lines: [result.undecided],
       summary: [result.undecided],
       told: null,
