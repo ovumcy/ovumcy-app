@@ -22,6 +22,7 @@ import type {
   ResetSyncPasswordErrorCode,
 } from "../../../sync/sync-account-recovery-service";
 import type { SyncTOTPEnrollmentStart } from "../../../sync/sync-contract";
+import { isSyncProofErrorCode } from "../../../sync/sync-proof-error";
 import type {
   DisableTOTPErrorCode,
   StartTOTPEnrollmentErrorCode,
@@ -565,7 +566,7 @@ export function SyncAccountSecuritySection({
               />
               {totpErrorCode ? (
                 <StatusBanner
-                  message={resolveTOTPErrorMessage(totpCopy, totpErrorCode)}
+                  message={resolveTOTPErrorMessage(copy, totpCopy, totpErrorCode)}
                   testID="account-security-totp-error-banner"
                   tone="error"
                 />
@@ -628,7 +629,7 @@ export function SyncAccountSecuritySection({
                   message={
                     totpErrorCode === "totp_invalid_code"
                       ? totpCopy.errors.totpEnrollInvalidCode
-                      : resolveTOTPErrorMessage(totpCopy, totpErrorCode)
+                      : resolveTOTPErrorMessage(copy, totpCopy, totpErrorCode)
                   }
                   testID="account-security-totp-error-banner"
                   tone="error"
@@ -688,7 +689,7 @@ export function SyncAccountSecuritySection({
             />
             {totpErrorCode ? (
               <StatusBanner
-                message={resolveTOTPErrorMessage(totpCopy, totpErrorCode)}
+                message={resolveTOTPErrorMessage(copy, totpCopy, totpErrorCode)}
                 testID="account-security-totp-error-banner"
                 tone="error"
               />
@@ -753,9 +754,11 @@ export function SyncAccountSecuritySection({
 }
 
 function resolveTOTPErrorMessage(
+  securityCopy: AccountSecurityCopy,
   copy: TOTPCopy,
   code: TOTPErrorCode,
 ): string {
+  if (isSyncProofErrorCode(code)) return securityCopy.errors.proof[code];
   switch (code) {
     case "current_password_required":
       return copy.errors.currentPasswordRequired;
@@ -803,7 +806,7 @@ function resolveChangeErrorMessage(
     case "totp_invalid_code":
     case "totp_replayed":
     case "totp_not_configured":
-      return resolveTOTPErrorMessage(totpCopy, code);
+      return resolveTOTPErrorMessage(copy, totpCopy, code);
     default:
       return resolveErrorMessage(copy, code);
   }
@@ -823,7 +826,7 @@ function resolveForgotErrorMessage(
     case "totp_invalid_code":
     case "totp_replayed":
     case "totp_not_configured":
-      return resolveTOTPErrorMessage(totpCopy, code);
+      return resolveTOTPErrorMessage(copy, totpCopy, code);
     default:
       return resolveErrorMessage(copy, code);
   }
@@ -843,7 +846,7 @@ function resolveRegenerateErrorMessage(
     case "totp_replayed":
     case "totp_not_configured":
     case "totp_secret_failed":
-      return resolveTOTPErrorMessage(totpCopy, code);
+      return resolveTOTPErrorMessage(copy, totpCopy, code);
     default:
       return resolveErrorMessage(copy, code);
   }
@@ -853,6 +856,7 @@ function resolveErrorMessage(
   copy: AccountSecurityCopy,
   code: AnyErrorCode,
 ): string {
+  if (isSyncProofErrorCode(code)) return copy.errors.proof[code];
   switch (code) {
     case "current_password_required":
       return copy.errors.currentPasswordRequired;

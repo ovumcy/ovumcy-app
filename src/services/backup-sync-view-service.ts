@@ -8,6 +8,7 @@ import {
 } from "../sync/sync-contract";
 import type { SyncDeviceManagementErrorCode } from "../sync/sync-client-service";
 import { isNewPasswordErrorCode } from "../sync/new-password-check";
+import { isSyncProofErrorCode, SYNC_PROOF_ERROR_CODES } from "../sync/sync-proof-error";
 import { shownDeviceLabel } from "../sync/sync-wire-device-label";
 import type { ManagedCloudActiveSubscription } from "../sync/managed-cloud-api-client";
 import type {
@@ -548,6 +549,7 @@ export function resolveBackupSyncDeviceErrorMessage(
   if (errorCode === "rate_limited" && retry?.retryAfterSeconds !== undefined) {
     return `${copy.errors.rateLimited} ${retry.template.replace("%s", String(retry.retryAfterSeconds))}`;
   }
+  if (isSyncProofErrorCode(errorCode)) return copy.errors.proof[errorCode];
   switch (errorCode) {
     case "sync_not_prepared":
     case "not_connected":
@@ -564,8 +566,6 @@ export function resolveBackupSyncDeviceErrorMessage(
       return copy.errors.rateLimited;
     case "network_failed":
       return copy.errors.networkFailed;
-    case "app_update_required":
-      return copy.errors.appUpdateRequired;
     default:
       return copy.errors.generic;
   }
@@ -634,7 +634,10 @@ export function resolveBackupSyncErrorMessage(
   if (isNewPasswordErrorCode(errorCode)) {
     return viewData.errors.newPassword[errorCode];
   }
+  if (isSyncProofErrorCode(errorCode)) return viewData.errors.proof[errorCode];
   switch (errorCode) {
+    case "sign_in_rate_limited":
+      return viewData.errors.proof.sign_in_rate_limited;
     case "login_required":
       return viewData.errors.loginRequired;
     case "account_id_invalid":
@@ -663,8 +666,6 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.insecurePublicHttp;
     case "cleartext_not_permitted":
       return viewData.errors.cleartextNotPermitted;
-    case "app_update_required":
-      return viewData.errors.appUpdateRequired;
     case "invalid_registration_input":
       return viewData.errors.invalidRegistrationInput;
     case "registration_failed":
@@ -781,7 +782,14 @@ export function resolveBackupSyncConnectedStatusMessage(
   );
 }
 
+const WAITING_CODES: ReadonlySet<string> = new Set([
+  "rate_limited",
+  "sign_in_rate_limited",
+  "server_busy",
+]);
+
 const DELETE_ACCOUNT_PASS_THROUGH_CODES: ReadonlySet<string> = new Set([
+  ...SYNC_PROOF_ERROR_CODES,
   "not_connected",
   "unauthorized",
   "network_failed",
@@ -832,8 +840,7 @@ export function resolveBackupSyncErrorPresentation(
   const baseMessage =
     deviceName === undefined ? plainMessage : withDeviceName(plainMessage, deviceName);
   const message =
-    retryAfterSeconds !== undefined &&
-    (errorCode === "rate_limited" || errorCode === "server_busy")
+    retryAfterSeconds !== undefined && WAITING_CODES.has(errorCode)
       ? `${baseMessage} ${viewData.errors.retryInSeconds.replace("%s", String(retryAfterSeconds))}`
       : baseMessage;
 

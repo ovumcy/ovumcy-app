@@ -7,16 +7,21 @@ import {
   isDeleteOutcomeUnknown,
   type DeleteOvumcyAccountResult,
 } from "../../../sync/account-deletion-service";
-import { isGuestPartnerAccount } from "../../../services/backup-sync-view-service";
+import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
+import {
+  isGuestPartnerAccount,
+  resolveBackupSyncErrorPresentation,
+} from "../../../services/backup-sync-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { wipeMarkStore } from "../../../sync/app-wipe-scope-secret-stores";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
 import { holdsSessionFor } from "../../../sync/sync-session-token";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
-import { openConfirmation } from "../../confirm/open-confirmation";
+import { openConfirmation, openNotice } from "../../confirm/open-confirmation";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
+import { useScreenSignal } from "./useScreenSignal";
 
 /**
  * handleDeleteAccount drives the irreversible "Delete account" flow:
@@ -39,6 +44,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   const {
     certPinStore,
     deviceKeyStore,
+    language,
     readCurrentTime,
     entitlementTokenStore,
     partnerShareSecretStore,
@@ -54,6 +60,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   } = core;
 
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const readScreenSignal = useScreenSignal();
   const deletionInFlightRef = useRef(false);
   // The loaded state whose server account is erased but whose local teardown
   // failed: its retry skips the dead-token DELETE and the password card. Any
@@ -270,6 +277,8 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
       partnerShareSecretStore,
       wipeMarkStore,
     };
+    // Closing the screen stops a deletion that is not on its way yet.
+    const signal = readScreenSignal();
     let result: DeleteOvumcyAccountResult;
     try {
       result = serverDeletedForStateRef.current === forState
@@ -287,7 +296,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
             undefined,
             undefined,
             undefined,
-            { expectsServerSession: forState.hasSyncSession },
+            { expectsServerSession: forState.hasSyncSession, signal },
           );
     } catch {
       result = { ok: false, errorCode: "generic" };
@@ -299,10 +308,11 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
       deleteOutcomeUnknownForStateRef.current = forState;
     } else if (
       !result.ok &&
-      result.deleteSent === true &&
+      (result.deleteSent === true ||
+        (stepUp !== undefined && result.errorCode === "invalid_current_password")) &&
       result.errorCode !== "unauthorized"
     ) {
-      // The server judged this DELETE (a refused password, a rate limit): the
+      // The server judged this try (a refused password, a rate limit): the
       // account answered, so a later `unauthorized` is a session, not a gone
       // account.
       deleteOutcomeUnknownForStateRef.current = null;
@@ -329,15 +339,20 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
       return;
     }
     if (!result.ok) {
+      const code = result.serverDeleted ? "server_erased_local_incomplete" : result.errorCode;
+      if (signal?.aborted) {
+        const { deleteAccountMessage } = resolveBackupSyncErrorPresentation(
+          code,
+          "delete_account",
+          viewData.account,
+        );
+        await openNotice(deleteAccountMessage, getJoinAccountCopy(language).joined.doneLabel);
+        return;
+      }
       const prompt = await resolveStepUpPrompt(result.errorCode, stepUp, forState);
       setPendingStepUp(prompt ? { prompt, forState } : null);
       if (!prompt) {
-        setErrorState({
-          code: result.serverDeleted
-            ? "server_erased_local_incomplete"
-            : result.errorCode,
-          scope: "delete_account",
-        });
+        setErrorState({ code, scope: "delete_account" });
       }
       setIsDeletingAccount(false);
       return;

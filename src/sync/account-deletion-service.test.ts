@@ -390,10 +390,11 @@ describe("deleteOvumcyAccount", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(deleteAccount).toHaveBeenCalledWith("session-1", {
-      currentPassword: "owner password",
-      code: "123456",
-    });
+    expect(deleteAccount).toHaveBeenCalledWith(
+      "session-1",
+      { currentPassword: "owner password", code: "123456" },
+      { signal: undefined },
+    );
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
   });

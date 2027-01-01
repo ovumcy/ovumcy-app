@@ -2,6 +2,7 @@ import type { InterfaceLanguage } from "../models/profile";
 import type { WidenLiteral } from "./catalog-types";
 import { getNewPasswordCopy } from "./new-password-copy";
 import { resolveCopyLanguage } from "./runtime";
+import { syncProofCopy } from "./sync-proof-copy";
 
 const settingsCopyEn = {
   title: "Settings",
@@ -419,8 +420,7 @@ const settingsCopyEn = {
       unsupportedScheme: "Only https and approved local-network http endpoints are supported.",
       insecurePublicHttp: "Public sync endpoints must use https.",
       cleartextNotPermitted: "On Android and iPhone, the sync server must use https.",
-      appUpdateRequired:
-        "Update Ovumcy to keep syncing. This version can no longer connect securely to Ovumcy Cloud.",
+      proof: syncProofCopy.en,
       invalidRegistrationInput:
         "Choose another password: this one is common, or it contains the app's name or your login. On your own server, also check that the login is valid.",
       registrationFailed: "Unable to create a sync account with these details.",
@@ -428,7 +428,8 @@ const settingsCopyEn = {
         "The server's answer did not arrive, so the account may already exist. Sign in with the same login and password. Then make a new recovery code under Advanced, Account security. If the sign-in is refused, create the account again.",
       managedRegistrationUnconfirmed:
         "The server's answer did not arrive, so you received no Account ID. An account may have been made, but it cannot be used without that ID. Create the account again. The diary on this phone is unchanged.",
-      invalidCredentials: "Invalid login or password.",
+      invalidCredentials:
+        "Invalid login or password. On your own server, an account made with an earlier version of Ovumcy also needs one password reset with the recovery code.",
       recoveryPhraseRequired: "Recovery phrase is required.",
       invalidRecoveryPhrase: "Enter the exact 12-word recovery phrase.",
       recoveryNotAvailable:
@@ -1138,8 +1139,7 @@ const settingsCopyDe: SettingsCopy = {
       insecurePublicHttp:
         "Öffentliche Sync-Endpunkte müssen https verwenden.",
       cleartextNotPermitted: "Unter Android und iPhone muss der Sync-Server https verwenden.",
-      appUpdateRequired:
-        "Aktualisiere Ovumcy, um weiter zu synchronisieren. Diese Version kann sich nicht mehr sicher mit Ovumcy Cloud verbinden.",
+      proof: syncProofCopy.de,
       invalidRegistrationInput:
         "Wählen Sie ein anderes Passwort: Dieses ist weit verbreitet oder enthält den Namen der App oder Ihren Login. Prüfen Sie auf Ihrem eigenen Server auch, ob der Login gültig ist.",
       registrationFailed:
@@ -1148,7 +1148,8 @@ const settingsCopyDe: SettingsCopy = {
         "Die Antwort des Servers kam nicht an, das Konto existiert also vielleicht schon. Melden Sie sich mit demselben Login und Passwort an. Erstellen Sie danach unter Erweitert, Konto-Sicherheit einen neuen Wiederherstellungscode. Wird die Anmeldung abgelehnt, erstellen Sie das Konto noch einmal.",
       managedRegistrationUnconfirmed:
         "Die Antwort des Servers kam nicht an, Sie haben also keine Account-ID erhalten. Vielleicht wurde ein Konto angelegt, aber ohne diese ID lässt es sich nicht verwenden. Erstellen Sie das Konto noch einmal. Das Tagebuch auf diesem Telefon ist unverändert.",
-      invalidCredentials: "Ungültiger Login oder ungültiges Passwort.",
+      invalidCredentials:
+        "Ungültiger Login oder ungültiges Passwort. Auf Ihrem eigenen Server muss für ein Konto aus einer früheren Version von Ovumcy außerdem das Passwort einmal mit dem Wiederherstellungscode zurückgesetzt werden.",
       recoveryPhraseRequired: "Die Wiederherstellungsphrase ist erforderlich.",
       invalidRecoveryPhrase:
         "Geben Sie die exakte Wiederherstellungsphrase mit 12 Wörtern ein.",
@@ -1892,8 +1893,7 @@ const settingsCopyFr: SettingsCopy = {
       insecurePublicHttp:
         "Les endpoints publics de sync doivent utiliser https.",
       cleartextNotPermitted: "Sur Android et iPhone, le serveur de sync doit utiliser https.",
-      appUpdateRequired:
-        "Mettez à jour Ovumcy pour continuer à synchroniser. Cette version ne peut plus se connecter de façon sécurisée à Ovumcy Cloud.",
+      proof: syncProofCopy.fr,
       invalidRegistrationInput:
         "Choisissez un autre mot de passe : celui-ci est très courant, ou contient le nom de l'application ou votre identifiant. Sur votre propre serveur, vérifiez aussi que l'identifiant est valide.",
       registrationFailed:
@@ -1902,7 +1902,8 @@ const settingsCopyFr: SettingsCopy = {
         "La réponse du serveur n'est pas arrivée : le compte existe peut-être déjà. Connectez-vous avec le même identifiant et le même mot de passe. Créez ensuite un nouveau code de récupération dans Avancé, Sécurité du compte. Si la connexion est refusée, créez à nouveau le compte.",
       managedRegistrationUnconfirmed:
         "La réponse du serveur n'est pas arrivée : vous n'avez pas reçu d'ID de compte. Un compte a peut-être été créé, mais il est inutilisable sans cet ID. Créez à nouveau le compte. Le journal sur ce téléphone n'a pas changé.",
-      invalidCredentials: "Identifiant ou mot de passe invalide.",
+      invalidCredentials:
+        "Identifiant ou mot de passe invalide. Sur votre propre serveur, un compte créé avec une version antérieure d'Ovumcy demande aussi une réinitialisation du mot de passe avec le code de récupération.",
       recoveryPhraseRequired: "La phrase de récupération est obligatoire.",
       invalidRecoveryPhrase:
         "Saisissez exactement la phrase de récupération de 12 mots.",
@@ -2625,8 +2626,7 @@ const settingsCopyDa: SettingsCopy = {
         "Kun https og godkendt http på lokale netværk understøttes.",
       insecurePublicHttp: "Offentlige synkroniseringsadresser skal bruge https.",
       cleartextNotPermitted: "På Android og iPhone skal synkroniseringsserveren bruge https.",
-      appUpdateRequired:
-        "Opdater Ovumcy for at fortsætte synkroniseringen. Denne version kan ikke længere oprette en sikker forbindelse til Ovumcy Cloud.",
+      proof: syncProofCopy.da,
       invalidRegistrationInput:
         "Vælg en anden adgangskode: Denne er almindelig eller indeholder appens navn eller dit login. På din egen server skal du også kontrollere, at dit login er gyldigt.",
       registrationFailed:
@@ -2635,7 +2635,8 @@ const settingsCopyDa: SettingsCopy = {
         "Serverens svar kom ikke frem, så kontoen findes måske allerede. Log ind med samme login og adgangskode. Opret derefter en ny gendannelseskode under Avanceret, Kontosikkerhed. Hvis login afvises, skal du oprette kontoen igen.",
       managedRegistrationUnconfirmed:
         "Serverens svar kom ikke frem, så du har ikke fået noget konto-ID. Der er måske oprettet en konto, men den kan ikke bruges uden dette ID. Opret kontoen igen. Dagbogen på denne telefon er uændret.",
-      invalidCredentials: "Forkert login eller adgangskode.",
+      invalidCredentials:
+        "Forkert login eller adgangskode. På din egen server kræver en konto fra en tidligere version af Ovumcy også, at adgangskoden nulstilles én gang med gendannelseskoden.",
       recoveryPhraseRequired: "Gendannelsesfrase er påkrævet.",
       invalidRecoveryPhrase: "Skriv den nøjagtige gendannelsesfrase på 12 ord.",
       recoveryNotAvailable:
@@ -3339,8 +3340,7 @@ const settingsCopyMs: SettingsCopy = {
       insecurePublicHttp: "Titik akhir segerak awam mesti menggunakan https.",
       cleartextNotPermitted:
         "Pada Android dan iPhone, pelayan segerak mesti menggunakan https.",
-      appUpdateRequired:
-        "Kemas kini Ovumcy untuk terus menyegerak. Versi ini tidak lagi boleh bersambung dengan selamat ke Ovumcy Cloud.",
+      proof: syncProofCopy.ms,
       invalidRegistrationInput:
         "Pilih kata laluan lain: kata laluan ini biasa digunakan, atau mengandungi nama aplikasi atau log masuk anda. Pada pelayan anda sendiri, semak juga sama ada log masuk itu sah.",
       registrationFailed:
@@ -3349,7 +3349,8 @@ const settingsCopyMs: SettingsCopy = {
         "Jawapan pelayan tidak diterima, jadi akaun itu mungkin sudah wujud. Log masuk dengan log masuk dan kata laluan yang sama. Kemudian jana kod pemulihan baharu di Lanjutan, Keselamatan akaun. Jika log masuk ditolak, cipta akaun itu sekali lagi.",
       managedRegistrationUnconfirmed:
         "Jawapan pelayan tidak diterima, jadi anda tidak menerima ID akaun. Akaun mungkin telah dicipta, tetapi tidak boleh digunakan tanpa ID itu. Cipta akaun itu sekali lagi. Diari pada telefon ini tidak berubah.",
-      invalidCredentials: "Log masuk atau kata laluan tidak sah.",
+      invalidCredentials:
+        "Log masuk atau kata laluan tidak sah. Pada pelayan anda sendiri, akaun yang dibuat dengan versi Ovumcy yang lebih awal juga memerlukan kata laluan ditetapkan semula sekali dengan kod pemulihan.",
       recoveryPhraseRequired: "Frasa pemulihan diperlukan.",
       invalidRecoveryPhrase:
         "Masukkan frasa pemulihan 12 perkataan yang tepat.",
@@ -4059,8 +4060,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Поддерживаются только https и разрешённые адреса http в локальной сети.",
         insecurePublicHttp: "Публичные серверы синхронизации должны использовать https.",
         cleartextNotPermitted: "На Android и iPhone сервер синхронизации должен работать по https.",
-        appUpdateRequired:
-          "Обновите Ovumcy, чтобы продолжить синхронизацию. Эта версия больше не может безопасно подключаться к Ovumcy Cloud.",
+        proof: syncProofCopy.ru,
         invalidRegistrationInput:
           "Выберите другой пароль: этот распространённый либо содержит название приложения или имя для входа. На своём сервере проверьте также, что имя для входа корректно.",
         registrationFailed: "Не удалось создать аккаунт синхронизации с этими данными.",
@@ -4068,7 +4068,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Ответ сервера не пришёл, поэтому аккаунт мог уже появиться. Войдите с тем же логином и паролем. Затем создайте новый код восстановления: «Дополнительно», «Безопасность аккаунта». Если войти не получится, создайте аккаунт ещё раз.",
         managedRegistrationUnconfirmed:
           "Ответ сервера не пришёл, поэтому Вы не получили ID аккаунта. Аккаунт мог появиться, но без этого ID им нельзя пользоваться. Создайте аккаунт ещё раз. Дневник на этом телефоне не изменился.",
-        invalidCredentials: "Неверное имя для входа или пароль.",
+        invalidCredentials:
+          "Неверное имя для входа или пароль. На своём сервере для аккаунта, созданного в прежней версии Ovumcy, нужно ещё один раз сбросить пароль с помощью кода восстановления.",
         recoveryPhraseRequired: "Фраза восстановления обязательна.",
         invalidRecoveryPhrase:
           "Введите точную фразу восстановления из 12 слов.",
@@ -4771,8 +4772,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Solo se admiten https y endpoints http aprobados para red local.",
         insecurePublicHttp: "Los endpoints públicos de sync deben usar https.",
         cleartextNotPermitted: "En Android y iPhone, el servidor de sync debe usar https.",
-        appUpdateRequired:
-          "Actualiza Ovumcy para seguir sincronizando. Esta versión ya no puede conectarse de forma segura a Ovumcy Cloud.",
+        proof: syncProofCopy.es,
         invalidRegistrationInput:
           "Elige otra contraseña: esta es muy común, o contiene el nombre de la aplicación o tu login. En tu propio servidor, comprueba también que el login sea válido.",
         registrationFailed:
@@ -4781,7 +4781,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "La respuesta del servidor no llegó, así que la cuenta quizá ya exista. Inicia sesión con el mismo login y la misma contraseña. Después crea un nuevo código de recuperación en Avanzado, Seguridad de la cuenta. Si se rechaza el inicio de sesión, crea la cuenta otra vez.",
         managedRegistrationUnconfirmed:
           "La respuesta del servidor no llegó, así que no recibiste ningún ID de cuenta. Quizá se creó una cuenta, pero no se puede usar sin ese ID. Crea la cuenta otra vez. El diario de este teléfono no ha cambiado.",
-        invalidCredentials: "Login o contraseña no válidos.",
+        invalidCredentials:
+          "Login o contraseña no válidos. En tu propio servidor, una cuenta creada con una versión anterior de Ovumcy necesita además restablecer la contraseña una vez con el código de recuperación.",
         recoveryPhraseRequired: "La frase de recuperación es obligatoria.",
         invalidRecoveryPhrase:
           "Introduce la frase de recuperación exacta de 12 palabras.",
@@ -5490,8 +5491,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Sono supportati solo https e gli endpoint http approvati per la rete locale.",
         insecurePublicHttp: "Gli endpoint pubblici di sync devono usare https.",
         cleartextNotPermitted: "Su Android e iPhone il server di sync deve usare https.",
-        appUpdateRequired:
-          "Aggiorna Ovumcy per continuare a sincronizzare. Questa versione non può più connettersi in modo sicuro a Ovumcy Cloud.",
+        proof: syncProofCopy.it,
         invalidRegistrationInput:
           "Scegli un'altra password: questa è molto comune, oppure contiene il nome dell'app o il tuo login. Sul tuo server, controlla anche che il login sia valido.",
         registrationFailed:
@@ -5500,7 +5500,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "La risposta del server non è arrivata, quindi l'account potrebbe già esistere. Accedi con lo stesso login e la stessa password. Poi crea un nuovo codice di recupero in Avanzate, Sicurezza dell'account. Se l'accesso viene rifiutato, crea di nuovo l'account.",
         managedRegistrationUnconfirmed:
           "La risposta del server non è arrivata, quindi non hai ricevuto un ID account. Forse un account è stato creato, ma non si può usare senza quell'ID. Crea di nuovo l'account. Il diario su questo telefono non è cambiato.",
-        invalidCredentials: "Login o password non validi.",
+        invalidCredentials:
+          "Login o password non validi. Sul tuo server, un account creato con una versione precedente di Ovumcy richiede anche di reimpostare una volta la password con il codice di recupero.",
         recoveryPhraseRequired: "La frase di recupero è obbligatoria.",
         invalidRecoveryPhrase:
           "Inserisci l'esatta frase di recupero di 12 parole.",

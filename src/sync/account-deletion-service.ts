@@ -149,9 +149,9 @@ export type DeleteOvumcyAccountResult =
        */
       serverDeleted?: true;
       /**
-       * True when the DELETE itself was sent and failed: with an outcome the
-       * reply does not settle (`isDeleteOutcomeUnknown`), the server may
-       * have erased the account anyway.
+       * True when the DELETE itself was sent and failed, not only the proof
+       * before it: with an outcome the reply does not settle
+       * (`isDeleteOutcomeUnknown`), the server may have erased the account anyway.
        */
       deleteSent?: true;
     };
@@ -170,6 +170,8 @@ export function isDeleteOutcomeUnknown(
     (result.errorCode === "network_failed" ||
       result.errorCode === "server_busy" ||
       result.errorCode === "invalid_response" ||
+      result.errorCode === "proof_used" ||
+      result.errorCode === "proof_expired" ||
       result.errorCode === "generic")
   );
 }
@@ -231,6 +233,8 @@ export async function deleteOvumcyAccount(
      * path with the server account still alive.
      */
     expectsServerSession?: boolean;
+    /** Self-hosted: an abort before the DELETE is sent keeps it from going out. */
+    signal?: AbortSignal | undefined;
   } = {},
 ): Promise<DeleteOvumcyAccountResult> {
   // Read before the secrets: the confirmed step-up is for the session the
@@ -291,9 +295,11 @@ export async function deleteOvumcyAccount(
       return { ok: false, errorCode: "generic" };
     }
     const client = apiClientFactory(baseURL);
-    const result = await client.deleteAccount(sessionToken, stepUp);
+    const { signal } = options;
+    const result = await client.deleteAccount(sessionToken, stepUp, { signal });
     if (!result.ok) {
-      return { ok: false, errorCode: result.errorCode, deleteSent: true };
+      const { errorCode } = result;
+      return { ok: false, errorCode, ...(result.notSent ? {} : { deleteSent: true }) };
     }
   }
   // No session for the active mode (or genuinely local-only): nothing to

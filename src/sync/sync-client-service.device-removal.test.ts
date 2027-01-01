@@ -80,7 +80,7 @@ describe("removeSyncDevice step-up", () => {
     );
 
     expect(result).toEqual({ ok: true, removedCurrentDevice: false, preferences: null });
-    expect(removeDevice).toHaveBeenCalledWith("session-1", { deviceID: "device-2" }, stepUp);
+    expect(removeDevice).toHaveBeenCalledWith("session-1", { deviceID: "device-2" }, stepUp, {});
     expect(JSON.stringify(await store.readSyncSecrets())).not.toContain("pw-1");
   });
 

@@ -3,7 +3,7 @@ import type { PasswordProofProblem, PasswordProofResult } from "./password-proof
 /**
  * What can go wrong between the app and a server about a password, apart from a wrong
  * one. Every service and screen passes these on as they are: `isSyncProofErrorCode` comes
- * before its own list, and `resolveSyncProofErrorMessage` has the sentences.
+ * before its own list, and `i18n/sync-proof-copy.ts` has the sentences.
  */
 export const SYNC_PROOF_ERROR_CODES = [
   // The account has no record yet: one reset with the recovery code makes it.
@@ -44,7 +44,11 @@ const PROBLEM_CODES: Record<
 };
 
 /** `notSent`: the action never went out, so nothing was done at the server. */
-export type ProofFailure<Code> = { ok: false; errorCode: Code; notSent?: true };
+export type NotSent = { notSent?: true };
+export type ProofFailure<Code> = { ok: false; errorCode: Code } & NotSent;
+
+/** For a service that hands a failure on under a code of its own. */
+export const notSentOf = ({ notSent }: NotSent): NotSent => (notSent ? { notSent } : {});
 
 /**
  * Reads the outcome of a request that proves or sets a password. `read` is what reads

@@ -12,6 +12,7 @@ import {
 } from "../../sync/sync-contract";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
+import { answerFirstSteps, createOpaqueServer } from "../../test/opaque-server";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { BackupSyncScreen } from "./BackupSyncScreen";
 
@@ -24,6 +25,9 @@ const mockRouter = {
 };
 let mockPreventRemove = false;
 
+jest.mock("../../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../../test/opaque-server").stretchForTest,
+}));
 jest.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     mockUseEffect(effect, [effect]);
@@ -110,11 +114,14 @@ type Call = { method: string; url: string };
 
 function installFetch(answer: (call: Call) => Response | Promise<Response>) {
   const calls: Call[] = [];
-  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const servers = async (input: RequestInfo | URL, init?: RequestInit) => {
     const call = { method: init?.method ?? "GET", url: String(input) };
     calls.push(call);
     return answer(call);
-  }) as unknown as typeof fetch;
+  };
+  global.fetch = jest.fn(
+    answerFirstSteps(servers, createOpaqueServer("made-up password")),
+  ) as unknown as typeof fetch;
   return calls;
 }
 

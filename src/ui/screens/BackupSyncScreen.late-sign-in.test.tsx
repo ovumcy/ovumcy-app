@@ -20,6 +20,7 @@ import { writeNewSelfHostedSession } from "../../sync/managed-session-refresh-se
 import { readSyncWipeEpoch } from "../../sync/sync-wipe-epoch";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
+import { answerFirstSteps, createOpaqueServer } from "../../test/opaque-server";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { BackupSyncScreen } from "./BackupSyncScreen";
 
@@ -31,6 +32,9 @@ const mockRouter = {
   replace: jest.fn(),
 };
 
+jest.mock("../../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../../test/opaque-server").stretchForTest,
+}));
 jest.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void | (() => void)) => {
     mockUseEffect(effect, [effect]);
@@ -221,7 +225,7 @@ function installServers(
     }
   };
 
-  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const servers = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     const path = new URL(url).pathname;
@@ -233,7 +237,10 @@ function installServers(
       await new Promise<void>((release) => held.push({ path, release }));
     }
     return answer(url, method, body);
-  }) as unknown as typeof fetch;
+  };
+  global.fetch = jest.fn(
+    answerFirstSteps(servers, createOpaqueServer("made-up password")),
+  ) as unknown as typeof fetch;
 
   return {
     kept,

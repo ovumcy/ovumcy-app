@@ -79,7 +79,7 @@ export type TOTPRecoveryCodeLostErrorCode = "totp_recovery_code_lost";
 export type RegenerateResponseLostErrorCode = "regenerate_response_lost";
 
 const REGENERATE_RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<RegenerateSyncRecoveryCodeErrorCode> =
-  new Set(["network_failed", "generic"]);
+  new Set(["network_failed", "generic", "proof_used"]);
 
 // UI-only: a sent password change got no readable answer. A self-hosted server
 // rotates the recovery code with the password, so both may have changed; Ovumcy
@@ -89,14 +89,14 @@ export type ChangePasswordResponseLostErrorCode =
   | "managed_change_password_response_lost";
 
 const CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<ChangeSyncPasswordErrorCode> =
-  new Set(["network_failed", "generic"]);
+  new Set(["network_failed", "generic", "proof_used"]);
 
 // UI-only: a sent reset got no readable answer. Both servers replace the
 // password and the recovery code before answering.
 export type ResetPasswordResponseLostErrorCode = "reset_password_response_lost";
 
 const RESET_PASSWORD_RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<ResetSyncPasswordErrorCode> =
-  new Set(["network_failed", "generic"]);
+  new Set(["network_failed", "generic", "proof_used"]);
 
 const RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<VerifyTOTPEnrollmentErrorCode> =
   new Set(["network_failed", "generic", "totp_already_enabled"]);
@@ -147,6 +147,8 @@ export function useSyncAccountSecurityController({
     preferences: SyncPreferencesRecord;
   } | null>(null);
   const checkingSession = useRef(false);
+  // For the reset token on the form: a try of it may have been carried out.
+  const mayResetBeDone = useRef(false);
   const loadSequence = useRef(0);
   // An action was refused because of that; nothing was sent.
   const [sessionChanged, setSessionChanged] = useState(false);
@@ -442,7 +444,7 @@ export function useSyncAccountSecurityController({
     setChangeErrorCode(
       result.errorCode === "totp_invalid_code" && !changeCodeVisible
         ? "totp_code_required"
-        : CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
+        : !result.notSent && CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
           ? preferences.mode === "managed"
             ? "managed_change_password_response_lost"
             : "change_password_response_lost"
@@ -465,6 +467,7 @@ export function useSyncAccountSecurityController({
       return;
     }
     if (result.ok) {
+      mayResetBeDone.current = false;
       setForgotResetToken(result.resetToken);
       setForgotResetTokenExpiresAt(result.resetTokenExpiresAt);
       setForgotCodeVisible(result.totpRequiredForImmediateReset === true);
@@ -482,7 +485,6 @@ export function useSyncAccountSecurityController({
     if (!preferences) {
       return;
     }
-    const previousAnswerLost = forgotErrorCode === "reset_password_response_lost";
     const sessionEpoch = readManagedEstablishCount();
     setForgotErrorCode(null);
     setForgotStatus("submitting");
@@ -533,13 +535,17 @@ export function useSyncAccountSecurityController({
         }
       }
     } else {
-      // A reset token works once, so one refused after a lost answer was most
-      // likely spent by the reset whose answer was lost.
+      const isAnswerLost =
+        !result.notSent && RESET_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode);
+      if (isAnswerLost || result.errorCode === "proof_expired") {
+        mayResetBeDone.current = true;
+      }
+      // A reset token works once, so one refused after an unsettled try was most
+      // likely spent by that try.
+      const wasSpentUnseen =
+        result.errorCode === "invalid_reset_token" && mayResetBeDone.current;
       setForgotErrorCode(
-        RESET_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode) ||
-          (previousAnswerLost && result.errorCode === "invalid_reset_token")
-          ? "reset_password_response_lost"
-          : result.errorCode,
+        isAnswerLost || wasSpentUnseen ? "reset_password_response_lost" : result.errorCode,
       );
       setForgotStatus("idle");
     }
@@ -677,7 +683,7 @@ export function useSyncAccountSecurityController({
       setRegenerateErrorCode(
         result.errorCode === "totp_invalid_code" && !regenerateCodeVisible
           ? "totp_code_required"
-          : REGENERATE_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
+          : !result.notSent && REGENERATE_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
             ? "regenerate_response_lost"
             : result.errorCode,
       );

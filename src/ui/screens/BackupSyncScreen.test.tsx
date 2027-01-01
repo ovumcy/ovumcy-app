@@ -21,6 +21,7 @@ import {
 } from "../../services/settings-view-service";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
+import { answerFirstSteps, createOpaqueServer } from "../../test/opaque-server";
 import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
@@ -47,6 +48,9 @@ let preventRemoveCallback:
   | ((options: { data: { action: { type: string } } }) => void)
   | null = null;
 
+jest.mock("../../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../../test/opaque-server").stretchForTest,
+}));
 jest.mock("expo-router", () => {
   return {
     useFocusEffect: (effect: () => void | (() => void)) => {
@@ -573,41 +577,42 @@ describe("BackupSyncScreen", () => {
     ];
     const deletedDeviceIDs: string[] = [];
     const removalBodies: Record<string, unknown>[] = [];
+    const server = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url.endsWith("/sync/capabilities")) {
+        return createJSONResponse({
+          mode: "self_hosted",
+          sync_enabled: true,
+          recovery_supported: true,
+          push_supported: false,
+          portal_supported: false,
+          advanced_cloud_insights: false,
+          max_devices: 5,
+          max_blob_bytes: 1024,
+        });
+      }
+      if (method === "GET" && url.endsWith("/sync/devices")) {
+        return createJSONResponse({ devices: remoteDevices });
+      }
+      if (method === "DELETE" && url.includes("/sync/devices/")) {
+        const deviceID = url.slice(url.lastIndexOf("/") + 1);
+        const body = init?.body ? JSON.parse(String(init.body)) : {};
+        removalBodies.push(body);
+        if (options.twoFactor && !new Headers(init?.headers).has("Ovumcy-Proof")) {
+          return createJSONResponse({ error: "invalid_current_password" }, 401);
+        }
+        deletedDeviceIDs.push(deviceID);
+        remoteDevices = remoteDevices.filter(
+          (device) => device.device_id !== deviceID,
+        );
+        return createJSONResponse({ status: "removed" });
+      }
+      throw new Error(`Unexpected fetch in test: ${method} ${url}`);
+    };
     global.fetch = jest.fn(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? "GET";
-        if (url.endsWith("/sync/capabilities")) {
-          return createJSONResponse({
-            mode: "self_hosted",
-            sync_enabled: true,
-            recovery_supported: true,
-            push_supported: false,
-            portal_supported: false,
-            advanced_cloud_insights: false,
-            max_devices: 5,
-            max_blob_bytes: 1024,
-          });
-        }
-        if (method === "GET" && url.endsWith("/sync/devices")) {
-          return createJSONResponse({ devices: remoteDevices });
-        }
-        if (method === "DELETE" && url.includes("/sync/devices/")) {
-          const deviceID = url.slice(url.lastIndexOf("/") + 1);
-          const body = init?.body ? JSON.parse(String(init.body)) : {};
-          removalBodies.push(body);
-          if (options.twoFactor && body.current_password !== "correct-password") {
-            return createJSONResponse({ error: "invalid_current_password" }, 401);
-          }
-          deletedDeviceIDs.push(deviceID);
-          remoteDevices = remoteDevices.filter(
-            (device) => device.device_id !== deviceID,
-          );
-          return createJSONResponse({ status: "removed" });
-        }
-        throw new Error(`Unexpected fetch in test: ${method} ${url}`);
-      },
-    ) as typeof fetch;
+      answerFirstSteps(server, createOpaqueServer("correct-password")),
+    ) as unknown as typeof fetch;
 
     return { storage, syncSecretStore, writeSecrets, deletedDeviceIDs, removalBodies };
   }
@@ -671,10 +676,7 @@ describe("BackupSyncScreen", () => {
     await fireEvent.press(screen.getByTestId("sync-device-removal-stepup-confirm"));
 
     await waitFor(() => expect(fixture.deletedDeviceIDs).toEqual(["device-2"]));
-    expect(fixture.removalBodies.at(-1)).toEqual({
-      current_password: "correct-password",
-      code: "123456",
-    });
+    expect(fixture.removalBodies.at(-1)).toEqual({ code: "123456" });
     await waitFor(() =>
       expect(screen.queryByTestId("sync-device-removal-stepup-password")).toBeNull(),
     );

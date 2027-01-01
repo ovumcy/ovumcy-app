@@ -6,6 +6,7 @@ import { APP_LANGUAGE_LABELS, resolveCopyLanguage } from "../i18n/runtime";
 import type { NewPasswordCopy } from "../i18n/new-password-copy";
 import { getPregnancyEndCopy } from "../i18n/pregnancy-end-copy";
 import { getSettingsCopy } from "../i18n/settings-copy";
+import type { SyncProofCopy } from "../i18n/sync-proof-copy";
 import { getSyncStateRunCopy, type SyncStateRunCopy } from "../i18n/sync-state-run-copy";
 import type {
   ManagedCloudActiveSubscription,
@@ -392,7 +393,7 @@ export type SettingsViewData = {
       unsupportedScheme: string;
       insecurePublicHttp: string;
       cleartextNotPermitted: string;
-      appUpdateRequired: string;
+      proof: SyncProofCopy;
       invalidRegistrationInput: string;
       registrationFailed: string;
       registrationUnconfirmed: string;
@@ -1031,7 +1032,7 @@ export function buildSettingsViewData(
         unsupportedScheme: settingsCopy.account.errors.unsupportedScheme,
         insecurePublicHttp: settingsCopy.account.errors.insecurePublicHttp,
         cleartextNotPermitted: settingsCopy.account.errors.cleartextNotPermitted,
-        appUpdateRequired: settingsCopy.account.errors.appUpdateRequired,
+        proof: settingsCopy.account.errors.proof,
         invalidRegistrationInput:
           settingsCopy.account.errors.invalidRegistrationInput,
         registrationFailed: settingsCopy.account.errors.registrationFailed,

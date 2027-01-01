@@ -18,7 +18,7 @@ import {
   createBackupSyncSessionCoreMock,
   createLoadedSettingsStateFixture,
 } from "../../../test/create-backup-sync-session-core-mock";
-import { openConfirmation } from "../../confirm/open-confirmation";
+import { openConfirmation, openNotice } from "../../confirm/open-confirmation";
 import { useBackupSyncAccountDeletion } from "./useBackupSyncAccountDeletion";
 
 jest.mock("../../../sync/sync-account-session-service", () => ({
@@ -28,6 +28,7 @@ jest.mock("../../../sync/sync-account-session-service", () => ({
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
   openLeaveConfirmation: jest.fn(),
+  openNotice: jest.fn(),
 }));
 
 jest.mock("../../../security/sensitive-action-auth", () => ({
@@ -267,7 +268,7 @@ describe("useBackupSyncAccountDeletion", () => {
         undefined,
         undefined,
         undefined,
-        { expectsServerSession: true },
+        { expectsServerSession: true, signal: expect.any(AbortSignal) },
       );
     });
 
@@ -1189,6 +1190,56 @@ describe("useBackupSyncAccountDeletion", () => {
     });
   });
 
+  describe("when the screen closes meanwhile", () => {
+    async function closeDuringDeletion(outcome: accountDeletionService.DeleteOvumcyAccountResult) {
+      const core = createCore();
+      mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
+      mockOpenConfirmation.mockResolvedValue(true);
+      let answer = (_outcome: accountDeletionService.DeleteOvumcyAccountResult) => {};
+      mockDeleteOvumcyAccount.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const { result, unmount } = await renderHook(() => useBackupSyncAccountDeletion(core));
+      await act(async () => {
+        await result.current.handleDeleteAccount();
+      });
+      let deletion = Promise.resolve();
+      await act(async () => {
+        deletion = result.current.handleSubmitAccountDeletionStepUp({ currentPassword: PASSWORD });
+      });
+      const { signal } = mockDeleteOvumcyAccount.mock.lastCall![8]!;
+      expect(signal!.aborted).toBe(false);
+      await unmount();
+      expect(signal!.aborted).toBe(true);
+      answer(outcome);
+      await deletion;
+      return core;
+    }
+
+    it.each(["cancelled", "proof_used", "proof_expired"] as const)(
+      "still tells of %s",
+      async (errorCode) => {
+        const core = await closeDuringDeletion({ ok: false, errorCode });
+        expect(openNotice).toHaveBeenCalledTimes(1);
+        expect(openNotice).toHaveBeenCalledWith(
+          core.viewData.account.errors.proof[errorCode],
+          "OK",
+        );
+        expect(core.router.replace).not.toHaveBeenCalled();
+      },
+    );
+
+    it("still leaves for the start when the account is gone", async () => {
+      const core = await closeDuringDeletion({ ok: true });
+      expect(core.router.replace).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/onboarding\?reset=/),
+      );
+      expect(openNotice).not.toHaveBeenCalled();
+    });
+  });
+
   it("tells the deletion a connected session was loaded, so a vanished one aborts", async () => {
     const core = createCore();
     mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
@@ -1203,6 +1254,7 @@ describe("useBackupSyncAccountDeletion", () => {
 
     expect(mockDeleteOvumcyAccount.mock.calls[0]?.[8]).toEqual({
       expectsServerSession: core.state?.hasSyncSession,
+      signal: expect.any(AbortSignal),
     });
     expect(core.state?.hasSyncSession).toBe(true);
   });

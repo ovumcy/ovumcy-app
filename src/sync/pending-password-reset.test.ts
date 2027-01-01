@@ -1,5 +1,11 @@
+import { acceptedPassword } from "../test/accepted-password";
+import { answerFirstSteps, createOpaqueServer, TICKET } from "../test/opaque-server";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { createSyncAPIClient } from "./sync-api-client";
+
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../test/opaque-server").stretchForTest,
+}));
 
 const CODE = "rotated1234rotated1234rotated123";
 const EFFECTIVE_AT = "2026-12-24T10:00:00Z";
@@ -21,23 +27,23 @@ const managed = (fetch: jest.Mock) =>
 const selfHosted = (fetch: jest.Mock) =>
   createSyncAPIClient(
     "http://127.0.0.1:8080",
-    fetch as unknown as typeof globalThis.fetch,
+    answerFirstSteps(fetch, createOpaqueServer("current password")),
   );
 
 const sentBody = (fetch: jest.Mock) =>
   JSON.parse(fetch.mock.calls[0]?.[1]?.body as string);
 
 describe.each([
-  ["Ovumcy Cloud", managed],
-  ["self-hosted", selfHosted],
-] as const)("held password reset on the wire (%s)", (_label, create) => {
+  ["Ovumcy Cloud", managed, { reset_token: "reset-token-1", new_password: "new password 12345" }],
+  ["self-hosted", selfHosted, { reset_token: "reset-token-1", ticket: TICKET, registration_record: expect.any(String) }],
+] as const)("held password reset on the wire (%s)", (_label, create, sent) => {
   const reset = (body: unknown, code?: string) => {
     const fetch = answering(200, body);
     return {
       fetch,
       result: create(fetch).resetPassword({
         resetToken: "reset-token-1",
-        newPassword: "new password 12345",
+        newPassword: acceptedPassword("new password 12345"),
         ...(code === undefined ? {} : { code }),
       }),
     };
@@ -46,18 +52,11 @@ describe.each([
   it("sends no code field unless one was given", async () => {
     const without = reset({ recovery_code: CODE });
     await without.result;
-    expect(sentBody(without.fetch)).toEqual({
-      reset_token: "reset-token-1",
-      new_password: "new password 12345",
-    });
+    expect(sentBody(without.fetch)).toEqual(sent);
 
     const withCode = reset({ recovery_code: CODE }, "123456");
     await withCode.result;
-    expect(sentBody(withCode.fetch)).toEqual({
-      reset_token: "reset-token-1",
-      new_password: "new password 12345",
-      code: "123456",
-    });
+    expect(sentBody(withCode.fetch)).toEqual({ ...sent, code: "123456" });
   });
 
   it.each([
@@ -107,16 +106,18 @@ describe.each([
   });
 
   it("maps a refused cancel to its error", async () => {
-    for (const [status, error] of [
-      [401, "invalid_current_password"],
-      [404, "no_pending_password_reset"],
+    // A self-hosted server hears of the password only after the phone has found it right.
+    const isProven = create === selfHosted;
+    for (const [status, error, expected] of [
+      [401, "invalid_current_password", isProven ? "proof_refused" : "invalid_current_password"],
+      [404, "no_pending_password_reset", "no_pending_password_reset"],
     ] as const) {
       await expect(
         create(answering(status, { error })).cancelPendingPasswordReset(
           "session-1",
           { currentPassword: "current password", code: "123456" },
         ),
-      ).resolves.toEqual({ ok: false, errorCode: error });
+      ).resolves.toEqual({ ok: false, errorCode: expected });
     }
   });
 });
@@ -171,10 +172,7 @@ describe("cancelling a held reset on the wire", () => {
       "http://127.0.0.1:8080/account/pending-reset",
     );
     expect(fetch.mock.calls[0]?.[1]?.method).toBe("DELETE");
-    expect(sentBody(fetch)).toEqual({
-      current_password: "current password",
-      code: "123456",
-    });
+    expect(sentBody(fetch)).toEqual({ code: "123456" });
   });
 });
 

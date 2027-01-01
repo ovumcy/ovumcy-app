@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { selectDeviceAuthGateCopy } from "../../../i18n/device-auth-gate-copy";
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-copy";
+import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { getSignedDevicesCopy } from "../../../i18n/signed-devices-copy";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import {
@@ -20,10 +21,11 @@ import {
   removeSyncDevice,
   type SyncDeviceManagementErrorCode,
 } from "../../../sync/sync-client-service";
-import { openConfirmation } from "../../confirm/open-confirmation";
+import { openConfirmation, openNotice } from "../../confirm/open-confirmation";
 import { runDeviceAuthGate } from "../device-auth-gate";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
+import { useScreenSignal } from "./useScreenSignal";
 
 /**
  * Device-management concern: listing the devices attached to the sync account
@@ -56,6 +58,7 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
   const [isDeviceBusy, setIsDeviceBusy] = useState(false);
   const [deviceErrorMessage, setDeviceErrorMessage] = useState("");
   const [deviceStatusMessage, setDeviceStatusMessage] = useState("");
+  const readScreenSignal = useScreenSignal();
   const removalInFlightRef = useRef(false);
   const [pendingStepUp, setPendingStepUp] = useState<{
     deviceID: string;
@@ -219,30 +222,40 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
     deviceID: string,
     stepUp: SyncRecoveryKeyStepUp | undefined,
   ) {
+    // Closing the screen stops a removal that is not on its way yet.
+    const signal = readScreenSignal();
+    const tellAfterClosing = (message: string) =>
+      openNotice(message, getJoinAccountCopy(language).joined.doneLabel);
     const result = await removeSyncDevice(
       storage,
       syncSecretStore,
       forState.savedSyncPreferences,
       deviceID,
       stepUp,
+      undefined,
+      undefined,
+      { signal },
     );
     if (!result.ok) {
+      const message = resolveBackupSyncDeviceErrorMessage(
+        result.errorCode,
+        deviceCopy,
+        {
+          retryAfterSeconds: result.retryAfterSeconds,
+          template: viewData.account.errors.retryInSeconds,
+        },
+        forState.managedPremiumAccess.planStatus,
+      );
+      if (signal?.aborted) {
+        await tellAfterClosing(message);
+        return;
+      }
       const prompt = resolveStepUpPrompt(result.errorCode, stepUp);
       setPendingStepUp(prompt ? { deviceID, prompt, forState } : null);
       if (prompt) {
         return;
       }
-      setDeviceErrorMessage(
-        resolveBackupSyncDeviceErrorMessage(
-          result.errorCode,
-          deviceCopy,
-          {
-            retryAfterSeconds: result.retryAfterSeconds,
-            template: viewData.account.errors.retryInSeconds,
-          },
-          forState.managedPremiumAccess.planStatus,
-        ),
-      );
+      setDeviceErrorMessage(message);
       if (result.errorCode === "device_not_found") {
         // Another device already removed this entry — the rendered list is
         // stale, so refresh it under the error banner.
@@ -263,6 +276,11 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
       setPendingPartnerInviteToken("");
       setState(buildSignedOutBackupSyncState(forState, result.preferences));
       setAccountStatusMessage(deviceCopy.statusRemovedSignedOut);
+      if (signal?.aborted) await tellAfterClosing(deviceCopy.statusRemovedSignedOut);
+      return;
+    }
+    if (signal?.aborted) {
+      await tellAfterClosing(deviceCopy.statusRemoved);
       return;
     }
 

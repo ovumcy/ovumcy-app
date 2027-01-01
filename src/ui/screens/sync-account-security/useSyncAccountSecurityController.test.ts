@@ -777,6 +777,23 @@ describe("useSyncAccountSecurityController", () => {
       expect(forgotErrorCode).toBe("reset_password_response_lost");
     });
 
+    it("says so too when the server had seen the request, or called it late", async () => {
+      expect((await submitResets("proof_used")).forgotErrorCode).toBe(
+        "reset_password_response_lost",
+      );
+      expect((await submitResets("proof_expired")).forgotErrorCode).toBe("proof_expired");
+      expect(
+        (await submitResets("proof_expired", "invalid_reset_token")).forgotErrorCode,
+      ).toBe("reset_password_response_lost");
+    });
+
+    it("calls no reset possible that was never sent", async () => {
+      jest
+        .spyOn(syncAccountRecoveryService, "resetSyncAccountPassword")
+        .mockResolvedValueOnce({ ok: false, errorCode: "network_failed", notSent: true });
+      expect((await submitResets("invalid_reset_token")).forgotErrorCode).toBe("network_failed");
+    });
+
     it.each(["invalid_reset_token", "weak_new_password"] as const)(
       "keeps the server's own %s answer",
       async (errorCode) => {
