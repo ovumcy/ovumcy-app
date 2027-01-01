@@ -6,9 +6,15 @@ import {
 } from "./sync-api-client";
 
 jest.mock("expo/fetch", () => ({ fetch: jest.fn() }));
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
 
 const BASE_URL = "https://sync.example.test/api";
-const BLOB_METHODS = new Set(["getBlob", "putBackup", "putBlob", "rekey", "writeState"]);
+// The first request of `rekey` and `writeState` with a password is the small one of the
+// proof. Their own deadline is tested in sync-api-client.proof.test.ts.
+const BLOB_METHODS = new Set(["getBlob", "putBackup", "putBlob"]);
 
 function never(): Promise<never> {
   return new Promise<never>(() => undefined);
@@ -36,11 +42,13 @@ describe("sync-api-client request timeout", () => {
         settled = true;
         return result;
       });
-      await jest.advanceTimersByTimeAsync(deadline - 1);
+      // A proof makes its first message before it sends anything.
+      while (fetch.mock.calls.length === 0) await jest.advanceTimersByTimeAsync(1);
+      await jest.advanceTimersByTimeAsync(deadline - 2);
       expect(settled).toBe(false);
       expect(fetch.mock.calls[0]![1].signal?.aborted).toBe(false);
 
-      await jest.advanceTimersByTimeAsync(1);
+      await jest.advanceTimersByTimeAsync(2);
       await expect(pending).resolves.toEqual(
         expect.objectContaining({ ok: false, errorCode: "network_failed" }),
       );
@@ -88,7 +96,7 @@ describe("sync-api-client request timeout", () => {
     );
 
     await expect(
-      createSyncAPIClient(BASE_URL, fetch).login({ login: "a", password: "p" }),
+      createSyncAPIClient(BASE_URL, fetch).completeTOTPChallenge({ challengeID: "c", code: "1" }),
     ).resolves.toEqual(
       expect.objectContaining({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 42 }),
     );

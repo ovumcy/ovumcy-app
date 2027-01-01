@@ -1,3 +1,4 @@
+import { acceptedPassword } from "./accepted-password";
 import type { SyncAPIClient } from "../sync/sync-api-client";
 import { NEW_TYPED_PASSWORD, TYPED_PASSWORD } from "./typed-passwords";
 
@@ -85,11 +86,11 @@ export const SYNC_ENDPOINTS: Record<
       },
       { currentPassword: TYPED_PASSWORD },
     ),
-  register: (c) => c.register({ login: "a", password: TYPED_PASSWORD }),
+  register: (c) => c.register({ login: "a", password: acceptedPassword(TYPED_PASSWORD) }),
   changePassword: (c) =>
-    c.changePassword("s", { currentPassword: TYPED_PASSWORD, newPassword: NEW_TYPED_PASSWORD }),
+    c.changePassword("s", { currentPassword: TYPED_PASSWORD, newPassword: acceptedPassword(NEW_TYPED_PASSWORD) }),
   forgotPassword: (c) => c.forgotPassword({ login: "a", recoveryCode: "r" }),
-  resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword: NEW_TYPED_PASSWORD }),
+  resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword: acceptedPassword(NEW_TYPED_PASSWORD) }),
   cancelPendingPasswordReset: (c) =>
     c.cancelPendingPasswordReset("s", { currentPassword: TYPED_PASSWORD, code: "123456" }),
   regenerateRecoveryCode: (c) =>

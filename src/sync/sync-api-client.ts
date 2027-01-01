@@ -1,3 +1,5 @@
+import type { AcceptedPassword } from "../security/opaque-password-rules";
+import type { ProofPurposes } from "../security/opaque-sign-in";
 import type { SignedObject } from "../security/protocol-v2-signed-object";
 import type {
   SyncAuthResult,
@@ -29,11 +31,18 @@ import {
   readSessionPendingReset,
   type PendingPasswordReset,
 } from "./pending-password-reset";
+import {
+  sendWithNewRecord,
+  sendWithPasswordProof,
+  type ProofRequest,
+} from "./password-proof";
+import { readProvenAnswer, type SyncProofErrorCode } from "./sync-proof-error";
 
 export type SyncAPIErrorCode =
-  // This build's TLS pin set is past its expiry; the app refuses the pinned
-  // official hosts until it is updated.
-  | "app_update_required"
+  // `app_update_required` among them: this build's TLS pin set is past its expiry, so
+  // the app refuses the pinned official hosts until it is updated, or the server
+  // stretches keys in a way that this build does not know.
+  | SyncProofErrorCode
   | "invalid_registration_input"
   | "registration_failed"
   | "invalid_credentials"
@@ -97,6 +106,8 @@ export type SyncAPIFailure = {
   ok: false;
   errorCode: SyncAPIErrorCode;
   retryAfterSeconds?: number;
+  /** The request never went out, or only the first step of it: nothing was done. */
+  notSent?: true;
 };
 
 /** Keys that only the protocol 2 routes send. */
@@ -135,6 +146,7 @@ export type SyncStateFailure = {
   ok: false;
   errorCode: SyncStateErrorCode;
   retryAfterSeconds?: number;
+  notSent?: true;
 };
 
 export type SyncRegistryHead = { seq: number; entryHash: string };
@@ -167,9 +179,8 @@ export type SyncStateWrite = {
 };
 
 /**
- * Who the server believes that the account's owner is asking: the password of a server
- * that has it, or the one-use permission of the managed service. `writeState` is the
- * only place that puts either into a request.
+ * Who the server believes that the account's owner is asking: a proof of the password on
+ * a server that has its record, or the one-use permission of the managed service.
  */
 export type SyncStateAuthorization = SyncRecoveryKeyStepUp | { permission: string };
 
@@ -186,6 +197,7 @@ export type SyncPackageReplacement = {
   expectedGeneration: number;
 };
 
+/** The password is proven to the server and never sent. */
 export type SyncRecoveryKeyStepUp = {
   currentPassword: string;
   code?: string;
@@ -196,6 +208,9 @@ export type SyncAccountSessionView = {
   // Present only while a delayed recovery-code reset waits on the account.
   pendingPasswordReset?: PendingPasswordReset;
 };
+
+/** An abort stops the action while it is not sent; afterwards its answer is still read. */
+export type SyncActionOptions = { signal?: AbortSignal };
 
 export type SyncAPIClient = {
   attachDevice(
@@ -222,6 +237,7 @@ export type SyncAPIClient = {
     sessionToken: string,
     input: { deviceID: string },
     stepUp?: SyncRecoveryKeyStepUp,
+    options?: SyncActionOptions,
   ): Promise<{ ok: true } | SyncAPIFailure>;
   getBlob(
     sessionToken: string,
@@ -244,8 +260,10 @@ export type SyncAPIClient = {
     | { ok: true; session: SyncAccountSessionView }
     | { ok: false; errorCode: SyncAPIErrorCode }
   >;
+  // `deviceID` lets a person in while strangers have spent the limit of the name. Only
+  // for the server that this device is attached to: another one would learn it.
   login(
-    input: { login: string; password: string },
+    input: { login: string; password: string; deviceID?: string },
   ): Promise<{ ok: true; auth: SyncAuthResult } | SyncAPIFailure>;
   logout(
     sessionToken: string,
@@ -256,7 +274,8 @@ export type SyncAPIClient = {
   deleteAccount(
     sessionToken: string,
     stepUp: SyncRecoveryKeyStepUp,
-  ): Promise<{ ok: true } | { ok: false; errorCode: SyncAPIErrorCode }>;
+    options?: SyncActionOptions,
+  ): Promise<{ ok: true } | SyncAPIFailure>;
   putBlob(
     sessionToken: string,
     input: {
@@ -326,22 +345,16 @@ export type SyncAPIClient = {
     sessionToken: string,
     input: WrappedSyncKeyMetadata,
     stepUp?: SyncRecoveryKeyStepUp,
-  ): Promise<
-    | { ok: true; recoveryKey: WrappedSyncKeyMetadata }
-    | { ok: false; errorCode: SyncAPIErrorCode }
-  >;
+  ): Promise<{ ok: true; recoveryKey: WrappedSyncKeyMetadata } | SyncAPIFailure>;
   register(
-    input: { login: string; password: string },
+    input: { login: string; password: AcceptedPassword },
   ): Promise<{ ok: true; auth: SyncAuthResult } | SyncAPIFailure>;
   // The server rotates the recovery code on success; `recoveryCode` is null
   // only from a server that predates the rotation.
   changePassword(
     sessionToken: string,
-    input: { currentPassword: string; newPassword: string; code?: string },
-  ): Promise<
-    | { ok: true; recoveryCode: string | null }
-    | { ok: false; errorCode: SyncAPIErrorCode }
-  >;
+    input: { currentPassword: string; newPassword: AcceptedPassword; code?: string },
+  ): Promise<{ ok: true; recoveryCode: string | null } | SyncAPIFailure>;
   forgotPassword(
     input: { login: string; recoveryCode: string },
   ): Promise<
@@ -349,33 +362,27 @@ export type SyncAPIClient = {
     | { ok: false; errorCode: SyncAPIErrorCode }
   >;
   resetPassword(
-    input: { resetToken: string; newPassword: string; code?: string },
-  ): Promise<
-    | { ok: true; result: SyncPasswordResetResult }
-    | { ok: false; errorCode: SyncAPIErrorCode }
-  >;
+    input: { resetToken: string; newPassword: AcceptedPassword; code?: string },
+  ): Promise<{ ok: true; result: SyncPasswordResetResult } | SyncAPIFailure>;
   // DELETE /account/pending-reset: success revokes every session of the
   // account, the caller's included, and rotates the recovery code.
   cancelPendingPasswordReset(
     sessionToken: string,
     input: { currentPassword: string; code: string },
-  ): Promise<
-    | { ok: true; recoveryCode: string }
-    | { ok: false; errorCode: SyncAPIErrorCode }
-  >;
+  ): Promise<{ ok: true; recoveryCode: string } | SyncAPIFailure>;
   regenerateRecoveryCode(
     sessionToken: string,
     input: { currentPassword: string; code?: string },
   ): Promise<
     | { ok: true; result: SyncRegenerateRecoveryCodeResult }
-    | { ok: false; errorCode: SyncAPIErrorCode }
+    | SyncAPIFailure
   >;
   startTOTPEnrollment(
     sessionToken: string,
     input: { currentPassword: string },
   ): Promise<
     | { ok: true; enrollment: SyncTOTPEnrollmentStart }
-    | { ok: false; errorCode: SyncAPIErrorCode }
+    | SyncAPIFailure
   >;
   verifyTOTPEnrollment(
     sessionToken: string,
@@ -387,7 +394,7 @@ export type SyncAPIClient = {
   disableTOTP(
     sessionToken: string,
     input: { currentPassword: string; code: string },
-  ): Promise<{ ok: true } | { ok: false; errorCode: SyncAPIErrorCode }>;
+  ): Promise<{ ok: true } | SyncAPIFailure>;
   completeTOTPChallenge(
     input: { challengeID: string; code: string },
   ): Promise<
@@ -528,63 +535,121 @@ export function createSyncAPIClient(
   fetchImpl: FetchLike = redirectRefusingFetch,
 ): SyncAPIClient {
   const normalizedBaseURL = baseURL.replace(/\/+$/, "");
+  const send = ({ path, ...request }: Omit<ProofRequest, "body"> & { body?: string }) =>
+    performFetch(fetchImpl, `${normalizedBaseURL}${path}`, request);
+
+  /**
+   * An action of the signed-in account. With a step-up it carries a proof of the
+   * password, and the code beside it; without one it goes out as it is.
+   */
+  async function runAction<
+    Answer extends { ok: true } | { ok: false; errorCode: SyncStateErrorCode },
+  >(
+    request: {
+      purpose: Exclude<ProofPurposes["sync"], "sign-in">;
+      method: ProofRequest["method"];
+      path: string;
+      sessionToken: string;
+      body?: Record<string, unknown>;
+      stepUp: SyncRecoveryKeyStepUp | null | undefined;
+      newPassword?: AcceptedPassword;
+      /** The identifier that the path names. */
+      target?: string;
+      timeoutMs?: number;
+      signal?: AbortSignal | undefined;
+    },
+    read: (response: Response) => Promise<Answer>,
+  ) {
+    const { purpose, sessionToken, body, stepUp, newPassword, target, signal } = request;
+    const { method, path, timeoutMs } = request;
+    const action = { method, path, ...(timeoutMs === undefined ? {} : { timeoutMs }) };
+    if (!stepUp) {
+      const sent = body === undefined ? {} : { body: JSON.stringify(body) };
+      return read(await send({ ...action, sessionToken, ...sent }));
+    }
+    const code = stepUp.code?.trim();
+    const result = await sendWithPasswordProof<"sync">(send, {
+      server: "sync",
+      serverUrl: normalizedBaseURL,
+      purpose,
+      password: stepUp.currentPassword,
+      ...(newPassword === undefined ? {} : { newPassword }),
+      account: { sessionToken },
+      ...(target === undefined ? {} : { target }),
+      ...(signal === undefined ? {} : { signal }),
+      action: {
+        ...action,
+        buildBody: (registrationRecord) => ({
+          ...body,
+          ...(registrationRecord ? { registration_record: registrationRecord } : {}),
+          ...(code ? { code } : {}),
+        }),
+      },
+    });
+    return readProvenAnswer(result, "invalid_current_password", read);
+  }
 
   return {
-    async register(input) {
-      return requestAuthResult(fetchImpl, normalizedBaseURL, "/auth/register", input);
+    async register({ login, password }) {
+      const result = await sendWithNewRecord(send, {
+        newPassword: password,
+        register: { login },
+        action: {
+          method: "POST",
+          path: "/auth/register",
+          buildBody: ({ ticket, registrationRecord }) => ({
+            login,
+            ticket,
+            registration_record: registrationRecord,
+          }),
+        },
+      });
+      return readProvenAnswer(result, "invalid_credentials", readAuthResult);
     },
 
-    async login(input) {
-      return requestAuthResult(fetchImpl, normalizedBaseURL, "/auth/login", input);
+    async login({ login, password, deviceID }) {
+      const result = await sendWithPasswordProof<"sync">(send, {
+        server: "sync",
+        serverUrl: normalizedBaseURL,
+        purpose: "sign-in",
+        password,
+        account: { login, ...(deviceID ? { deviceID } : {}) },
+        action: { method: "POST", path: "/auth/login", buildBody: () => ({ login }) },
+      });
+      return readProvenAnswer(result, "invalid_credentials", readAuthResult);
     },
 
     async logout(sessionToken) {
-      return requestNoPayload(fetchImpl, normalizedBaseURL, "/auth/session", {
-        method: "DELETE",
-        sessionToken,
-      });
+      return readNoPayload(await send({ method: "DELETE", path: "/auth/session", sessionToken }));
     },
 
-    async deleteAccount(sessionToken, stepUp) {
-      const code = stepUp.code?.trim();
-      return requestAccountDeleted(fetchImpl, normalizedBaseURL, "/account", {
-        method: "DELETE",
-        sessionToken,
-        body: code
-          ? { current_password: stepUp.currentPassword, code }
-          : { current_password: stepUp.currentPassword },
-      });
-    },
-
-    async changePassword(sessionToken, input) {
-      return requestJSON<RawSyncChangePasswordResult>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/change-password",
+    async deleteAccount(sessionToken, stepUp, options) {
+      return runAction(
         {
-          method: "POST",
+          purpose: "delete-account",
+          method: "DELETE",
+          path: "/account",
           sessionToken,
-          body:
-            input.code === undefined
-              ? {
-                  current_password: input.currentPassword,
-                  new_password: input.newPassword,
-                }
-              : {
-                  current_password: input.currentPassword,
-                  new_password: input.newPassword,
-                  code: input.code,
-                },
+          stepUp,
+          signal: options?.signal,
         },
-        isRawSyncChangePasswordResult,
-        "invalid_response",
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              recoveryCode: result.payload.recovery_code?.trim() || null,
-            }
-          : result,
+        readAccountDeleted,
+      );
+    },
+
+    async changePassword(sessionToken, { newPassword, ...stepUp }) {
+      return runAction(
+        {
+          purpose: "change-password",
+          method: "POST",
+          path: "/auth/change-password",
+          sessionToken,
+          stepUp,
+          newPassword,
+        },
+        readAs(isRawSyncChangePasswordResult, (payload) => ({
+          recoveryCode: payload.recovery_code?.trim() || null,
+        })),
       );
     },
 
@@ -601,7 +666,6 @@ export function createSyncAPIClient(
           },
         },
         isRawSyncForgotPasswordResult,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? {
@@ -618,106 +682,79 @@ export function createSyncAPIClient(
       );
     },
 
-    async resetPassword(input) {
-      return requestJSON<RawSyncPasswordResetPayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/reset-password",
-        {
+    async resetPassword({ resetToken, newPassword, code }) {
+      const result = await sendWithNewRecord(send, {
+        newPassword,
+        register: { reset_token: resetToken },
+        action: {
           method: "POST",
-          body: {
-            reset_token: input.resetToken,
-            new_password: input.newPassword,
-            ...(input.code === undefined ? {} : { code: input.code }),
-          },
+          path: "/auth/reset-password",
+          buildBody: ({ ticket, registrationRecord }) => ({
+            reset_token: resetToken,
+            ticket,
+            registration_record: registrationRecord,
+            ...(code === undefined ? {} : { code }),
+          }),
         },
-        isRawSyncRecoveryCodePayload,
-        "invalid_response",
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              result: {
-                recoveryCode: result.payload.recovery_code,
-                ...readPasswordResetPending(result.payload),
-              },
-            }
-          : result,
-      );
-    },
-
-    async cancelPendingPasswordReset(sessionToken, input) {
-      return requestJSON<RawSyncRecoveryCodePayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/account/pending-reset",
-        {
-          method: "DELETE",
-          sessionToken,
-          body: { current_password: input.currentPassword, code: input.code },
-        },
-        isRawSyncRecoveryCodePayload,
-        "invalid_response",
-      ).then((result) => {
-        if (!result.ok) {
-          return result;
-        }
-        // The old code is dead by now: a blank one must not read as a code.
-        return result.payload.recovery_code.length > 0
-          ? { ok: true, recoveryCode: result.payload.recovery_code }
-          : { ok: false, errorCode: "invalid_response" };
       });
-    },
-
-    async regenerateRecoveryCode(sessionToken, input) {
-      return requestJSON<RawSyncRecoveryCodePayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/recovery-code/regenerate",
-        {
-          method: "POST",
-          sessionToken,
-          body:
-            input.code === undefined
-              ? { current_password: input.currentPassword }
-              : { current_password: input.currentPassword, code: input.code },
-        },
-        isRawSyncRecoveryCodePayload,
-        "invalid_response",
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              result: { recoveryCode: result.payload.recovery_code },
-            }
-          : result,
+      return readProvenAnswer(
+        result,
+        "invalid_credentials",
+        readAs(isRawSyncRecoveryCodePayload, (payload: RawSyncPasswordResetPayload) => ({
+          result: {
+            recoveryCode: payload.recovery_code,
+            ...readPasswordResetPending(payload),
+          },
+        })),
       );
     },
 
-    async startTOTPEnrollment(sessionToken, input) {
-      return requestJSON<RawSyncTOTPEnrollmentStart>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/totp/enroll",
+    async cancelPendingPasswordReset(sessionToken, stepUp) {
+      return runAction(
         {
-          method: "POST",
+          purpose: "cancel-reset",
+          method: "DELETE",
+          path: "/account/pending-reset",
           sessionToken,
-          body: {
-            current_password: input.currentPassword,
-          },
+          stepUp,
         },
-        isRawSyncTOTPEnrollmentStart,
-        "invalid_response",
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              enrollment: {
-                secretBase32: result.payload.secret_base32,
-                provisioningURI: result.payload.provisioning_uri,
-              },
-            }
-          : result,
+        // The old code is dead by now: a blank one must not read as a code.
+        readAs(isRawFilledRecoveryCodePayload, (payload) => ({
+          recoveryCode: payload.recovery_code,
+        })),
+      );
+    },
+
+    async regenerateRecoveryCode(sessionToken, stepUp) {
+      return runAction(
+        {
+          purpose: "recovery-code",
+          method: "POST",
+          path: "/auth/recovery-code/regenerate",
+          sessionToken,
+          stepUp,
+        },
+        readAs(isRawSyncRecoveryCodePayload, (payload) => ({
+          result: { recoveryCode: payload.recovery_code },
+        })),
+      );
+    },
+
+    async startTOTPEnrollment(sessionToken, stepUp) {
+      return runAction(
+        {
+          purpose: "totp-enroll",
+          method: "POST",
+          path: "/auth/totp/enroll",
+          sessionToken,
+          stepUp,
+        },
+        readAs(isRawSyncTOTPEnrollmentStart, (payload) => ({
+          enrollment: {
+            secretBase32: payload.secret_base32,
+            provisioningURI: payload.provisioning_uri,
+          },
+        })),
       );
     },
 
@@ -734,7 +771,6 @@ export function createSyncAPIClient(
           },
         },
         isRawSyncTOTPEnabledPayload,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? {
@@ -745,23 +781,16 @@ export function createSyncAPIClient(
       );
     },
 
-    async disableTOTP(sessionToken, input) {
-      return requestJSON<RawSyncStatusPayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/totp/disable",
+    async disableTOTP(sessionToken, stepUp) {
+      return runAction(
         {
+          purpose: "totp-disable",
           method: "POST",
+          path: "/auth/totp/disable",
           sessionToken,
-          body: {
-            current_password: input.currentPassword,
-            code: input.code,
-          },
+          stepUp,
         },
-        isRawSyncStatusPayload,
-        "invalid_response",
-      ).then((result) =>
-        result.ok ? { ok: true } : result,
+        readAs(isRawSyncStatusPayload, () => ({})),
       );
     },
 
@@ -778,7 +807,6 @@ export function createSyncAPIClient(
           },
         },
         isRawSyncAuthResult,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? { ok: true, auth: mapSyncAuthResult(result.payload) }
@@ -796,7 +824,6 @@ export function createSyncAPIClient(
           sessionToken,
         },
         isRawSyncCapabilities,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? { ok: true, capabilities: mapSyncCapabilities(result.payload) }
@@ -814,7 +841,6 @@ export function createSyncAPIClient(
           sessionToken,
         },
         isRawSyncAccountSession,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? {
@@ -842,7 +868,6 @@ export function createSyncAPIClient(
           },
         },
         isRawSyncDeviceRecord,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? { ok: true, device: mapSyncDeviceRecord(result.payload) }
@@ -860,7 +885,6 @@ export function createSyncAPIClient(
           sessionToken,
         },
         isRawSyncDeviceListPayload,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? {
@@ -871,23 +895,18 @@ export function createSyncAPIClient(
       );
     },
 
-    async removeDevice(sessionToken, input, stepUp) {
-      const code = stepUp?.code?.trim();
-      return requestNoPayload(
-        fetchImpl,
-        normalizedBaseURL,
-        `/sync/devices/${encodeURIComponent(input.deviceID)}`,
+    async removeDevice(sessionToken, { deviceID }, stepUp, options) {
+      return runAction(
         {
+          purpose: "remove-device",
           method: "DELETE",
+          path: `/sync/devices/${encodeURIComponent(deviceID)}`,
+          target: deviceID,
           sessionToken,
-          ...(stepUp
-            ? {
-                body: code
-                  ? { current_password: stepUp.currentPassword, code }
-                  : { current_password: stepUp.currentPassword },
-              }
-            : {}),
+          stepUp,
+          signal: options?.signal,
         },
+        readNoPayload,
       );
     },
 
@@ -901,7 +920,6 @@ export function createSyncAPIClient(
           sessionToken,
         },
         isRawRecoveryKeyPackage,
-        "invalid_response",
       ).then((result) =>
         result.ok
           ? { ok: true, recoveryKey: mapRecoveryKeyPackage(result.payload) }
@@ -910,31 +928,18 @@ export function createSyncAPIClient(
     },
 
     async putRecoveryKey(sessionToken, input, stepUp) {
-      const code = stepUp?.code?.trim();
-      return requestJSON<RawRecoveryKeyPackage>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/sync/recovery-key",
+      return runAction(
         {
+          purpose: "recovery-key",
           method: "PUT",
+          path: "/sync/recovery-key",
           sessionToken,
-          body: {
-            algorithm: input.algorithm,
-            kdf: input.kdf,
-            mnemonic_word_count: input.mnemonicWordCount,
-            wrap_nonce_hex: input.wrapNonceHex,
-            wrapped_master_key_hex: input.wrappedMasterKeyHex,
-            phrase_fingerprint_hex: input.phraseFingerprintHex,
-            ...(stepUp ? { current_password: stepUp.currentPassword } : {}),
-            ...(code ? { code } : {}),
-          },
+          stepUp,
+          body: buildRecoveryKeyPackage(input),
         },
-        isRawRecoveryKeyPackage,
-        "invalid_response",
-      ).then((result) =>
-        result.ok
-          ? { ok: true, recoveryKey: mapRecoveryKeyPackage(result.payload) }
-          : result,
+        readAs(isRawRecoveryKeyPackage, (payload) => ({
+          recoveryKey: mapRecoveryKeyPackage(payload),
+        })),
       );
     },
 
@@ -958,7 +963,6 @@ export function createSyncAPIClient(
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
         isRawSyncBlobRecord,
-        "invalid_response",
       ).then((result) =>
         result.ok ? { ok: true, blob: mapSyncBlobRecord(result.payload) } : result,
       );
@@ -976,7 +980,6 @@ export function createSyncAPIClient(
           maxResponseBytes: MAX_REGISTRY_PAGE_BYTES,
         },
         isRawSyncRegistryPage,
-        "invalid_response",
         mapStateErrorKey,
       );
       if (!result.ok) {
@@ -997,7 +1000,6 @@ export function createSyncAPIClient(
           sessionToken,
         },
         isObject,
-        "invalid_response",
         mapStateErrorKey,
       );
       return result.ok ? { ok: true, delivery: result.payload } : result;
@@ -1010,7 +1012,6 @@ export function createSyncAPIClient(
         "/sync/recovery-package",
         { method: "GET", sessionToken },
         isRawRecoveryPackage,
-        "invalid_response",
         mapStateErrorKey,
       );
       return result.ok ? { ok: true, recoveryPackage: result.payload.package } : result;
@@ -1035,7 +1036,6 @@ export function createSyncAPIClient(
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
         isRawSyncBlobRecord,
-        "invalid_response",
         mapStateErrorKey,
       );
       return result.ok ? { ok: true, blob: mapSyncBlobRecord(result.payload) } : result;
@@ -1043,14 +1043,14 @@ export function createSyncAPIClient(
 
     async writeState(sessionToken, input) {
       const { blob, replaced } = input;
-      const { stepUp, code, permission } = readAuthorization(input.authorization);
-      const result = await requestJSON<RawSyncStateWritten, SyncStateErrorCode>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/sync/state",
+      const { stepUp, permission } = readAuthorization(input.authorization);
+      const result = await runAction(
         {
+          purpose: "state-write",
           method: "POST",
+          path: "/sync/state",
           sessionToken,
+          stepUp,
           body: {
             operation: input.operation,
             entries: input.entries,
@@ -1066,16 +1066,11 @@ export function createSyncAPIClient(
             expected_generation: replaced?.generation ?? 0,
             // The server refuses the field on a write that brings no backup.
             ...(blob && { expected_checksum_sha256: replaced?.checksumSHA256 ?? null }),
-            // Only here do the credentials of the person enter a state write.
-            ...(stepUp && { current_password: stepUp.currentPassword }),
-            ...(code ? { code } : {}),
             ...(permission ? { permission } : {}),
           },
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
-        isRawSyncStateWritten,
-        "invalid_response",
-        mapStateErrorKey,
+        (response) => readJSONAnswer(response, isRawSyncStateWritten, mapStateErrorKey),
       );
       return mapStateWritten(result);
     },
@@ -1099,30 +1094,21 @@ export function createSyncAPIClient(
           },
         },
         isRawSyncStateWritten,
-        "invalid_response",
         mapStateErrorKey,
       );
       return mapStateWritten(result);
     },
 
     async rekey(sessionToken, input, stepUp) {
-      const code = stepUp?.code?.trim();
-      return requestJSON<RawRekeyResult>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/sync/rekey",
+      return runAction(
         {
+          purpose: "rekey",
           method: "PUT",
+          path: "/sync/rekey",
           sessionToken,
+          stepUp,
           body: {
-            recovery_key: {
-              algorithm: input.recoveryKey.algorithm,
-              kdf: input.recoveryKey.kdf,
-              mnemonic_word_count: input.recoveryKey.mnemonicWordCount,
-              wrap_nonce_hex: input.recoveryKey.wrapNonceHex,
-              wrapped_master_key_hex: input.recoveryKey.wrappedMasterKeyHex,
-              phrase_fingerprint_hex: input.recoveryKey.phraseFingerprintHex,
-            },
+            recovery_key: buildRecoveryKeyPackage(input.recoveryKey),
             blob: {
               schema_version: input.blob.schemaVersion,
               generation: input.blob.generation,
@@ -1130,15 +1116,10 @@ export function createSyncAPIClient(
               ciphertext_base64: input.blob.ciphertextBase64,
             },
             expected_generation: input.expectedGeneration,
-            ...(stepUp ? { current_password: stepUp.currentPassword } : {}),
-            ...(code ? { code } : {}),
           },
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
-        isRawRekeyResult,
-        "invalid_response",
-      ).then((result) =>
-        result.ok ? { ok: true, blob: mapSyncBlobRecord(result.payload.blob) } : result,
+        readAs(isRawRekeyResult, (payload) => ({ blob: mapSyncBlobRecord(payload.blob) })),
       );
     },
 
@@ -1153,7 +1134,6 @@ export function createSyncAPIClient(
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
         isRawSyncBlobRecord,
-        "invalid_response",
       ).then((result) =>
         result.ok ? { ok: true, blob: mapSyncBlobRecord(result.payload) } : result,
       );
@@ -1161,60 +1141,18 @@ export function createSyncAPIClient(
   };
 }
 
-async function requestAuthResult(
-  fetchImpl: FetchLike,
-  baseURL: string,
-  path: string,
-  input: { login: string; password: string },
-): Promise<{ ok: true; auth: SyncAuthResult } | SyncAPIFailure> {
-  const result = await requestJSON<RawSyncAuthResult>(
-    fetchImpl,
-    baseURL,
-    path,
-    {
-      method: "POST",
-      body: input,
-    },
-    isRawSyncAuthResult,
-    "invalid_response",
-  );
+const readAuthResult = (response: Response) =>
+  readAs(isRawSyncAuthResult, (payload) => ({ auth: mapSyncAuthResult(payload) }))(response);
 
-  return result.ok ? { ok: true, auth: mapSyncAuthResult(result.payload) } : result;
-}
-
-async function requestNoPayload(
-  fetchImpl: FetchLike,
-  baseURL: string,
-  path: string,
-  options: {
-    method: "DELETE";
-    sessionToken?: string;
-    body?: unknown;
-  },
-): Promise<{ ok: true } | SyncAPIFailure> {
-  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
-  if (!response.ok) {
-    return readFailure(response);
-  }
-
-  return { ok: true };
+async function readNoPayload(response: Response): Promise<{ ok: true } | SyncAPIFailure> {
+  return response.ok ? { ok: true } : readFailure(response);
 }
 
 // SF-0003: the account erase is accepted only on the documented answer, a 200
 // carrying `{ "status": "account_deleted" }`. Any other 2xx (an HTML page from
 // a catch-all proxy, an empty body) is not proof the account is gone, so the
 // caller must not wipe local data on it.
-async function requestAccountDeleted(
-  fetchImpl: FetchLike,
-  baseURL: string,
-  path: string,
-  options: {
-    method: "DELETE";
-    sessionToken?: string;
-    body?: unknown;
-  },
-): Promise<{ ok: true } | SyncAPIFailure> {
-  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
+async function readAccountDeleted(response: Response): Promise<{ ok: true } | SyncAPIFailure> {
   if (!response.ok) {
     return readFailure(response);
   }
@@ -1243,7 +1181,12 @@ function isAccountDeletedPayload(value: unknown): boolean {
   );
 }
 
-type RequestFailure<Code> = { ok: false; errorCode: Code; retryAfterSeconds?: number };
+type RequestFailure<Code> = {
+  ok: false;
+  errorCode: Code;
+  retryAfterSeconds?: number;
+  notSent?: true;
+};
 
 async function requestJSON<T, Code extends SyncStateErrorCode = SyncAPIErrorCode>(
   fetchImpl: FetchLike,
@@ -1258,11 +1201,32 @@ async function requestJSON<T, Code extends SyncStateErrorCode = SyncAPIErrorCode
     query?: string;
   },
   guard: (value: unknown) => value is T,
-  invalidResponseCode: SyncAPIErrorCode,
   mapKey: (key: unknown, status: number) => Code | SyncAPIErrorCode = mapServerErrorKey,
 ): Promise<{ ok: true; payload: T } | RequestFailure<Code | SyncAPIErrorCode>> {
-  const url = `${baseURL}${path}${options.query ?? ""}`;
-  const response = await performFetch(fetchImpl, url, options);
+  const { query, body, ...request } = options;
+  const response = await performFetch(fetchImpl, `${baseURL}${path}${query ?? ""}`, {
+    ...request,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return readJSONAnswer(response, guard, mapKey);
+}
+
+/** Reads an answer and gives its payload in the app's own form. */
+function readAs<T, Result extends object>(
+  guard: (value: unknown) => value is T,
+  map: (payload: T) => Result,
+): (response: Response) => Promise<({ ok: true } & Result) | SyncAPIFailure> {
+  return async (response) => {
+    const answer = await readJSONAnswer<T>(response, guard);
+    return answer.ok ? { ok: true, ...map(answer.payload) } : answer;
+  };
+}
+
+async function readJSONAnswer<T, Code extends SyncStateErrorCode = SyncAPIErrorCode>(
+  response: Response,
+  guard: (value: unknown) => value is T,
+  mapKey: (key: unknown, status: number) => Code | SyncAPIErrorCode = mapServerErrorKey,
+): Promise<{ ok: true; payload: T } | RequestFailure<Code | SyncAPIErrorCode>> {
   if (!response.ok) {
     return readFailure(response, mapKey);
   }
@@ -1271,11 +1235,11 @@ async function requestJSON<T, Code extends SyncStateErrorCode = SyncAPIErrorCode
   try {
     payload = await response.json();
   } catch {
-    return { ok: false, errorCode: invalidResponseCode };
+    return { ok: false, errorCode: "invalid_response" };
   }
 
   if (!guard(payload)) {
-    return { ok: false, errorCode: invalidResponseCode };
+    return { ok: false, errorCode: "invalid_response" };
   }
 
   return { ok: true, payload };
@@ -1286,8 +1250,10 @@ async function performFetch(
   url: string,
   options: {
     method: "GET" | "POST" | "PUT" | "DELETE";
-    body?: unknown;
+    /** Goes out as it is: a proof covers exactly these bytes. */
+    body?: string;
     sessionToken?: string;
+    proof?: string;
     timeoutMs?: number;
     maxResponseBytes?: number;
   },
@@ -1299,6 +1265,9 @@ async function performFetch(
   headers.set("Accept", "application/json");
   if (options.sessionToken) {
     headers.set("Authorization", `Bearer ${options.sessionToken}`);
+  }
+  if (options.proof) {
+    headers.set("Ovumcy-Proof", options.proof);
   }
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -1325,7 +1294,7 @@ async function performFetch(
     signal: controller.signal,
   };
   if (options.body !== undefined) {
-    requestInit.body = JSON.stringify(options.body);
+    requestInit.body = options.body;
   }
 
   try {
@@ -1479,6 +1448,10 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     case "totp_replayed":
     case "totp_challenge_invalid":
     case "totp_secret_failed":
+    case "password_reset_required":
+    case "proof_expired":
+    case "proof_used":
+    case "server_name_not_allowed":
       return key;
     case "not_ready":
       return "server_busy";
@@ -1494,12 +1467,10 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
   }
 }
 
-/** A one-time code goes only with a password: the managed service has checked its own. */
 function readAuthorization(authorization: SyncStateAuthorization | undefined) {
-  if (!authorization || "permission" in authorization) {
-    return { stepUp: null, code: undefined, permission: authorization?.permission };
-  }
-  return { stepUp: authorization, code: authorization.code?.trim(), permission: undefined };
+  return authorization && "permission" in authorization
+    ? { stepUp: null, permission: authorization.permission }
+    : { stepUp: authorization, permission: undefined };
 }
 
 // Apart from the keys above, so that a protocol 1 request reads every answer as
@@ -1642,6 +1613,10 @@ function isRawSyncRecoveryCodePayload(
   value: unknown,
 ): value is RawSyncRecoveryCodePayload {
   return isObject(value) && typeof value.recovery_code === "string";
+}
+
+function isRawFilledRecoveryCodePayload(value: unknown): value is RawSyncRecoveryCodePayload {
+  return isRawSyncRecoveryCodePayload(value) && value.recovery_code.length > 0;
 }
 
 function isRawSyncChangePasswordResult(
@@ -1798,6 +1773,18 @@ function mapSyncBlobRecord(raw: RawSyncBlobRecord): SyncBlobRecord {
     ciphertextBase64: raw.ciphertext_base64,
     ciphertextSize: raw.ciphertext_size,
     updatedAt: raw.updated_at,
+  };
+}
+
+/** Field by field: nothing else that the object holds goes out. */
+function buildRecoveryKeyPackage(input: WrappedSyncKeyMetadata) {
+  return {
+    algorithm: input.algorithm,
+    kdf: input.kdf,
+    mnemonic_word_count: input.mnemonicWordCount,
+    wrap_nonce_hex: input.wrapNonceHex,
+    wrapped_master_key_hex: input.wrappedMasterKeyHex,
+    phrase_fingerprint_hex: input.phraseFingerprintHex,
   };
 }
 

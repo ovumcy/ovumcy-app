@@ -7,6 +7,11 @@ import { NEW_TYPED_PASSWORD, TYPED_PASSWORD } from "../test/typed-passwords";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { createSyncAPIClient } from "./sync-api-client";
 
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+
 // Holds the table "Where the app uses the account password" of the data flow map
 // to what the two API clients send.
 
@@ -17,11 +22,13 @@ const DATA_FLOW_MAP = readFileSync(
 
 type Sent = { url: string; init: RequestInit };
 
-async function findPasswordSenders<Client>(
+/** The methods that send the password, and those that begin a proof or a record of it. */
+async function findPasswordUses<Client>(
   endpoints: Record<string, (client: Client) => Promise<unknown>>,
   createClient: (fetch: (url: string, init: RequestInit) => Promise<Response>) => Client,
-): Promise<string[]> {
+): Promise<{ senders: string[]; provers: string[] }> {
   const senders: string[] = [];
+  const provers: string[] = [];
   for (const [method, call] of Object.entries(endpoints)) {
     const sent: Sent[] = [];
     await call(
@@ -41,8 +48,9 @@ async function findPasswordSenders<Client>(
     }
     const body = String(init.body ?? "");
     if (body.includes(TYPED_PASSWORD) || body.includes(NEW_TYPED_PASSWORD)) senders.push(method);
+    if (new URL(url).pathname.startsWith("/auth/opaque/")) provers.push(method);
   }
-  return senders.sort();
+  return { senders: senders.sort(), provers: provers.sort() };
 }
 
 /** The methods in the first column of the table under this heading. */
@@ -52,16 +60,17 @@ function readListedMethods(heading: string): string[] {
 }
 
 describe("the table of the places that use the account password", () => {
-  it("lists every request of the sync client that carries a password", async () => {
-    const senders = await findPasswordSenders(SYNC_ENDPOINTS, (fetch) =>
+  it("lists every request of the sync client that proves or sets a password, and none sends one", async () => {
+    const { senders, provers } = await findPasswordUses(SYNC_ENDPOINTS, (fetch) =>
       createSyncAPIClient("https://sync.example.test", fetch),
     );
-    expect(senders).toHaveLength(13);
-    expect(readListedMethods("Self-hosted sync server")).toEqual(senders);
+    expect(senders).toEqual([]);
+    expect(provers).toHaveLength(13);
+    expect(readListedMethods("Self-hosted sync server")).toEqual(provers);
   });
 
   it("lists every request of the cloud client that carries a password", async () => {
-    const senders = await findPasswordSenders(MANAGED_CLOUD_ENDPOINTS, (fetch) =>
+    const { senders } = await findPasswordUses(MANAGED_CLOUD_ENDPOINTS, (fetch) =>
       createManagedCloudAPIClient("https://cloud.example.test", fetch),
     );
     expect(senders).toHaveLength(12);

@@ -1,3 +1,4 @@
+import { answerFirstSteps, PASSWORD } from "../test/opaque-server";
 import {
   createSyncAPIClient,
   mapServerErrorKey,
@@ -5,6 +6,17 @@ import {
   MAX_REGISTRY_PAGE_BYTES,
   type SyncStateWrite,
 } from "./sync-api-client";
+
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -18,7 +30,8 @@ function clientFor(response: Response) {
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     return { url, method: init.method, body: init.body && JSON.parse(init.body as string) };
   };
-  return { client: createSyncAPIClient("https://sync.example", fetchImpl), request };
+  const client = createSyncAPIClient("https://sync.example", answerFirstSteps(fetchImpl));
+  return { client, request };
 }
 
 type Client = ReturnType<typeof createSyncAPIClient>;
@@ -169,17 +182,17 @@ describe("the state write", () => {
 
   it.each([
     [
-      "the password alone",
-      { currentPassword: "words of a test", code: " " },
-      { current_password: "words of a test" },
+      "nothing for a password alone",
+      { currentPassword: PASSWORD, code: " " },
+      {},
     ],
     [
-      "the password with a code",
-      { currentPassword: "words of a test", code: " 123456 " },
-      { current_password: "words of a test", code: "123456" },
+      "the code beside a password",
+      { currentPassword: PASSWORD, code: " 123456 " },
+      { code: "123456" },
     ],
     ["the permission of the cloud", { permission: "one use" }, { permission: "one use" }],
-  ])("carries %s and nothing else beside a new phrase", async (_, authorization, fields) => {
+  ])("carries %s in the body beside a new phrase", async (_, authorization, fields) => {
     const plain = clientFor(jsonResponse({ newest: head, generation: 3 }));
     await plain.client.writeState("session", write);
     const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
