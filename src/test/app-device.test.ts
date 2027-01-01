@@ -166,6 +166,22 @@ describe("a device of the tests", () => {
       expect(await phone.signIn(ACCOUNT, "register")).toEqual({ ...ACCOUNT, login });
       expect(await phone.readAccountID()).toBe("cloud-account");
       expect(phone.requests.map(({ method }) => method)).toEqual(["register", "register"]);
+
+      // The account service answers, and the sync server is the next one that is asked.
+      const known = { accountID: "cloud-account", sessionExpiresAt: "2026-04-20T08:10:00.000Z" };
+      phone.putBetween("getSession", async () => ({
+        ok: true,
+        session: { ...known, login, entitlement: { syncAllowed: true }, twoFactorEnabled: false },
+      }));
+      phone.putBetween("createSyncSession", async () => ({
+        ok: true,
+        auth: { ...known, sessionToken: "sync-session" },
+        recoveryPhraseFingerprintHex: null,
+      }));
+      expect(await phone.restore()).toMatchObject({ ok: false, errorCode: "network_failed" });
+      const asked = phone.requests.slice(2).map(({ method }) => method);
+      expect(asked.slice(0, 2)).toEqual(["getSession", "createSyncSession"]);
+      expect(asked.length).toBeGreaterThan(2);
       expect(await phone.disconnect()).toMatchObject({ ok: true });
     },
   );
