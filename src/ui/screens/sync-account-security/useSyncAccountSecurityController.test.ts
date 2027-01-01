@@ -1492,7 +1492,11 @@ describe("useSyncAccountSecurityController", () => {
         storage,
         syncSecretStore,
         managedPreferences(),
-        { resetToken: "reset-tok-1", newPassword: "brand-new-password-123" },
+        {
+          login: "owner@example.com",
+          resetToken: "reset-tok-1",
+          newPassword: "brand-new-password-123",
+        },
       );
     });
   });

@@ -62,8 +62,8 @@ describe("connectSyncAccount register input limits", () => {
   it.each([
     ["ab", PASSWORD, "login_invalid_length"],
     ["a".repeat(255), PASSWORD, "login_invalid_length"],
-    ["alice", "a".repeat(73), "password_too_long"],
-    ["alice", `${"ж".repeat(36)}a`, "password_too_long"],
+    ["alice", "a".repeat(1025), "password_too_long"],
+    ["alice", `${"ж".repeat(512)}a`, "password_too_long"],
   ])("refuses login %p / password %p before any request", async (login, password, expected) => {
     const apiClientFactory = jest.fn();
 
@@ -82,7 +82,7 @@ describe("connectSyncAccount register input limits", () => {
     expect(apiClientFactory).not.toHaveBeenCalled();
   });
 
-  it("refuses a managed register password over 72 bytes but leaves the email to the cloud", async () => {
+  it("refuses a managed register password over 1,024 bytes but leaves the email to the cloud", async () => {
     const managedClientFactory = jest.fn();
 
     await expect(
@@ -90,7 +90,7 @@ describe("connectSyncAccount register input limits", () => {
         createLocalAppStorageMock(),
         preparedSecretStore(),
         managed(),
-        { login: "a@b", password: "a".repeat(73) },
+        { login: "a@b", password: "a".repeat(1025) },
         "register",
         NOW,
         jest.fn(),

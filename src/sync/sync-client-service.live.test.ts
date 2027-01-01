@@ -672,7 +672,7 @@ describeIfLive("sync-client-service live transport", () => {
       device.storage,
       device.secretStore,
       preferences,
-      { resetToken: requested.resetToken, newPassword: "AnotherHorseBattery42!" },
+      { login, resetToken: requested.resetToken, newPassword: "AnotherHorseBattery42!" },
     );
     expect(reset.ok).toBe(true);
     if (!reset.ok) {

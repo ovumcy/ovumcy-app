@@ -7,6 +7,7 @@ import {
   type SyncPreferencesRecord,
 } from "../sync/sync-contract";
 import type { SyncDeviceManagementErrorCode } from "../sync/sync-client-service";
+import { isNewPasswordErrorCode } from "../sync/new-password-check";
 import { shownDeviceLabel } from "../sync/sync-wire-device-label";
 import type { ManagedCloudActiveSubscription } from "../sync/managed-cloud-api-client";
 import type {
@@ -630,6 +631,9 @@ export function resolveBackupSyncErrorMessage(
   viewData: SettingsViewData["account"],
   managedPlanStatus?: ManagedPlanStatus,
 ): string {
+  if (isNewPasswordErrorCode(errorCode)) {
+    return viewData.errors.newPassword[errorCode];
+  }
   switch (errorCode) {
     case "login_required":
       return viewData.errors.loginRequired;
@@ -637,10 +641,6 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.accountIdInvalid;
     case "password_required":
       return viewData.errors.passwordRequired;
-    case "password_too_short":
-      return viewData.errors.passwordTooShort;
-    case "password_too_long":
-      return viewData.errors.passwordTooLong;
     case "login_invalid_length":
       return viewData.errors.loginInvalidLength;
     case "device_label_required":

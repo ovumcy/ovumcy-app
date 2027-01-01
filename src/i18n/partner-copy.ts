@@ -1,4 +1,5 @@
 import type { InterfaceLanguage } from "../models/profile";
+import { getNewPasswordCopy } from "./new-password-copy";
 import { resolveCopyLanguage } from "./runtime";
 import { ruDayWord } from "./ru-plural";
 
@@ -145,9 +146,7 @@ const partnerCopyEn = {
       `Your guest access expires in ${days} ${days === 1 ? "day" : "days"} — keep it before then.`,
     errors: {
       passwordRequired: "Password is required.",
-      passwordTooShort: "Password must be at least 12 characters.",
-      passwordTooLong:
-        "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
+      newPassword: getNewPasswordCopy("en"),
       invalidRegistrationInput:
         "Choose another password: this one is common, or it contains the app's name.",
       registrationFailed:
@@ -311,9 +310,7 @@ const partnerCopyDe = {
       `Ihr Gastzugriff läuft in ${days} ${days === 1 ? "Tag" : "Tagen"} ab — sichern Sie ihn vorher.`,
     errors: {
       passwordRequired: "Passwort ist erforderlich.",
-      passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
-      passwordTooLong:
-        "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
+      newPassword: getNewPasswordCopy("de"),
       invalidRegistrationInput:
         "Wählen Sie ein anderes Passwort: Dieses ist weit verbreitet oder enthält den Namen der App.",
       registrationFailed:
@@ -479,10 +476,7 @@ const partnerCopyFr = {
       `Votre accès invité expire dans ${days} ${days <= 1 ? "jour" : "jours"} — conservez-le avant.`,
     errors: {
       passwordRequired: "Le mot de passe est requis.",
-      passwordTooShort:
-        "Le mot de passe doit comporter au moins 12 caractères.",
-      passwordTooLong:
-        "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
+      newPassword: getNewPasswordCopy("fr"),
       invalidRegistrationInput:
         "Choisissez un autre mot de passe : celui-ci est très courant, ou contient le nom de l'application.",
       registrationFailed:
@@ -646,9 +640,7 @@ const partnerCopyRu = {
       `Гостевой доступ истекает через ${days} ${ruDayWord(days)} — сохраните его заранее.`,
     errors: {
       passwordRequired: "Введите пароль.",
-      passwordTooShort: "Пароль должен содержать не менее 12 символов.",
-      passwordTooLong:
-        "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
+      newPassword: getNewPasswordCopy("ru"),
       invalidRegistrationInput:
         "Выберите другой пароль: этот распространённый либо содержит название приложения.",
       registrationFailed: "Не удалось создать аккаунт. Попробуйте ещё раз.",
@@ -813,9 +805,7 @@ const partnerCopyEs = {
       `Tu acceso de invitado caduca en ${days} ${days === 1 ? "día" : "días"} — consérvalo antes de que ocurra.`,
     errors: {
       passwordRequired: "La contraseña es obligatoria.",
-      passwordTooShort: "La contraseña debe tener al menos 12 caracteres.",
-      passwordTooLong:
-        "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
+      newPassword: getNewPasswordCopy("es"),
       invalidRegistrationInput:
         "Elige otra contraseña: esta es muy común, o contiene el nombre de la aplicación.",
       registrationFailed:
@@ -981,9 +971,7 @@ const partnerCopyIt = {
       `Il tuo accesso ospite scade tra ${days} ${days === 1 ? "giorno" : "giorni"} — mantienilo prima che accada.`,
     errors: {
       passwordRequired: "La password è obbligatoria.",
-      passwordTooShort: "La password deve contenere almeno 12 caratteri.",
-      passwordTooLong:
-        "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
+      newPassword: getNewPasswordCopy("it"),
       invalidRegistrationInput:
         "Scegli un'altra password: questa è molto comune, oppure contiene il nome dell'app.",
       registrationFailed:
@@ -1144,9 +1132,7 @@ const partnerCopyDa = {
       `Din gæsteadgang udløber om ${days} ${days === 1 ? "dag" : "dage"} – behold den inden da.`,
     errors: {
       passwordRequired: "Adgangskode er påkrævet.",
-      passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
-      passwordTooLong:
-        "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+      newPassword: getNewPasswordCopy("da"),
       invalidRegistrationInput:
         "Vælg en anden adgangskode: Denne er almindelig eller indeholder appens navn.",
       registrationFailed: "Kontoen kan ikke oprettes lige nu. Prøv igen.",
@@ -1308,9 +1294,7 @@ const partnerCopyMs = {
       `Akses tetamu anda tamat tempoh dalam ${days} hari — kekalkannya sebelum itu.`,
     errors: {
       passwordRequired: "Kata laluan diperlukan.",
-      passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
-      passwordTooLong:
-        "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
+      newPassword: getNewPasswordCopy("ms"),
       invalidRegistrationInput:
         "Pilih kata laluan lain: kata laluan ini biasa digunakan, atau mengandungi nama aplikasi.",
       registrationFailed:

@@ -79,6 +79,7 @@ describe.each(MODES)("held password reset (%s)", (mode) => {
       secretStore,
       preferences,
       {
+        login: "owner@example.com",
         resetToken: "reset-token-1",
         newPassword: "new password 12345",
         ...input,

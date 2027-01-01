@@ -48,7 +48,7 @@ describe("backup sync view service", () => {
     ).toBe(viewData.account.syncBlockedNoPlan);
     expect(
       resolveBackupSyncErrorMessage("password_too_short", viewData.account),
-    ).toBe(viewData.account.errors.passwordTooShort);
+    ).toBe(viewData.account.errors.newPassword.password_too_short);
     expect(
       resolveBackupSyncErrorMessage("unknown_code", viewData.account),
     ).toBe(viewData.account.errors.saveFailed);
@@ -1085,7 +1085,7 @@ describe("backup sync limits, waits and refusals", () => {
   it.each([
     ["registration_disabled", account.errors.registrationDisabled],
     ["login_invalid_length", account.errors.loginInvalidLength],
-    ["password_too_long", account.errors.passwordTooLong],
+    ["password_too_long", account.errors.newPassword.password_too_long],
     ["device_label_invalid_length", account.errors.deviceLabelInvalidLength],
     ["backup_too_large", account.errors.backupTooLarge],
     ["server_busy", account.errors.serverBusy],

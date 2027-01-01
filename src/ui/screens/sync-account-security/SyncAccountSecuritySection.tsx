@@ -860,12 +860,14 @@ function resolveErrorMessage(
       return copy.errors.newPasswordRequired;
     case "invalid_current_password":
       return copy.errors.invalidCurrentPassword;
-    case "new_password_must_differ":
-      return copy.errors.newPasswordMustDiffer;
     case "password_too_short":
-      return copy.errors.passwordTooShort;
     case "password_too_long":
-      return copy.errors.passwordTooLong;
+    case "password_unreadable_text":
+    case "password_too_common":
+    case "password_has_product_name":
+    case "password_has_sign_in_name":
+    case "new_password_must_differ":
+      return copy.errors.newPassword[code];
     case "weak_new_password":
       return copy.errors.weakNewPassword;
     case "invalid_recovery_credentials":
