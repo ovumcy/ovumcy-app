@@ -1,6 +1,7 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord, type ProfileRecord } from "../models/profile";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
+import { collectCycleStartDates } from "./cycle-history-service";
 import { buildDayLogEdit } from "./day-log-edit-service";
 import { clearDayLogEditorRecord, saveDayLogEdit } from "./day-log-editor-service";
 import {
@@ -58,6 +59,18 @@ async function setUpDevice({ autoPeriodFill = true } = {}): Promise<Storage> {
     NOW,
   );
   expect(finished.ok).toBe(true);
+  return storage;
+}
+
+// A phone on which the setup's question for the last period was skipped.
+async function createUnansweredDevice(): Promise<Storage> {
+  const storage = createVolatileWebAppStorage();
+  await storage.writeProfileRecord({
+    ...createDefaultProfileRecord(),
+    autoPeriodFill: true,
+    periodLength: 5,
+    lastPeriodStart: null,
+  });
   return storage;
 }
 
@@ -228,6 +241,19 @@ describe("the days the setup wrote, when a file is restored", () => {
     expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(10));
   });
 
+  it("keep a filled day that became the start against a file without a period on it", async () => {
+    const storage = await setUpDevice();
+    await edit(storage, 10, { flow: "spotting" });
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(11));
+    const before = await rows(storage);
+
+    const outcome = await restore(storage, appFile([day(11, { mood: 3 })]));
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
+    expect(await rows(storage)).toEqual(before);
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(11));
+  });
+
   it("are still known once automatic fill is switched off", async () => {
     const storage = await setUpDevice();
     await storage.updateProfileRecord((profile) => ({ ...profile, autoPeriodFill: false }));
@@ -273,6 +299,26 @@ describe("a day the person saved, when a file is restored", () => {
 
     expect(outcome).toMatchObject({ dayLogsAdded: 3, dayLogsSkipped: 2 });
     expect((await rows(storage)).slice(0, 2)).toEqual([period(10), period(11)]);
+  });
+
+  it.each([
+    ["no period", day(11, { mood: 3 })],
+    ["spotting", period(11, { flow: "spotting" })],
+    ["a start mark", period(11, { cycleStart: true, flow: "heavy" })],
+  ])("stays the start it was ticked as, where the file has %s on the next day", async (_, next) => {
+    const storage = await createUnansweredDevice();
+    await edit(storage, 10, { isPeriod: true });
+    expect(await rows(storage)).toEqual(SETUP_DAYS);
+
+    const outcome = await restore(storage, appFile([next, period(12, { flow: "light" })]));
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 1, dayLogsSkipped: 1 });
+    const after = await rows(storage);
+    expect(after[1]).toEqual(SETUP_DAYS[1]);
+    expect(after[2]).toEqual(period(12, { flow: "light" }));
+    expect(
+      collectCycleStartDates(await storage.readProfileRecord(), after, march(20)),
+    ).toEqual([march(10)]);
   });
 
   it("is not taken for the setup's: a bare day of another period", async () => {

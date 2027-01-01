@@ -1,6 +1,6 @@
 import { hasDayLogData, isBarePeriodDay, type DayLogRecord } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
-import { savedRowWithdrawsStoredCycleStart } from "./cycle-history-service";
+import { isSpottingRecord, savedRowWithdrawsStoredCycleStart } from "./cycle-history-service";
 
 // Which stored days give their place to a day of a backup. The setup comes before
 // the first restore on a new phone and writes the days of the last period; kept,
@@ -43,5 +43,13 @@ export function fileDayTakesPlace(
       !isBarePeriodDay({ ...fileDay, cycleStart: false })
     );
   }
-  return hasDayLogData(fileDay) && !isBarePeriodDay(fileDay);
+  if (!hasDayLogData(fileDay) || isBarePeriodDay(fileDay)) {
+    return false;
+  }
+  // The stored start opens its cycle by itself. Any other ticked start may do so
+  // only through the plain period day after it, and must not move with the file's.
+  return (
+    row.autoFilledFrom === profile.lastPeriodStart ||
+    (fileDay.isPeriod && !fileDay.cycleStart && !isSpottingRecord(fileDay))
+  );
 }
