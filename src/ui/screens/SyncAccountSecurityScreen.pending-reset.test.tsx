@@ -392,6 +392,8 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
         });
       await submitReset("");
       expect(reset.mock.calls[0]?.[3]).toEqual({
+        // This case asks for the reset with the login field left empty.
+        login: "",
         resetToken: "reset-token-1",
         newPassword: "new password 12345",
       });

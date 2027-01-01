@@ -1,5 +1,8 @@
-import { isPasswordTooLong, SYNC_MAX_PASSWORD_BYTES, utf8ByteLength } from "./password-policy";
-import { isSyncDeviceLabelLengthValid, isSyncLoginLengthValid } from "./sync-input-limits";
+import {
+  isSyncDeviceLabelLengthValid,
+  isSyncLoginLengthValid,
+  utf8ByteLength,
+} from "./sync-input-limits";
 
 describe("sync input limits", () => {
   it("counts UTF-8 bytes, not characters", () => {
@@ -24,12 +27,5 @@ describe("sync input limits", () => {
     expect(isSyncDeviceLabelLengthValid("a".repeat(64))).toBe(true);
     expect(isSyncDeviceLabelLengthValid("a".repeat(65))).toBe(false);
     expect(isSyncDeviceLabelLengthValid("ж".repeat(33))).toBe(false);
-  });
-
-  it("refuses a password over 72 bytes, untrimmed", () => {
-    expect(isPasswordTooLong("a".repeat(SYNC_MAX_PASSWORD_BYTES))).toBe(false);
-    expect(isPasswordTooLong("a".repeat(SYNC_MAX_PASSWORD_BYTES + 1))).toBe(true);
-    expect(isPasswordTooLong(`${"a".repeat(SYNC_MAX_PASSWORD_BYTES)} `)).toBe(true);
-    expect(isPasswordTooLong("ж".repeat(37))).toBe(true);
   });
 });

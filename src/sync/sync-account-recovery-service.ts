@@ -27,7 +27,7 @@ import {
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
 import { readSessionTokenFor, sessionAddressOf } from "./sync-session-token";
-import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
+import { checkNewSyncPassword, type NewPasswordErrorCode } from "./new-password-check";
 import { isTOTPCodeFormat } from "./sync-totp-service";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
@@ -36,10 +36,8 @@ export type ChangeSyncPasswordErrorCode =
   | "not_connected"
   | "current_password_required"
   | "new_password_required"
-  | "password_too_short"
-  | "password_too_long"
+  | NewPasswordErrorCode
   | "invalid_current_password"
-  | "new_password_must_differ"
   | "weak_new_password"
   | "totp_code_required"
   | "totp_invalid_code"
@@ -64,8 +62,7 @@ export type ResetSyncPasswordErrorCode =
   | NormalizeSyncEndpointErrorCode
   | "reset_token_required"
   | "new_password_required"
-  | "password_too_short"
-  | "password_too_long"
+  | NewPasswordErrorCode
   | "invalid_reset_token"
   | "weak_new_password"
   | "totp_invalid_code"
@@ -139,16 +136,17 @@ export async function changeSyncAccountPassword(
   if (input.newPassword.length === 0) {
     return { ok: false, errorCode: "new_password_required" };
   }
-  // Pre-validate against the shared server minimum so a short password is
-  // caught before the network round-trip (the server would otherwise reject it
-  // with weak_new_password). The empty check above takes precedence so a blank
-  // field still reads "required", not "too short".
-  if (isPasswordTooShort(input.newPassword)) {
-    return { ok: false, errorCode: "password_too_short" };
+  // Checked before the network, where the server would only answer
+  // weak_new_password. The empty check above goes first, so a blank field
+  // still reads "required". The sign-in name is not known here.
+  const check = checkNewSyncPassword(input.newPassword, {
+    signInNames: [""],
+    currentPassword: input.currentPassword,
+  });
+  if (!check.ok) {
+    return { ok: false, errorCode: check.errorCode };
   }
-  if (isPasswordTooLong(input.newPassword)) {
-    return { ok: false, errorCode: "password_too_long" };
-  }
+  const newPassword = check.password;
   const code = preferences.mode === "managed" ? undefined : input.code?.trim();
   if (code === "") {
     return { ok: false, errorCode: "totp_code_required" };
@@ -169,7 +167,7 @@ export async function changeSyncAccountPassword(
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const credentials = {
       currentPassword: input.currentPassword,
-      newPassword: input.newPassword,
+      newPassword,
     };
     const result = await callWithManagedSession(
       secretStore,
@@ -201,10 +199,10 @@ export async function changeSyncAccountPassword(
   const result = await client.changePassword(
     sessionToken,
     code === undefined
-      ? { currentPassword: input.currentPassword, newPassword: input.newPassword }
+      ? { currentPassword: input.currentPassword, newPassword }
       : {
           currentPassword: input.currentPassword,
-          newPassword: input.newPassword,
+          newPassword,
           code,
         },
   );
@@ -324,7 +322,8 @@ export async function resetSyncAccountPassword(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   preferences: SyncPreferencesRecord,
-  input: { resetToken: string; newPassword: string; code?: string },
+  // `login` is what was typed to ask for the reset.
+  input: { login: string; resetToken: string; newPassword: string; code?: string },
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
 ): Promise<
@@ -349,14 +348,17 @@ export async function resetSyncAccountPassword(
   if (input.newPassword.length === 0) {
     return { ok: false, errorCode: "new_password_required" };
   }
-  // Same client-side floor as change-password: reject a short new password
-  // before consuming the single-use reset token on a call the server would
-  // reject with weak_new_password anyway.
-  if (isPasswordTooShort(input.newPassword)) {
-    return { ok: false, errorCode: "password_too_short" };
-  }
-  if (isPasswordTooLong(input.newPassword)) {
-    return { ok: false, errorCode: "password_too_long" };
+  // The same rules as a change, before the single-use reset token is spent.
+  // Ovumcy Cloud looks for the Account ID in any spelling, so both go in.
+  const login = input.login.trim();
+  const check = checkNewSyncPassword(input.newPassword, {
+    signInNames:
+      preferences.mode === "managed"
+        ? [normalizeManagedAccountId(login) ?? login, login]
+        : [login],
+  });
+  if (!check.ok) {
+    return { ok: false, errorCode: check.errorCode };
   }
 
   const wipeEpoch = readSyncWipeEpoch();
@@ -369,7 +371,7 @@ export async function resetSyncAccountPassword(
   }
   const body = {
     resetToken: input.resetToken,
-    newPassword: input.newPassword,
+    newPassword: check.password,
     ...(code === undefined ? {} : { code }),
   };
   const held = async (heldCode: string, pending: PendingPasswordReset) => ({

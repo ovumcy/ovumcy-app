@@ -514,7 +514,7 @@ export function createAppDevice(
             storage,
             secretStore,
             preferences,
-            { resetToken: asked.resetToken, newPassword },
+            { login: account!.login, resetToken: asked.resetToken, newPassword },
             factory,
             createCloudClient,
           )

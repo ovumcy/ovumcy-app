@@ -330,14 +330,14 @@ describe("sync-account-recovery-service", () => {
       expect(managedFactory).not.toHaveBeenCalled();
     });
 
-    it("rejects a new password over 72 bytes before any network call", async () => {
+    it("rejects a new password over 1,024 bytes before any network call", async () => {
       const apiFactory = jest.fn();
       const managedFactory = jest.fn();
 
       const result = await changeSyncAccountPassword(
         createSyncSecretStoreMock(connectedSecrets()),
         selfHostedPreferences(),
-        { currentPassword: "old password 12345", newPassword: "ж".repeat(37) },
+        { currentPassword: "old password 12345", newPassword: "ж".repeat(513) },
         apiFactory,
         managedFactory,
       );
@@ -656,7 +656,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -686,7 +686,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         jest.fn().mockReturnValue(communityClientMock({ resetPassword, getSession })),
         jest.fn(),
       );
@@ -725,7 +725,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -756,6 +756,7 @@ describe("sync-account-recovery-service", () => {
         secretStore,
         initial,
         {
+          login: "owner@example.com",
           resetToken: "reset-token-1",
           newPassword: "new password 12345",
         },
@@ -804,7 +805,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -844,7 +845,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         initial,
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -881,7 +882,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -940,7 +941,7 @@ describe("sync-account-recovery-service", () => {
           storage,
           secretStore,
           initial,
-          { resetToken: "reset-token-1", newPassword: "new password 12345" },
+          { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
           apiFactory,
           jest.fn(),
         );
@@ -975,6 +976,7 @@ describe("sync-account-recovery-service", () => {
         secretStore,
         initial,
         {
+          login: "owner@example.com",
           resetToken: "reset-token-1",
           newPassword: "new password 12345",
         },
@@ -1007,6 +1009,7 @@ describe("sync-account-recovery-service", () => {
         secretStore,
         selfHostedPreferences(),
         {
+          login: "owner@example.com",
           resetToken: "bad-token",
           newPassword: "new password 12345",
         },
@@ -1035,7 +1038,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "short" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "short" },
         apiFactory,
         managedFactory,
       );
@@ -1046,7 +1049,7 @@ describe("sync-account-recovery-service", () => {
       expect(managedFactory).not.toHaveBeenCalled();
     });
 
-    it("rejects a new password over 72 bytes before consuming the reset token", async () => {
+    it("rejects a new password over 1,024 bytes before consuming the reset token", async () => {
       const apiFactory = jest.fn();
       const managedFactory = jest.fn();
 
@@ -1054,7 +1057,7 @@ describe("sync-account-recovery-service", () => {
         createLocalAppStorageMock(),
         createSyncSecretStoreMock(connectedSecrets()),
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "a".repeat(73) },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "a".repeat(1025) },
         apiFactory,
         managedFactory,
       );
@@ -1073,7 +1076,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "   ", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "   ", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -1091,7 +1094,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences({ endpointInput: "  " }),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );
@@ -1120,7 +1123,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         managedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         jest.fn(),
         managedFactory,
       );
@@ -1165,7 +1168,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         managedPreferences(),
-        { resetToken: "bad-token", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "bad-token", newPassword: "new password 12345" },
         jest.fn(),
         managedFactory,
       );
@@ -1175,6 +1178,7 @@ describe("sync-account-recovery-service", () => {
 
     describe("probing this device's own session after the reset", () => {
       const RESET_INPUT = {
+        login: "owner@example.com",
         resetToken: "reset-token-1",
         newPassword: "new password 12345",
       };
@@ -1471,7 +1475,7 @@ describe("sync-account-recovery-service", () => {
         storage,
         secretStore,
         selfHostedPreferences(),
-        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        { login: "owner@example.com", resetToken: "reset-token-1", newPassword: "new password 12345" },
         apiFactory,
         jest.fn(),
       );

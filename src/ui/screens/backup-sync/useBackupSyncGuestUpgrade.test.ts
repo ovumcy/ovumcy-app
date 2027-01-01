@@ -164,24 +164,55 @@ describe("useBackupSyncGuestUpgrade", () => {
       });
 
       expect(result.current.formErrorMessage).toBe(
-        core.partnerCopy.guestUpgrade.errors.passwordTooShort,
+        core.partnerCopy.guestUpgrade.errors.newPassword.password_too_short,
       );
       expect(mockUpgradeBackupSyncGuestAccount).not.toHaveBeenCalled();
     });
 
-    it("rejects a password over 72 bytes", async () => {
+    it.each([
+      [
+        "a character that cannot be stored",
+        "abcdefghijkl\ud83c",
+        "This password contains a character that cannot be stored. Type it again.",
+      ],
+      [
+        "a common password",
+        "winniethepooh",
+        "This password is too common and easy to guess. Choose another.",
+      ],
+      [
+        "the product name",
+        "my ovumcy lantern",
+        "The password must not contain the name Ovumcy. Choose another.",
+      ],
+    ])("rejects %s", async (_, typed, sentence) => {
       const core = createBackupSyncSessionCoreMock();
       const { result } = await renderHook(() => useBackupSyncGuestUpgrade(core));
 
       await act(() => {
-        result.current.setPasswordValue("ж".repeat(37));
+        result.current.setPasswordValue(typed);
+      });
+      await act(async () => {
+        await result.current.handleSubmitUpgrade();
+      });
+
+      expect(result.current.formErrorMessage).toBe(sentence);
+      expect(mockUpgradeBackupSyncGuestAccount).not.toHaveBeenCalled();
+    });
+
+    it("rejects a password over 1,024 bytes", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHook(() => useBackupSyncGuestUpgrade(core));
+
+      await act(() => {
+        result.current.setPasswordValue("ж".repeat(513));
       });
       await act(async () => {
         await result.current.handleSubmitUpgrade();
       });
 
       expect(result.current.formErrorMessage).toBe(
-        core.partnerCopy.guestUpgrade.errors.passwordTooLong,
+        core.partnerCopy.guestUpgrade.errors.newPassword.password_too_long,
       );
       expect(mockUpgradeBackupSyncGuestAccount).not.toHaveBeenCalled();
     });

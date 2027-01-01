@@ -3294,7 +3294,7 @@ describe("BackupSyncScreen", () => {
       );
       await fireEvent.press(screen.getByTestId("backup-sync-guest-upgrade-submit-button"));
       expect(
-        await screen.findByText(partnerCopy.guestUpgrade.errors.passwordTooShort),
+        await screen.findByText(partnerCopy.guestUpgrade.errors.newPassword.password_too_short),
       ).toBeTruthy();
 
       expect(fetchSpy).not.toHaveBeenCalled();

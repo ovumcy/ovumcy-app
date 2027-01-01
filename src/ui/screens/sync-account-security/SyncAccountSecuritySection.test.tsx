@@ -206,6 +206,35 @@ describe("SyncAccountSecuritySection", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    [
+      "password_too_short",
+      "Password must be at least 12 characters, not counting spaces at the start or end.",
+    ],
+    ["password_too_long", "This password is too long. Use a shorter one."],
+    [
+      "password_unreadable_text",
+      "This password contains a character that cannot be stored. Type it again.",
+    ],
+    [
+      "password_too_common",
+      "This password is too common and easy to guess. Choose another.",
+    ],
+    [
+      "password_has_product_name",
+      "The password must not contain the name Ovumcy. Choose another.",
+    ],
+    [
+      "password_has_sign_in_name",
+      "The password must not contain your login or Account ID. Choose another.",
+    ],
+    ["new_password_must_differ", "New password must be different from the current one."],
+  ] as const)("says why a new password was refused: %s", async (code, sentence) => {
+    await render(<SyncAccountSecuritySection {...baseProps()} changeErrorCode={code} />);
+
+    expect(screen.getByText(sentence)).toBeTruthy();
+  });
+
   it("maps the client-side password_too_long code on the change flow", async () => {
     await render(
       <AppPreferencesTestProvider>
@@ -213,7 +242,7 @@ describe("SyncAccountSecuritySection", () => {
       </AppPreferencesTestProvider>,
     );
 
-    expect(screen.getByText(copy.errors.passwordTooLong)).toBeTruthy();
+    expect(screen.getByText(copy.errors.newPassword.password_too_long)).toBeTruthy();
   });
 
   it("maps the client-side password_too_short code on change and reset flows", async () => {
@@ -229,7 +258,7 @@ describe("SyncAccountSecuritySection", () => {
     expect(
       screen.getByTestId("account-security-change-error-banner"),
     ).toBeTruthy();
-    expect(screen.getByText(copy.errors.passwordTooShort)).toBeTruthy();
+    expect(screen.getByText(copy.errors.newPassword.password_too_short)).toBeTruthy();
 
     await rerender(
       <AppPreferencesTestProvider>
@@ -244,7 +273,7 @@ describe("SyncAccountSecuritySection", () => {
     expect(
       screen.getByTestId("account-security-forgot-error-banner"),
     ).toBeTruthy();
-    expect(screen.getByText(copy.errors.passwordTooShort)).toBeTruthy();
+    expect(screen.getByText(copy.errors.newPassword.password_too_short)).toBeTruthy();
   });
 
   it("shows the success banner once change-password completes", async () => {
@@ -922,7 +951,7 @@ describe("SyncAccountSecuritySection", () => {
     it.each([
       ["current_password_required", () => copy.errors.currentPasswordRequired],
       ["new_password_required", () => copy.errors.newPasswordRequired],
-      ["new_password_must_differ", () => copy.errors.newPasswordMustDiffer],
+      ["new_password_must_differ", () => copy.errors.newPassword.new_password_must_differ],
       ["unauthorized", () => copy.errors.unauthorized],
     ] as const)("maps %s to its localized copy", async (errorCode, expected) => {
       await render(

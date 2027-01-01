@@ -113,7 +113,7 @@ import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app
 import { clearGuestAcceptRetryKey } from "./guest-accept-retry-key";
 import { clearPendingManagedRecoveryRotation } from "./managed-recovery-rotation-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
-import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
+import { checkNewSyncPassword, type NewPasswordErrorCode } from "./new-password-check";
 import {
   isSyncDeviceLabelLengthValid,
   isSyncLoginLengthValid,
@@ -169,8 +169,7 @@ export type SyncConnectErrorCode =
   | "login_required"
   | "account_id_invalid"
   | "password_required"
-  | "password_too_short"
-  | "password_too_long"
+  | NewPasswordErrorCode
   | "login_invalid_length"
   | "device_label_invalid_length"
   | "sync_not_allowed"
@@ -781,16 +780,17 @@ export async function connectSyncAccount(
   if (credentials.password.length === 0) {
     return { ok: false, errorCode: "password_required" };
   }
-  // Register-only pre-validation: a new account password below the shared
-  // server minimum is rejected here so the owner gets a specific "too short"
-  // message instead of the ambiguous invalid_registration_input the server
-  // folds it into. Login is deliberately exempt — a pre-existing account could
-  // hold a legacy short password, and authenticating it is the server's call.
-  if (mode === "register" && isPasswordTooShort(credentials.password)) {
-    return { ok: false, errorCode: "password_too_short" };
-  }
-  if (mode === "register" && isPasswordTooLong(credentials.password)) {
-    return { ok: false, errorCode: "password_too_long" };
+  // A new password is checked here, so that the person is told why instead of
+  // getting the server's invalid_registration_input. A sign-in is exempt: an
+  // account from before can hold a password these rules refuse.
+  if (mode === "register") {
+    // A managed Account ID is issued by this request, so there is no name yet.
+    const check = checkNewSyncPassword(credentials.password, {
+      signInNames: [preferences.mode === "managed" ? "" : login],
+    });
+    if (!check.ok) {
+      return { ok: false, errorCode: check.errorCode };
+    }
   }
   // The managed cloud generates its own identifier, so only a self-hosted
   // login is length-checked here.

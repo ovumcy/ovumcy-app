@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { selectAboutCopy } from "../i18n/about-copy";
 import { selectAccountSecurityCopy } from "../i18n/account-security-copy";
 import { APP_LANGUAGE_LABELS, resolveCopyLanguage } from "../i18n/runtime";
+import type { NewPasswordCopy } from "../i18n/new-password-copy";
 import { getPregnancyEndCopy } from "../i18n/pregnancy-end-copy";
 import { getSettingsCopy } from "../i18n/settings-copy";
 import { getSyncStateRunCopy, type SyncStateRunCopy } from "../i18n/sync-state-run-copy";
@@ -384,7 +385,7 @@ export type SettingsViewData = {
       loginRequired: string;
       accountIdInvalid: string;
       passwordRequired: string;
-      passwordTooShort: string;
+      newPassword: NewPasswordCopy;
       deviceLabelRequired: string;
       endpointRequired: string;
       invalidEndpoint: string;
@@ -436,7 +437,6 @@ export type SettingsViewData = {
       rateLimited: string;
       registrationDisabled: string;
       loginInvalidLength: string;
-      passwordTooLong: string;
       deviceLabelInvalidLength: string;
       backupTooLarge: string;
       serverBusy: string;
@@ -1024,7 +1024,7 @@ export function buildSettingsViewData(
         loginRequired: settingsCopy.account.errors.loginRequired,
         accountIdInvalid: settingsCopy.account.errors.accountIdInvalid,
         passwordRequired: settingsCopy.account.errors.passwordRequired,
-        passwordTooShort: settingsCopy.account.errors.passwordTooShort,
+        newPassword: settingsCopy.account.errors.newPassword,
         deviceLabelRequired: settingsCopy.account.errors.deviceLabelRequired,
         endpointRequired: settingsCopy.account.errors.endpointRequired,
         invalidEndpoint: settingsCopy.account.errors.invalidEndpoint,
@@ -1093,7 +1093,6 @@ export function buildSettingsViewData(
           .rateLimitedRetry,
         registrationDisabled: settingsCopy.account.errors.registrationDisabled,
         loginInvalidLength: settingsCopy.account.errors.loginInvalidLength,
-        passwordTooLong: settingsCopy.account.errors.passwordTooLong,
         deviceLabelInvalidLength:
           settingsCopy.account.errors.deviceLabelInvalidLength,
         backupTooLarge: settingsCopy.account.errors.backupTooLarge,

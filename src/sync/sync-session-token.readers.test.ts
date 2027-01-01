@@ -165,7 +165,7 @@ const readers: [string, Reader][] = [
         d.storage,
         d.secretStore,
         p,
-        { resetToken: "made-up-reset", newPassword: "another-made-up-password" },
+        { login: "anna", resetToken: "made-up-reset", newPassword: "another-made-up-password" },
         f,
       ),
   ],

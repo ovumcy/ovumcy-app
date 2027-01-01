@@ -1,4 +1,5 @@
 import type { InterfaceLanguage } from "../models/profile";
+import { getNewPasswordCopy, type NewPasswordCopy } from "./new-password-copy";
 
 export type AccountSecurityCopy = {
   title: string;
@@ -56,10 +57,8 @@ export type AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: string;
     newPasswordRequired: string;
-    passwordTooShort: string;
-    passwordTooLong: string;
+    newPassword: NewPasswordCopy;
     invalidCurrentPassword: string;
-    newPasswordMustDiffer: string;
     weakNewPassword: string;
     invalidRecoveryCredentials: string;
     invalidResetToken: string;
@@ -143,12 +142,8 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Enter your current password.",
     newPasswordRequired: "Enter a new password.",
-    passwordTooShort: "Password must be at least 12 characters.",
-    passwordTooLong:
-      "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
+    newPassword: getNewPasswordCopy("en"),
     invalidCurrentPassword: "Current password is incorrect.",
-    newPasswordMustDiffer:
-      "New password must be different from the current one.",
     weakNewPassword:
       "This password is too easy to guess: it is a common one, or it contains the app's name, your login or your Account ID. Choose another.",
     invalidRecoveryCredentials: "Login or recovery code is incorrect.",
@@ -240,12 +235,8 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Geben Sie Ihr aktuelles Passwort ein.",
     newPasswordRequired: "Geben Sie ein neues Passwort ein.",
-    passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
-    passwordTooLong:
-      "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
+    newPassword: getNewPasswordCopy("de"),
     invalidCurrentPassword: "Aktuelles Passwort ist falsch.",
-    newPasswordMustDiffer:
-      "Das neue Passwort muss sich vom aktuellen unterscheiden.",
     weakNewPassword:
       "Dieses Passwort ist zu leicht zu erraten: Es ist weit verbreitet oder enthält den Namen der App, Ihren Login oder Ihre Account-ID. Wählen Sie ein anderes.",
     invalidRecoveryCredentials: "Login oder Wiederherstellungscode ist falsch.",
@@ -341,12 +332,8 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Entrez votre mot de passe actuel.",
     newPasswordRequired: "Entrez un nouveau mot de passe.",
-    passwordTooShort: "Le mot de passe doit comporter au moins 12 caractères.",
-    passwordTooLong:
-      "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
+    newPassword: getNewPasswordCopy("fr"),
     invalidCurrentPassword: "Mot de passe actuel incorrect.",
-    newPasswordMustDiffer:
-      "Le nouveau mot de passe doit être différent de l'actuel.",
     weakNewPassword:
       "Ce mot de passe est trop facile à deviner : il est très courant, ou contient le nom de l'application, votre login ou votre ID de compte. Choisissez-en un autre.",
     invalidRecoveryCredentials: "Login ou code de récupération incorrect.",
@@ -441,12 +428,8 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Введите текущий пароль.",
     newPasswordRequired: "Введите новый пароль.",
-    passwordTooShort: "Пароль должен содержать не менее 12 символов.",
-    passwordTooLong:
-      "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
+    newPassword: getNewPasswordCopy("ru"),
     invalidCurrentPassword: "Неверный текущий пароль.",
-    newPasswordMustDiffer:
-      "Новый пароль должен отличаться от текущего.",
     weakNewPassword:
       "Этот пароль слишком легко угадать: он распространённый либо содержит название приложения, имя для входа или ID аккаунта. Выберите другой.",
     invalidRecoveryCredentials: "Неверное имя для входа или код восстановления.",
@@ -542,12 +525,8 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Introduce tu contraseña actual.",
     newPasswordRequired: "Introduce una nueva contraseña.",
-    passwordTooShort: "La contraseña debe tener al menos 12 caracteres.",
-    passwordTooLong:
-      "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
+    newPassword: getNewPasswordCopy("es"),
     invalidCurrentPassword: "La contraseña actual es incorrecta.",
-    newPasswordMustDiffer:
-      "La nueva contraseña debe ser distinta de la actual.",
     weakNewPassword:
       "Esta contraseña es demasiado fácil de adivinar: es muy común, o contiene el nombre de la aplicación, tu login o tu ID de cuenta. Elige otra.",
     invalidRecoveryCredentials:
@@ -643,12 +622,8 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Inserisci la tua password corrente.",
     newPasswordRequired: "Inserisci una nuova password.",
-    passwordTooShort: "La password deve contenere almeno 12 caratteri.",
-    passwordTooLong:
-      "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
+    newPassword: getNewPasswordCopy("it"),
     invalidCurrentPassword: "La password corrente non è corretta.",
-    newPasswordMustDiffer:
-      "La nuova password deve essere diversa da quella corrente.",
     weakNewPassword:
       "Questa password è troppo facile da indovinare: è molto comune, oppure contiene il nome dell'app, il tuo login o il tuo ID account. Scegline un'altra.",
     invalidRecoveryCredentials: "Login o codice di recupero non corretto.",
@@ -740,12 +715,8 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Indtast din nuværende adgangskode.",
     newPasswordRequired: "Indtast en ny adgangskode.",
-    passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
-    passwordTooLong:
-      "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+    newPassword: getNewPasswordCopy("da"),
     invalidCurrentPassword: "Den nuværende adgangskode er forkert.",
-    newPasswordMustDiffer:
-      "Den nye adgangskode skal være en anden end den nuværende.",
     weakNewPassword:
       "Denne adgangskode er for let at gætte: Den er almindelig eller indeholder appens navn, dit login eller dit konto-ID. Vælg en anden.",
     invalidRecoveryCredentials: "Login eller gendannelseskode er forkert.",
@@ -839,12 +810,8 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
   errors: {
     currentPasswordRequired: "Masukkan kata laluan semasa anda.",
     newPasswordRequired: "Masukkan kata laluan baharu.",
-    passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
-    passwordTooLong:
-      "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
+    newPassword: getNewPasswordCopy("ms"),
     invalidCurrentPassword: "Kata laluan semasa tidak betul.",
-    newPasswordMustDiffer:
-      "Kata laluan baharu mesti berbeza daripada kata laluan semasa.",
     weakNewPassword:
       "Kata laluan ini terlalu mudah diteka: ia biasa digunakan, atau mengandungi nama aplikasi, log masuk atau ID akaun anda. Pilih yang lain.",
     invalidRecoveryCredentials: "Log masuk atau kod pemulihan tidak betul.",

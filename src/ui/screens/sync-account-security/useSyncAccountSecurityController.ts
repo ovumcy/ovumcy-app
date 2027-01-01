@@ -491,6 +491,7 @@ export function useSyncAccountSecurityController({
       syncSecretStore,
       preferences,
       {
+        login: forgotLogin,
         resetToken: forgotResetToken,
         newPassword: forgotNewPassword,
         ...(forgotCodeVisible && forgotCode.trim().length > 0

@@ -6,7 +6,7 @@ import {
   resolveGuestSessionExpiryNudgeDays,
 } from "../../../services/backup-sync-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
-import { isPasswordTooLong, isPasswordTooShort } from "../../../sync/password-policy";
+import { checkNewSyncPassword } from "../../../sync/new-password-check";
 import { resolveGuestUpgradeErrorMessage } from "./backup-sync-partner-errors";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
@@ -88,12 +88,10 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
       setFormErrorMessage(partnerCopy.guestUpgrade.errors.passwordRequired);
       return;
     }
-    if (isPasswordTooShort(passwordValue)) {
-      setFormErrorMessage(partnerCopy.guestUpgrade.errors.passwordTooShort);
-      return;
-    }
-    if (isPasswordTooLong(passwordValue)) {
-      setFormErrorMessage(partnerCopy.guestUpgrade.errors.passwordTooLong);
+    // The Account ID is issued by this request, so there is no name yet.
+    const check = checkNewSyncPassword(passwordValue, { signInNames: [""] });
+    if (!check.ok) {
+      setFormErrorMessage(partnerCopy.guestUpgrade.errors.newPassword[check.errorCode]);
       return;
     }
 
@@ -102,7 +100,7 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
       storage,
       syncSecretStore,
       state,
-      { password: passwordValue },
+      { password: check.password },
       core.readCurrentTime(),
       {
         confirmAccountKeyReplacement: () =>

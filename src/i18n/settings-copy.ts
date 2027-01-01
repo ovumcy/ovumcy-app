@@ -1,5 +1,6 @@
 import type { InterfaceLanguage } from "../models/profile";
 import type { WidenLiteral } from "./catalog-types";
+import { getNewPasswordCopy } from "./new-password-copy";
 import { resolveCopyLanguage } from "./runtime";
 
 const settingsCopyEn = {
@@ -411,7 +412,7 @@ const settingsCopyEn = {
       loginRequired: "Login is required.",
       accountIdInvalid: "Enter the 16-character Account ID (letters a-f and digits).",
       passwordRequired: "Password is required.",
-      passwordTooShort: "Password must be at least 12 characters.",
+      newPassword: getNewPasswordCopy("en"),
       deviceLabelRequired: "Device label is required.",
       endpointRequired: "Enter a sync server endpoint.",
       invalidEndpoint: "Enter a valid host, IP address, or full URL.",
@@ -495,8 +496,6 @@ const settingsCopyEn = {
         "This sync server does not accept new accounts. Sign in to an existing account instead.",
       loginInvalidLength:
         "Use a login of 3 to 254 characters.",
-      passwordTooLong:
-        "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
       deviceLabelInvalidLength:
         "Use a device label of 2 to 64 characters, fewer with non-Latin letters or emoji.",
       backupTooLarge:
@@ -1130,7 +1129,7 @@ const settingsCopyDe: SettingsCopy = {
       loginRequired: "Login ist erforderlich.",
       accountIdInvalid: "Geben Sie die 16-stellige Account-ID ein (Buchstaben a-f und Ziffern).",
       passwordRequired: "Passwort ist erforderlich.",
-      passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
+      newPassword: getNewPasswordCopy("de"),
       deviceLabelRequired: "Die Gerätebezeichnung ist erforderlich.",
       endpointRequired: "Geben Sie einen Sync-Server-Endpunkt ein.",
       invalidEndpoint: "Geben Sie einen gültigen Host, eine IP-Adresse oder eine vollständige URL ein.",
@@ -1223,8 +1222,6 @@ const settingsCopyDe: SettingsCopy = {
         "Dieser Sync-Server nimmt keine neuen Konten an. Melden Sie sich stattdessen bei einem bestehenden Konto an.",
       loginInvalidLength:
         "Verwenden Sie einen Login mit 3 bis 254 Zeichen.",
-      passwordTooLong:
-        "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
       deviceLabelInvalidLength:
         "Verwenden Sie eine Gerätebezeichnung mit 2 bis 64 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
       backupTooLarge:
@@ -1885,7 +1882,7 @@ const settingsCopyFr: SettingsCopy = {
       loginRequired: "L'identifiant est obligatoire.",
       accountIdInvalid: "Saisissez l'ID de compte à 16 caractères (lettres a-f et chiffres).",
       passwordRequired: "Le mot de passe est obligatoire.",
-      passwordTooShort: "Le mot de passe doit comporter au moins 12 caractères.",
+      newPassword: getNewPasswordCopy("fr"),
       deviceLabelRequired: "Le nom de l'appareil est obligatoire.",
       endpointRequired: "Saisissez un point d'accès du serveur de sync.",
       invalidEndpoint:
@@ -1979,8 +1976,6 @@ const settingsCopyFr: SettingsCopy = {
         "Ce serveur de sync n'accepte pas de nouveaux comptes. Connectez-vous plutôt à un compte existant.",
       loginInvalidLength:
         "Utilisez un identifiant de 3 à 254 caractères.",
-      passwordTooLong:
-        "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
       deviceLabelInvalidLength:
         "Utilisez un nom d'appareil de 2 à 64 caractères, moins avec des lettres non latines ou des emoji.",
       backupTooLarge:
@@ -2622,7 +2617,7 @@ const settingsCopyDa: SettingsCopy = {
       accountIdInvalid:
         "Skriv Konto-ID'et på 16 tegn (bogstaverne a-f og cifre).",
       passwordRequired: "Adgangskode er påkrævet.",
-      passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
+      newPassword: getNewPasswordCopy("da"),
       deviceLabelRequired: "Enhedsnavn er påkrævet.",
       endpointRequired: "Skriv en adresse til synkroniseringsserveren.",
       invalidEndpoint: "Skriv en gyldig vært, IP-adresse eller fuld URL.",
@@ -2709,8 +2704,6 @@ const settingsCopyDa: SettingsCopy = {
       registrationDisabled:
         "Denne synkroniseringsserver tager ikke imod nye konti. Log i stedet ind på en eksisterende konto.",
       loginInvalidLength: "Brug et login på 3 til 254 tegn.",
-      passwordTooLong:
-        "Adgangskoden er for lang: Brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
       deviceLabelInvalidLength:
         "Brug et enhedsnavn på 2 til 64 tegn, færre med ikke-latinske bogstaver eller emojis.",
       backupTooLarge:
@@ -3337,7 +3330,7 @@ const settingsCopyMs: SettingsCopy = {
       loginRequired: "Log masuk diperlukan.",
       accountIdInvalid: "Masukkan ID akaun 16 aksara (huruf a-f dan digit).",
       passwordRequired: "Kata laluan diperlukan.",
-      passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
+      newPassword: getNewPasswordCopy("ms"),
       deviceLabelRequired: "Label peranti diperlukan.",
       endpointRequired: "Masukkan titik akhir pelayan segerak.",
       invalidEndpoint: "Masukkan hos, alamat IP atau URL penuh yang sah.",
@@ -3425,8 +3418,6 @@ const settingsCopyMs: SettingsCopy = {
       registrationDisabled:
         "Pelayan segerak ini tidak menerima akaun baharu. Log masuk ke akaun sedia ada sebagai gantinya.",
       loginInvalidLength: "Gunakan log masuk sepanjang 3 hingga 254 aksara.",
-      passwordTooLong:
-        "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit dengan huruf bukan Latin atau emoji.",
       deviceLabelInvalidLength:
         "Gunakan label peranti sepanjang 2 hingga 64 aksara, lebih sedikit dengan huruf bukan Latin atau emoji.",
       backupTooLarge:
@@ -4060,7 +4051,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         loginRequired: "Имя для входа обязательно.",
         accountIdInvalid: "Введите 16-символьный ID аккаунта (буквы a-f и цифры).",
         passwordRequired: "Пароль обязателен.",
-        passwordTooShort: "Пароль должен содержать не менее 12 символов.",
+        newPassword: getNewPasswordCopy("ru"),
         deviceLabelRequired: "Название устройства обязательно.",
         endpointRequired: "Введите адрес сервера синхронизации.",
         invalidEndpoint: "Введите корректный адрес сервера, IP-адрес или полный URL.",
@@ -4148,8 +4139,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Этот сервер синхронизации не принимает новые аккаунты. Войдите в существующий аккаунт.",
         loginInvalidLength:
           "Имя для входа должно содержать от 3 до 254 символов.",
-        passwordTooLong:
-          "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
         deviceLabelInvalidLength:
           "Название устройства должно содержать от 2 до 64 латинских символов; кириллица и эмодзи занимают больше места.",
         backupTooLarge:
@@ -4774,7 +4763,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         loginRequired: "El login es obligatorio.",
         accountIdInvalid: "Introduce el ID de cuenta de 16 caracteres (letras a-f y dígitos).",
         passwordRequired: "La contraseña es obligatoria.",
-        passwordTooShort: "La contraseña debe tener al menos 12 caracteres.",
+        newPassword: getNewPasswordCopy("es"),
         deviceLabelRequired: "La etiqueta del dispositivo es obligatoria.",
         endpointRequired: "Introduce un endpoint del servidor de sync.",
         invalidEndpoint: "Introduce un host, una IP o una URL completa válidos.",
@@ -4866,8 +4855,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Este servidor de sync no acepta cuentas nuevas. Inicia sesión en una cuenta existente.",
         loginInvalidLength:
           "Usa un login de 3 a 254 caracteres.",
-        passwordTooLong:
-          "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
         deviceLabelInvalidLength:
           "Usa una etiqueta del dispositivo de 2 a 64 caracteres, menos con letras no latinas o emoji.",
         backupTooLarge:
@@ -5495,7 +5482,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         loginRequired: "Il login è obbligatorio.",
         accountIdInvalid: "Inserisci l'ID account di 16 caratteri (lettere a-f e cifre).",
         passwordRequired: "La password è obbligatoria.",
-        passwordTooShort: "La password deve contenere almeno 12 caratteri.",
+        newPassword: getNewPasswordCopy("it"),
         deviceLabelRequired: "L'etichetta del dispositivo è obbligatoria.",
         endpointRequired: "Inserisci un endpoint del server di sync.",
         invalidEndpoint: "Inserisci un host, un IP o un URL completo validi.",
@@ -5587,8 +5574,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Questo server di sync non accetta nuovi account. Accedi invece a un account esistente.",
         loginInvalidLength:
           "Usa un login da 3 a 254 caratteri.",
-        passwordTooLong:
-          "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
         deviceLabelInvalidLength:
           "Usa un'etichetta del dispositivo da 2 a 64 caratteri, meno con lettere non latine o emoji.",
         backupTooLarge:
