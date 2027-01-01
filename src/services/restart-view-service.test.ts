@@ -32,6 +32,7 @@ const START_OVER: RestartQuestion = {
   hasRecords: true,
   lacksKnownBackup: false,
   otherDeviceMayHelp: false,
+  mayBeOutdated: false,
   finishesEarlier: false,
   isFirstBackup: false,
 };
@@ -219,6 +220,13 @@ describe("the question about this device's list", () => {
     expect(lines).toContain(copy.listAfter.replace("%d", "2"));
     expect(lines.join()).not.toContain(copy.listShown);
     expect(build({ ...PUT_BACK, backup: null }).confirmation).toBe(copy.confirmSend);
+  });
+
+  it("says first that the list of this device can be an older one", () => {
+    const empty = { ...PUT_BACK, list: "none", devices: [], backup: null } as const;
+    expect(said({ ...empty, mayBeOutdated: true })[0]).toBe(copy.mayBeOutdated);
+    expect(stressed({ ...empty, mayBeOutdated: true })).toContain(copy.mayBeOutdated);
+    expect(said(empty)).not.toContain(copy.mayBeOutdated);
   });
 
   it("takes the place of another list only after a word about a start-over elsewhere", () => {

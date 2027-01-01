@@ -350,8 +350,17 @@ export function isDiaryNewest({ own }: Pick<Restart, "own">): boolean {
 }
 
 /**
- * Whether the write can go out unasked: nothing at the server is lost by it, and the
- * diary here is the newest. A start-over of an earlier attempt goes out again over an own
+ * Whether this device's list can be behind the one that the cloud lost, with nothing left
+ * there to show it. Put back, an older list lets a removed device in again and brings an
+ * earlier phrase back into force.
+ */
+export function mayBeOutdated({ way, isManaged, server }: Restart): boolean {
+  return way === "put_back" && isManaged && server.length === 0;
+}
+
+/**
+ * Whether the write can go out unasked: nothing at the server is lost by it, the diary
+ * here is the newest, and the list is not put back over an empty cloud. A start-over of an earlier attempt goes out again over an own
  * server that holds nothing, because it can then replace nothing either: the server takes
  * it only while it is still empty. In the cloud it is asked about: the account service can
  * still name the lost list, and a start-over ends the way back for the device that has it.
@@ -361,6 +370,7 @@ export function needsNoAnswer(restart: Restart): boolean {
   const { entryHash, blob, isEarlierVersion } = server;
   if (way === "put_back") {
     return (
+      !mayBeOutdated(restart) &&
       isDiaryNewest(restart) &&
       (blob === null || blob.checksumSHA256 === held!.trust.backup?.checksum)
     );

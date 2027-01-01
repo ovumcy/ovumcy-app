@@ -28,6 +28,7 @@ import { findWaiting, isPhraseOf } from "./sync-state-remove";
 import {
   isDiaryNewest,
   isSameShownState,
+  mayBeOutdated,
   needsNoAnswer,
   needsPassword,
   type ReadRestartResult,
@@ -90,6 +91,11 @@ export type RestartQuestion = {
    * bring everything back by making a backup. Say so first: afterwards it is too late.
    */
   otherDeviceMayHelp: boolean;
+  /**
+   * With `put_back`: this device's list can be behind the one that the cloud lost, and
+   * nothing there shows it. Say so first: another device may hold the newer one.
+   */
+  mayBeOutdated: boolean;
   /** This finishes a start-over that was begun earlier, with the phrase shown for that. */
   finishesEarlier: boolean;
   /** This sends a first backup after all, with the phrase that was confirmed for it. */
@@ -418,6 +424,7 @@ function describeRestart(
     hasRecords,
     lacksKnownBackup: !isDiaryNewest(found),
     otherDeviceMayHelp: found.mayComeBack,
+    mayBeOutdated: mayBeOutdated(found),
     finishesEarlier: waiting !== null && !found.isFirstBackup,
     isFirstBackup: found.isFirstBackup,
   };
