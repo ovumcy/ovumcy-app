@@ -1,21 +1,24 @@
 import type { SyncAPIClient } from "../sync/sync-api-client";
+import { NEW_TYPED_PASSWORD, TYPED_PASSWORD } from "./typed-passwords";
 
 // One call per client method, so a transport sweep (redirect refusal, request
 // timeout) covers every endpoint; a new method fails the sweep's key check.
+// A method that can carry a password is called with one.
 export const SYNC_ENDPOINTS: Record<
   keyof SyncAPIClient,
   (client: SyncAPIClient) => Promise<unknown>
 > = {
   attachDevice: (c) => c.attachDevice("s", { deviceID: "d", deviceLabel: "Phone" }),
   listDevices: (c) => c.listDevices("s"),
-  removeDevice: (c) => c.removeDevice("s", { deviceID: "d" }),
+  removeDevice: (c) =>
+    c.removeDevice("s", { deviceID: "d" }, { currentPassword: TYPED_PASSWORD }),
   getBlob: (c) => c.getBlob("s"),
   getCapabilities: (c) => c.getCapabilities("s"),
   getRecoveryKey: (c) => c.getRecoveryKey("s"),
   getSession: (c) => c.getSession("s"),
-  login: (c) => c.login({ login: "a", password: "p" }),
+  login: (c) => c.login({ login: "a", password: TYPED_PASSWORD }),
   logout: (c) => c.logout("s"),
-  deleteAccount: (c) => c.deleteAccount("s", { currentPassword: "p" }),
+  deleteAccount: (c) => c.deleteAccount("s", { currentPassword: TYPED_PASSWORD }),
   putBlob: (c) =>
     c.putBlob("s", {
       schemaVersion: 3,
@@ -40,6 +43,7 @@ export const SYNC_ENDPOINTS: Record<
       blob: null,
       expectedEntry: null,
       replaced: null,
+      authorization: { currentPassword: TYPED_PASSWORD },
     }),
   replaceRecoveryPackage: (c) =>
     c.replaceRecoveryPackage("s", {
@@ -50,18 +54,9 @@ export const SYNC_ENDPOINTS: Record<
       expectedGeneration: 0,
     }),
   putRecoveryKey: (c) =>
-    c.putRecoveryKey("s", {
-      algorithm: "xchacha20poly1305",
-      kdf: "bip39_seed_hkdf_sha256",
-      mnemonicWordCount: 12,
-      wrapNonceHex: "00",
-      wrappedMasterKeyHex: "00",
-      phraseFingerprintHex: "00",
-      updatedAt: "2026-01-01T00:00:00Z",
-    } as never),
-  rekey: (c) =>
-    c.rekey("s", {
-      recoveryKey: {
+    c.putRecoveryKey(
+      "s",
+      {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
         mnemonicWordCount: 12,
@@ -70,18 +65,37 @@ export const SYNC_ENDPOINTS: Record<
         phraseFingerprintHex: "00",
         updatedAt: "2026-01-01T00:00:00Z",
       } as never,
-      blob: { schemaVersion: 3, generation: 1, checksumSHA256: "00", ciphertextBase64: "AA==" },
-      expectedGeneration: 0,
-    }),
-  register: (c) => c.register({ login: "a", password: "p" }),
-  changePassword: (c) => c.changePassword("s", { currentPassword: "p", newPassword: "q" }),
+      { currentPassword: TYPED_PASSWORD },
+    ),
+  rekey: (c) =>
+    c.rekey(
+      "s",
+      {
+        recoveryKey: {
+          algorithm: "xchacha20poly1305",
+          kdf: "bip39_seed_hkdf_sha256",
+          mnemonicWordCount: 12,
+          wrapNonceHex: "00",
+          wrappedMasterKeyHex: "00",
+          phraseFingerprintHex: "00",
+          updatedAt: "2026-01-01T00:00:00Z",
+        } as never,
+        blob: { schemaVersion: 3, generation: 1, checksumSHA256: "00", ciphertextBase64: "AA==" },
+        expectedGeneration: 0,
+      },
+      { currentPassword: TYPED_PASSWORD },
+    ),
+  register: (c) => c.register({ login: "a", password: TYPED_PASSWORD }),
+  changePassword: (c) =>
+    c.changePassword("s", { currentPassword: TYPED_PASSWORD, newPassword: NEW_TYPED_PASSWORD }),
   forgotPassword: (c) => c.forgotPassword({ login: "a", recoveryCode: "r" }),
-  resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword: "q" }),
+  resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword: NEW_TYPED_PASSWORD }),
   cancelPendingPasswordReset: (c) =>
-    c.cancelPendingPasswordReset("s", { currentPassword: "p", code: "123456" }),
-  regenerateRecoveryCode: (c) => c.regenerateRecoveryCode("s", { currentPassword: "p" }),
-  startTOTPEnrollment: (c) => c.startTOTPEnrollment("s", { currentPassword: "p" }),
+    c.cancelPendingPasswordReset("s", { currentPassword: TYPED_PASSWORD, code: "123456" }),
+  regenerateRecoveryCode: (c) =>
+    c.regenerateRecoveryCode("s", { currentPassword: TYPED_PASSWORD }),
+  startTOTPEnrollment: (c) => c.startTOTPEnrollment("s", { currentPassword: TYPED_PASSWORD }),
   verifyTOTPEnrollment: (c) => c.verifyTOTPEnrollment("s", { code: "123456" }),
-  disableTOTP: (c) => c.disableTOTP("s", { currentPassword: "p", code: "123456" }),
+  disableTOTP: (c) => c.disableTOTP("s", { currentPassword: TYPED_PASSWORD, code: "123456" }),
   completeTOTPChallenge: (c) => c.completeTOTPChallenge({ challengeID: "c", code: "123456" }),
 };

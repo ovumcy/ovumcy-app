@@ -41,3 +41,65 @@ flowchart LR
 What never leaves the device: the recovery phrase, the master key in clear, the local-data key, the device's private keys, partner keys `K_invite` and `K_grant`, and any health record in clear. The app sends no analytics, advertising identifier, custom User-Agent, app-version header or device-id header; the platform's HTTP stack adds its own default User-Agent.
 
 Changes planned by stage (see [REMEDIATION_ROADMAP.md](REMEDIATION_ROADMAP.md)): DF-1 gains padding, a counter instead of wall-clock time, a device signature and a header chain (C, M); DF-2 becomes the recovery package v2 sealed to a phrase-derived public key, sent directly to the sync server also for hosted accounts, together with the backup key sealed to each listed device (R); DF-3 becomes the signed registry with encrypted labels and device public keys (D, M); DF-4 moves to OPAQUE (A); DF-5 first gains the newest registry entry's hash, the new recovery-key tag and a one-use permission for a phrase change or a start-over (D, R); DF-5, DF-6 and DF-7 are then replaced by unlinkable tokens redeemed at the sync server (U); DF-8 and DF-9 get partner-share decorrelation and padding (M).
+
+## Where the app uses the account password
+
+Every request that carries the password today (DF-4), and what takes its place when unit O6 of the [roadmap](REMEDIATION_ROADMAP.md) is done. Until then the password travels inside TLS. A proof begins with `POST /auth/opaque/start` and goes out in the header `Ovumcy-Proof`; a record begins with `POST /auth/opaque/register` and goes out in the body ([specification](CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md), section 2.6.1). `src/sync/password-uses.test.ts` calls every method of both API clients and holds the two tables to what they send. No other code of the app sends a password.
+
+### Self-hosted sync server
+
+| Method of `sync-api-client` | Request | Where the password is typed | In its place |
+| --- | --- | --- | --- |
+| `register` | `POST /auth/register` | Backup & sync, new account | record |
+| `login` | `POST /auth/login` | Backup & sync, sign-in, also with the recovery phrase | proof `sign-in` |
+| `changePassword` | `POST /auth/change-password` | Account security; the present and the new one | proof `change-password` with a record |
+| `resetPassword` | `POST /auth/reset-password` | Account security, after the recovery code | record, with the reset token |
+| `cancelPendingPasswordReset` | `DELETE /account/pending-reset` | Account security, the warning of a waiting reset | proof `cancel-reset` |
+| `regenerateRecoveryCode` | `POST /auth/recovery-code/regenerate` | Account security | proof `recovery-code` |
+| `startTOTPEnrollment` | `POST /auth/totp/enroll` | Account security, two-factor on | proof `totp-enroll` |
+| `disableTOTP` | `POST /auth/totp/disable` | Account security, two-factor off | proof `totp-disable` |
+| `deleteAccount` | `DELETE /account` | Backup & sync, deletion of the account | proof `delete-account` |
+| `removeDevice` | `DELETE /sync/devices/{device_id}` | the card under the device list, after the server has asked; the first try carries none | proof `remove-device` for that device |
+| `putRecoveryKey` | `PUT /sync/recovery-key` | not typed again at a registration; at an upload in the card, after the server has asked | proof `recovery-key` |
+| `rekey` | `PUT /sync/rekey` | the same card, at an upload under a new key | proof `rekey` |
+| `writeState` | `POST /sync/state` | protocol 2: a new recovery phrase or a start-over; every other write carries none | proof `state-write` |
+
+### Ovumcy Cloud account service
+
+| Method of `managed-cloud-api-client` | Request | Where the password is typed | In its place |
+| --- | --- | --- | --- |
+| `register` | `POST /auth/register` | Backup & sync, new account | record; the service names the new Account ID with it |
+| `login` | `POST /auth/login` | Backup & sync, sign-in, also with the recovery phrase | proof `sign-in` |
+| `upgradeGuestAccount` | `POST /account/upgrade` | Backup & sync, a partner's guest account gets a password | record, with the guest's session |
+| `changePassword` | `POST /auth/change-password` | Account security; the present and the new one | proof `change-password` with a record |
+| `resetPassword` | `POST /auth/reset-password` | Account security, after the recovery code | record, with the reset token |
+| `cancelPendingPasswordReset` | `DELETE /account/pending-reset` | Account security, the warning of a waiting reset | proof `cancel-reset` |
+| `regenerateRecoveryCode` | `POST /auth/recovery-code/regenerate` | Account security | proof `recovery-code` |
+| `startTOTPEnrollment` | `POST /auth/totp/enroll` | Account security, two-factor on | proof `totp-enroll` |
+| `disableTOTP` | `POST /auth/totp/disable` | Account security, two-factor off | proof `totp-disable` |
+| `deleteAccount` | `DELETE /account` | Backup & sync, deletion of the account; a guest has no password and sends none | proof `delete-account` |
+| `replaceRecoveryKey` | `PUT /account/recovery-key` | Backup & sync, change of the recovery phrase | proof `recovery-key` |
+| `issueStatePermission` | `POST /account/state-permission` | protocol 2: a new recovery phrase or a start-over | proof `state-permission` |
+
+### What a refusal will say to the person
+
+For both servers, unless the line names one. A refused proof leaves the diary, the keys and the session on the phone as they were.
+
+| What happened | What the app does | What the person reads |
+| --- | --- | --- |
+| The server's answer does not open with this password, at a sign-in | sends nothing more | name or password is wrong, and an account made with an earlier version needs one reset with the recovery code. The app cannot tell the two apart and says so |
+| The same for an action while signed in | sends nothing more | the current password is wrong |
+| `password_reset_required` | nothing | this account needs one password reset with the recovery code; the diary stays on the phone |
+| `proof_expired` | begins again by itself, once; the second time it stops | it did not work, try again |
+| `proof_used`, or no answer to the action | never repeats it by itself; reads the state where there is one to read | the action may have been done, and how to find out |
+| The server did not prove itself | never repeats it | the server could not show that it is the right one; nothing was changed |
+| `server_name_not_allowed` | nothing | the server does not accept this address, and which name its operator has to list |
+| No such route, a page, or an answer of another form | nothing; there is no other way to sign in | the server has to be updated, or something else answered; never that the password is wrong |
+| `opaque_not_configured` (cloud) | nothing | the service has a fault, try later |
+| `rate_limited` | nothing | it is a wait, and how long. After a reset the app does not suggest another one, but the sign-in from a device that is attached, where there is one |
+| Too little memory, or no key stretching on the phone | nothing | this phone could not do it now; never that the password is wrong |
+| An unknown key-stretching profile | nothing | the app has to be updated |
+| A missing or wrong code of the second factor | nothing; the next try makes a new proof | as today |
+| `registration_failed` | cloud: begins again by itself, once, because the new Account ID was taken meanwhile | self-hosted: as today |
+
+`scripts/release-account-smoke.mjs` checks the hosted service before a release and is no part of the app. It sends the passwords of its own throwaway accounts and has to change before the servers refuse password fields (unit O8).
