@@ -310,6 +310,7 @@ function PhraseStatement({
     );
   }
   const list = view?.status === "shown" ? view.list : null;
+  const { howToEnd } = statement.isFirstBackup ? restartCopy.firstBackup : waiting;
   return (
     <FeatureCard testID="phrase-undecided" title={waiting.title}>
       {statement.lines.map((line) => (
@@ -317,7 +318,7 @@ function PhraseStatement({
           {line}
         </Text>
       ))}
-      <Text style={styles.body}>{waiting.howToEnd.replace("%s", () => uploadLabel)}</Text>
+      <Text style={styles.body}>{howToEnd.replace("%s", () => uploadLabel)}</Text>
       {list && list.waitingRemoval.length > 0 ? (
         <Text style={styles.body} testID="phrase-undecided-removes">
           {[

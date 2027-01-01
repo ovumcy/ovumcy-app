@@ -39,6 +39,8 @@ export type PhraseStatement = {
   isUndecided: boolean;
   /** A start-over is what waits or has arrived: only its own run finishes it. */
   isStartOver: boolean;
+  /** What waits sends a first backup: there is no second phrase to ask for. */
+  isFirstBackup: boolean;
   lines: string[];
   /** For the sync screen, which leads to the list for the rest. */
   summary: string[];
@@ -66,9 +68,17 @@ export function describePhraseReport(
   const { news: startOver, result: restarted, firstBackup } = restart;
   const isStartOver = news === null ? isShownForStartOver : isNewsOfStartOver(news);
   if (news?.status === "undecided" || (newPhrase === "unknown" && news === null)) {
-    const ofStartOver = isFirstBackupWaiting(news) ? firstBackup : startOver;
+    const isFirstBackup = isFirstBackupWaiting(news);
+    const ofStartOver = isFirstBackup ? firstBackup : startOver;
     const undecided = [isStartOver ? ofStartOver.undecided : result.undecided];
-    return { isUndecided: true, isStartOver, lines: undecided, summary: undecided, told: null };
+    return {
+      isUndecided: true,
+      isStartOver,
+      isFirstBackup,
+      lines: undecided,
+      summary: undecided,
+      told: null,
+    };
   }
   if (newPhrase === null && news === null) {
     return null;
@@ -118,6 +128,7 @@ export function describePhraseReport(
   return {
     isUndecided: false,
     isStartOver,
+    isFirstBackup: false,
     lines: [...main, ...details],
     summary: main,
     told: news?.told ?? null,
