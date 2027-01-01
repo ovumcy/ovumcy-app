@@ -1,5 +1,22 @@
+import { acceptedPassword } from "../test/accepted-password";
+import { answerFirstSteps, PASSWORD } from "../test/opaque-server";
 import { createSyncAPIClient } from "./sync-api-client";
 import type { WrappedSyncKeyMetadata } from "./sync-contract";
+
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
+
+/** A client whose proofs succeed; the given fetch sees and answers all the other requests. */
+const createClient = (baseURL: string, fetchImpl: typeof fetch) =>
+  createSyncAPIClient(baseURL, answerFirstSteps(fetchImpl));
 
 describe("sync-api-client", () => {
   it('sets redirect: "error" on every request so a 3xx cannot leak the bearer session token', async () => {
@@ -11,11 +28,11 @@ describe("sync-api-client", () => {
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient(
+    const client = createClient(
       "https://sync.ovumcy.cloud",
       typedFetchMock,
     );
-    await client.login({ login: "alice@example.com", password: "pw" });
+    await client.login({ login: "alice@example.com", password: PASSWORD });
     await client.logout("session-1");
     await client.getCapabilities("session-1");
 
@@ -61,10 +78,10 @@ describe("sync-api-client", () => {
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
     const loginResult = await client.login({
       login: "alice@example.com",
-      password: "correct horse battery staple",
+      password: PASSWORD,
     });
     const capabilitiesResult = await client.getCapabilities("session-1");
 
@@ -146,7 +163,7 @@ describe("sync-api-client", () => {
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient("http://127.0.0.1:8080", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080", typedFetchMock);
     const deviceResult = await client.attachDevice("session-1", {
       deviceID: "device-1",
       deviceLabel: "Pixel 7",
@@ -222,7 +239,7 @@ describe("sync-api-client", () => {
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient("http://127.0.0.1:8080", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080", typedFetchMock);
 
     await expect(client.listDevices("session-1")).resolves.toEqual({
       ok: true,
@@ -268,7 +285,7 @@ describe("sync-api-client", () => {
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient("http://127.0.0.1:8080", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080", typedFetchMock);
 
     await expect(client.listDevices("session-1")).resolves.toEqual({
       ok: false,
@@ -293,7 +310,7 @@ describe("sync-api-client", () => {
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient("http://127.0.0.1:8080", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080", typedFetchMock);
 
     await expect(
       client.removeDevice("session-1", { deviceID: "device-2" }),
@@ -324,10 +341,10 @@ describe("sync-api-client", () => {
       .mockRejectedValue(new Error("socket hang up"));
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
 
-    const client = createSyncAPIClient("http://127.0.0.1:8080", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080", typedFetchMock);
 
     await expect(
-      client.login({ login: "alice@example.com", password: "secret" }),
+      client.login({ login: "alice@example.com", password: PASSWORD }),
     ).resolves.toEqual({
       ok: false,
       errorCode: "network_failed",
@@ -372,7 +389,7 @@ describe("sync-api-client", () => {
         ),
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080", typedFetchMock);
 
     await expect(client.getRecoveryKey("session-1")).resolves.toEqual({
       ok: true,
@@ -437,11 +454,11 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.register({
       login: "owner@example.com",
-      password: "correct horse battery staple",
+      password: acceptedPassword(PASSWORD),
     });
 
     expect(result).toEqual({
@@ -467,11 +484,11 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.login({
       login: "owner@example.com",
-      password: "correct horse battery staple",
+      password: PASSWORD,
     });
 
     expect(result.ok).toBe(true);
@@ -488,11 +505,11 @@ describe("sync-api-client", () => {
       }),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.changePassword("session-1", {
-      currentPassword: "old password 12345",
-      newPassword: "new password 12345",
+      currentPassword: PASSWORD,
+      newPassword: acceptedPassword("new password 12345"),
     });
 
     // A server that predates recovery-code rotation sends no code.
@@ -501,12 +518,9 @@ describe("sync-api-client", () => {
     expect(call?.[0]).toBe("http://127.0.0.1:8080/auth/change-password");
     const headers = call?.[1]?.headers as Headers;
     expect(headers.get("Authorization")).toBe("Bearer session-1");
-    expect(call?.[1]?.body).toBe(
-      JSON.stringify({
-        current_password: "old password 12345",
-        new_password: "new password 12345",
-      }),
-    );
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      registration_record: expect.any(String),
+    });
   });
 
   it("returns the recovery code the server rotated on a password change", async () => {
@@ -517,22 +531,19 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.changePassword("session-1", {
-      currentPassword: "old password 12345",
-      newPassword: "new password 12345",
+      currentPassword: PASSWORD,
+      newPassword: acceptedPassword("new password 12345"),
       code: "123456",
     });
 
     expect(result).toEqual({ ok: true, recoveryCode: "ABCD-EFGH-IJKL" });
-    expect(typedFetchMock.mock.calls[0]?.[1]?.body).toBe(
-      JSON.stringify({
-        current_password: "old password 12345",
-        new_password: "new password 12345",
-        code: "123456",
-      }),
-    );
+    expect(JSON.parse(String(typedFetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      registration_record: expect.any(String),
+      code: "123456",
+    });
   });
 
   it("refuses a change-password answer whose recovery code is not a string", async () => {
@@ -543,12 +554,12 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     await expect(
       client.changePassword("session-1", {
-        currentPassword: "old password 12345",
-        newPassword: "new password 12345",
+        currentPassword: PASSWORD,
+        newPassword: acceptedPassword("new password 12345"),
       }),
     ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
   });
@@ -567,32 +578,22 @@ describe("sync-api-client", () => {
           status: 400,
           headers: { "Content-Type": "application/json" },
         }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: "new_password_must_differ" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        }),
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const a = await client.changePassword("session-1", {
-      currentPassword: "wrong",
-      newPassword: "new password 12345",
+      currentPassword: PASSWORD,
+      newPassword: acceptedPassword("new password 12345"),
     });
     const b = await client.changePassword("session-1", {
-      currentPassword: "old password 12345",
-      newPassword: "short",
-    });
-    const c = await client.changePassword("session-1", {
-      currentPassword: "same password",
-      newPassword: "same password",
+      currentPassword: PASSWORD,
+      newPassword: acceptedPassword("short"),
     });
 
-    expect(a).toEqual({ ok: false, errorCode: "invalid_current_password" });
+    // The app knows by then that the password was right.
+    expect(a).toEqual({ ok: false, errorCode: "proof_refused" });
     expect(b).toEqual({ ok: false, errorCode: "weak_new_password" });
-    expect(c).toEqual({ ok: false, errorCode: "new_password_must_differ" });
   });
 
   it("forgot-password returns reset token on success", async () => {
@@ -606,7 +607,7 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.forgotPassword({
       login: "owner@example.com",
@@ -636,7 +637,7 @@ describe("sync-api-client", () => {
       }),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.forgotPassword({
       login: "ghost@example.com",
@@ -657,11 +658,11 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.resetPassword({
       resetToken: "reset-token-1",
-      newPassword: "new password 12345",
+      newPassword: acceptedPassword("new password 12345"),
     });
 
     expect(result).toEqual({
@@ -686,15 +687,15 @@ describe("sync-api-client", () => {
         }),
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const a = await client.resetPassword({
       resetToken: "bad-token",
-      newPassword: "new password 12345",
+      newPassword: acceptedPassword("new password 12345"),
     });
     const b = await client.resetPassword({
       resetToken: "reset-token-1",
-      newPassword: "short",
+      newPassword: acceptedPassword("short"),
     });
 
     expect(a).toEqual({ ok: false, errorCode: "invalid_reset_token" });
@@ -709,10 +710,10 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.regenerateRecoveryCode("session-1", {
-      currentPassword: "correct password 12345",
+      currentPassword: PASSWORD,
     });
 
     expect(result).toEqual({
@@ -725,9 +726,7 @@ describe("sync-api-client", () => {
     );
     const headers = call?.[1]?.headers as Headers;
     expect(headers.get("Authorization")).toBe("Bearer session-1");
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
-      current_password: "correct password 12345",
-    });
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({});
   });
 
   it("regenerate-recovery-code sends the TOTP code in the body", async () => {
@@ -738,10 +737,10 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     await client.regenerateRecoveryCode("session-1", {
-      currentPassword: "correct password 12345",
+      currentPassword: PASSWORD,
       code: "123456",
     });
 
@@ -749,10 +748,7 @@ describe("sync-api-client", () => {
     expect(call?.[0]).toBe(
       "http://127.0.0.1:8080/auth/recovery-code/regenerate",
     );
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
-      current_password: "correct password 12345",
-      code: "123456",
-    });
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ code: "123456" });
   });
 
   it("regenerate-recovery-code maps totp_replayed", async () => {
@@ -763,34 +759,14 @@ describe("sync-api-client", () => {
       }),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.regenerateRecoveryCode("session-1", {
-      currentPassword: "correct password 12345",
+      currentPassword: PASSWORD,
       code: "123456",
     });
 
     expect(result).toEqual({ ok: false, errorCode: "totp_replayed" });
-  });
-
-  it("regenerate-recovery-code maps invalid_current_password", async () => {
-    const fetchMock = jest.fn().mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: "invalid_current_password" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
-    const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
-
-    const result = await client.regenerateRecoveryCode("session-1", {
-      currentPassword: "wrong",
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      errorCode: "invalid_current_password",
-    });
   });
 
   it("maps a login response that defers to the TOTP challenge", async () => {
@@ -809,11 +785,11 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.login({
       login: "alice@example.com",
-      password: "correct horse battery staple",
+      password: PASSWORD,
     });
 
     expect(result).toEqual({
@@ -842,10 +818,10 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.startTOTPEnrollment("session-1", {
-      currentPassword: "correct horse battery staple",
+      currentPassword: PASSWORD,
     });
 
     expect(result).toEqual({
@@ -870,7 +846,7 @@ describe("sync-api-client", () => {
       }),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.verifyTOTPEnrollment("session-1", {
       code: "123456",
@@ -890,7 +866,7 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.verifyTOTPEnrollment("session-1", {
       code: "123456",
@@ -910,7 +886,7 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.verifyTOTPEnrollment("session-1", {
       code: "123456",
@@ -927,7 +903,7 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.verifyTOTPEnrollment("session-1", {
       code: "123456",
@@ -944,7 +920,7 @@ describe("sync-api-client", () => {
       }),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.verifyTOTPEnrollment("session-1", {
       code: "000000",
@@ -967,13 +943,13 @@ describe("sync-api-client", () => {
         }),
       );
       const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-      const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+      const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
       const result =
         method === "verifyTOTPEnrollment"
           ? await client.verifyTOTPEnrollment("session-1", { code: "123456" })
           : await client.disableTOTP("session-1", {
-              currentPassword: "very secure password",
+              currentPassword: PASSWORD,
               code: "123456",
             });
 
@@ -998,7 +974,7 @@ describe("sync-api-client", () => {
           headers: { "Content-Type": "application/json" },
         }),
       );
-      const client = createSyncAPIClient(
+      const client = createClient(
         "http://127.0.0.1:8080/",
         fetchMock as jest.MockedFunction<typeof fetch>,
       );
@@ -1018,7 +994,7 @@ describe("sync-api-client", () => {
           headers: { "Content-Type": "application/json" },
         }),
       );
-      const client = createSyncAPIClient(
+      const client = createClient(
         "http://127.0.0.1:8080/",
         fetchMock as jest.MockedFunction<typeof fetch>,
       );
@@ -1037,18 +1013,18 @@ describe("sync-api-client", () => {
       expect(result).toEqual({ ok: false, errorCode: "invalid_current_password" });
     });
 
-    it("sends the password and trimmed code in the body only", async () => {
+    it("sends the trimmed code in the body only, and no password", async () => {
       const logSpies = (["log", "info", "warn", "error", "debug"] as const).map(
         (level) => jest.spyOn(console, level).mockImplementation(() => {}),
       );
       try {
         const { body, url } = await sentBody({
-          currentPassword: "pw-under-test",
+          currentPassword: PASSWORD,
           code: " 123456 ",
         });
 
-        expect(body).toMatchObject({ current_password: "pw-under-test", code: "123456" });
-        expect(url).not.toContain("pw-under-test");
+        expect(body).toMatchObject({ code: "123456" });
+        expect(JSON.stringify(body)).not.toContain(PASSWORD);
         expect(url).not.toContain("123456");
         for (const spy of logSpies) {
           expect(spy).not.toHaveBeenCalled();
@@ -1059,9 +1035,9 @@ describe("sync-api-client", () => {
     });
 
     it("omits an empty code", async () => {
-      const { body } = await sentBody({ currentPassword: "pw", code: "  " });
+      const { body } = await sentBody({ currentPassword: PASSWORD, code: "  " });
 
-      expect(body).toHaveProperty("current_password", "pw");
+      expect(body).not.toHaveProperty("current_password");
       expect(body).not.toHaveProperty("code");
     });
   });
@@ -1078,7 +1054,7 @@ describe("sync-api-client", () => {
       ),
     );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     const result = await client.completeTOTPChallenge({
       challengeID: "challenge-1",
@@ -1116,7 +1092,7 @@ describe("sync-api-client", () => {
         }),
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     await expect(client.getSession("session-1")).resolves.toEqual({
       ok: true,
@@ -1132,7 +1108,7 @@ describe("sync-api-client", () => {
     );
   });
 
-  it("deletes the self-hosted account with the password in a JSON DELETE /account body and accepts the documented answer", async () => {
+  it("deletes the self-hosted account with a JSON DELETE /account and accepts the documented answer", async () => {
     const fetchMock = jest
       .fn()
       .mockResolvedValueOnce(
@@ -1141,10 +1117,10 @@ describe("sync-api-client", () => {
         }),
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     await expect(
-      client.deleteAccount("session-1", { currentPassword: "pw-1", code: "  " }),
+      client.deleteAccount("session-1", { currentPassword: PASSWORD, code: "  " }),
     ).resolves.toEqual({
       ok: true,
     });
@@ -1155,11 +1131,11 @@ describe("sync-api-client", () => {
     expect(headers.get("Authorization")).toBe("Bearer session-1");
     expect(headers.get("Content-Type")).toBe("application/json");
     // A blank code is not sent: the server would read it as a wrong code.
-    expect(call?.[1]?.body).toBe(JSON.stringify({ current_password: "pw-1" }));
+    expect(call?.[1]?.body).toBe("{}");
     expect((call?.[1] as RequestInit).redirect).toBe("error");
   });
 
-  it("sends the trimmed TOTP code with the password on account deletion", async () => {
+  it("sends the trimmed TOTP code on account deletion", async () => {
     const fetchMock = jest
       .fn()
       .mockResolvedValueOnce(
@@ -1169,24 +1145,22 @@ describe("sync-api-client", () => {
         }),
       );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
     await expect(
-      client.deleteAccount("session-1", { currentPassword: "pw-1", code: " 123456 " }),
+      client.deleteAccount("session-1", { currentPassword: PASSWORD, code: " 123456 " }),
     ).resolves.toEqual({ ok: true });
-    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
-      JSON.stringify({ current_password: "pw-1", code: "123456" }),
-    );
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ code: "123456" }));
   });
 
-  it("sends only the password on a device removal step-up with a blank code", async () => {
+  it("sends an empty object on a device removal step-up with a blank code", async () => {
     const fetchMock = jest.fn().mockResolvedValueOnce(
       new Response(JSON.stringify({ status: "removed" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080/",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1195,13 +1169,11 @@ describe("sync-api-client", () => {
       client.removeDevice(
         "session-1",
         { deviceID: "device-2" },
-        { currentPassword: "pw-1", code: "  " },
+        { currentPassword: PASSWORD, code: "  " },
       ),
     ).resolves.toEqual({ ok: true });
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("DELETE");
-    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
-      JSON.stringify({ current_password: "pw-1" }),
-    );
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe("{}");
   });
 
   it("maps deleteAccount error keys, including unauthorized and network failure", async () => {
@@ -1215,9 +1187,9 @@ describe("sync-api-client", () => {
       )
       .mockRejectedValueOnce(new Error("offline"));
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
-    const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
+    const client = createClient("http://127.0.0.1:8080/", typedFetchMock);
 
-    const stepUp = { currentPassword: "pw-1" };
+    const stepUp = { currentPassword: PASSWORD };
     await expect(client.deleteAccount("session-1", stepUp)).resolves.toEqual({
       ok: false,
       errorCode: "unauthorized",
@@ -1253,13 +1225,13 @@ describe("sync-api-client", () => {
     ],
   ])("refuses %s as a successful account deletion", async (_name, make) => {
     const fetchMock = jest.fn().mockResolvedValueOnce(make());
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080/",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
 
     await expect(
-      client.deleteAccount("session-1", { currentPassword: "pw-1" }),
+      client.deleteAccount("session-1", { currentPassword: PASSWORD }),
     ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
   });
 
@@ -1286,11 +1258,11 @@ describe("sync-api-client", () => {
           },
         }),
       );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080/",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
-    const input = { login: "user", password: "pw" };
+    const input = { login: "user", password: PASSWORD };
 
     await expect(client.login(input)).resolves.toEqual({
       ok: false,
@@ -1312,7 +1284,7 @@ describe("sync-api-client", () => {
           headers: { "Content-Type": "application/json" },
         }),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080/",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1380,7 +1352,7 @@ describe("sync-api-client", () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080/",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1388,7 +1360,7 @@ describe("sync-api-client", () => {
     const result = await client.rekey(
       "session-1",
       { recoveryKey: REKEY_PACKAGE, blob: REKEY_BLOB, expectedGeneration: 0 },
-      { currentPassword: "pw", code: " 123456 " },
+      { currentPassword: PASSWORD, code: " 123456 " },
     );
 
     expect(result).toEqual({
@@ -1421,7 +1393,6 @@ describe("sync-api-client", () => {
         ciphertext_base64: "AA==",
       },
       expected_generation: 0,
-      current_password: "pw",
       code: "123456",
     });
   });
@@ -1434,7 +1405,7 @@ describe("sync-api-client", () => {
           headers: { "Content-Type": "application/json" },
         }),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1459,13 +1430,13 @@ describe("sync-api-client", () => {
         headers: { "Content-Type": "application/json" },
       }),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
 
     await expect(
-      client.regenerateRecoveryCode("session-1", { currentPassword: "current password" }),
+      client.regenerateRecoveryCode("session-1", { currentPassword: PASSWORD }),
     ).resolves.toEqual({ ok: false, errorCode: "recovery_code_changed" });
   });
 
@@ -1476,7 +1447,7 @@ describe("sync-api-client", () => {
         headers: { "Content-Type": "application/json" },
       }),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1497,7 +1468,7 @@ describe("sync-api-client", () => {
         headers: { "Content-Type": "application/json" },
       }),
     );
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1535,7 +1506,7 @@ describe("sync-api-client", () => {
       .mockResolvedValueOnce(respond({ ...document, [wire]: true }))
       .mockResolvedValueOnce(respond({ ...document, [wire]: false }))
       .mockResolvedValueOnce(respond({ ...document, [wire]: "yes" }));
-    const client = createSyncAPIClient(
+    const client = createClient(
       "http://127.0.0.1:8080",
       fetchMock as jest.MockedFunction<typeof fetch>,
     );
@@ -1567,7 +1538,7 @@ describe("sync-api-client", () => {
       ...named,
     };
     const answer = new Response(JSON.stringify(body), { status: 200 });
-    const client = createSyncAPIClient("http://127.0.0.1:8080", async () => answer);
+    const client = createClient("http://127.0.0.1:8080", async () => answer);
 
     const result = await client.getCapabilities("session-1");
     expect(result.ok && result.capabilities.protocolVersions).toEqual(protocolVersions);
@@ -1592,7 +1563,7 @@ describe("sync-api-client", () => {
         headers: { "Content-Length": String(CAP + 1) },
       });
       const textSpy = jest.spyOn(response, "text");
-      const client = createSyncAPIClient(
+      const client = createClient(
         "https://sync.ovumcy.cloud",
         jest.fn().mockResolvedValue(response) as unknown as typeof fetch,
       );
@@ -1614,7 +1585,7 @@ describe("sync-api-client", () => {
         },
       });
       let signal: AbortSignal | undefined;
-      const client = createSyncAPIClient(
+      const client = createClient(
         "https://sync.ovumcy.cloud",
         jest.fn(async (_url: string, init: RequestInit) => {
           signal = init.signal ?? undefined;
@@ -1631,7 +1602,7 @@ describe("sync-api-client", () => {
     });
 
     it("still parses a body within the cap", async () => {
-      const client = createSyncAPIClient(
+      const client = createClient(
         "https://sync.ovumcy.cloud",
         jest
           .fn()

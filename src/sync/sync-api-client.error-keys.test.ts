@@ -1,8 +1,21 @@
+import { acceptedPassword } from "../test/accepted-password";
+import { answerFirstSteps, PASSWORD } from "../test/opaque-server";
 import {
   createSyncAPIClient,
   mapServerErrorKey,
   parseRetryAfterSeconds,
 } from "./sync-api-client";
+
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
 
 function errorResponse(
   status: number,
@@ -42,6 +55,11 @@ describe("mapServerErrorKey", () => {
     ["recovery_key_conflict", 409, "recovery_key_conflict"],
     ["managed_bridge_disabled", 503, "generic"],
     ["internal_error", 500, "generic"],
+    ["password_reset_required", 409, "password_reset_required"],
+    ["proof_expired", 409, "proof_expired"],
+    ["proof_used", 409, "proof_used"],
+    ["server_name_not_allowed", 403, "server_name_not_allowed"],
+    ["invalid_proof", 400, "generic"],
     [undefined, 503, "server_busy"],
     [undefined, 502, "generic"],
     ["a_key_added_later", 400, "generic"],
@@ -103,7 +121,7 @@ describe("sync API client failures", () => {
     ["listDevices", (c) => c.listDevices("s")],
     ["getRecoveryKey", (c) => c.getRecoveryKey("s")],
     ["putRecoveryKey", (c) => c.putRecoveryKey("s", blobInput as never)],
-    ["disableTOTP", (c) => c.disableTOTP("s", { currentPassword: "p", code: "123456" })],
+    ["disableTOTP", (c) => c.disableTOTP("s", { currentPassword: PASSWORD, code: "123456" })],
   ])("carries Retry-After seconds on a rate-limited %s", async (_name, call) => {
     const fetchImpl = jest
       .fn()
@@ -111,7 +129,7 @@ describe("sync API client failures", () => {
         errorResponse(429, JSON.stringify({ error: "rate_limited" }), { "Retry-After": "45" }),
       );
 
-    await expect(call(createSyncAPIClient("https://sync.example", fetchImpl))).resolves.toEqual({
+    await expect(call(createSyncAPIClient("https://sync.example", answerFirstSteps(fetchImpl)))).resolves.toEqual({
       ok: false,
       errorCode: "rate_limited",
       retryAfterSeconds: 45,
@@ -127,8 +145,8 @@ describe("sync API client failures", () => {
     );
 
     await expect(
-      createSyncAPIClient("https://sync.example", fetchImpl).disableTOTP("s", {
-        currentPassword: "p",
+      createSyncAPIClient("https://sync.example", answerFirstSteps(fetchImpl)).disableTOTP("s", {
+        currentPassword: PASSWORD,
         code: "123456",
       }),
     ).resolves.toEqual({ ok: true });
@@ -177,8 +195,8 @@ describe("sync API client failures", () => {
     const client = createSyncAPIClient("https://sync.example", fetchImpl);
 
     await expect(
-      client.register({ login: "alice", password: "correct horse battery" }),
-    ).resolves.toEqual({ ok: false, errorCode: "registration_disabled" });
+      client.register({ login: "alice", password: acceptedPassword(PASSWORD) }),
+    ).resolves.toEqual({ ok: false, errorCode: "registration_disabled", notSent: true });
     await expect(client.listDevices("session-1")).resolves.toEqual({
       ok: false,
       errorCode: "sync_disabled",

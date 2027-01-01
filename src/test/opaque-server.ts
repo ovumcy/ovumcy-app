@@ -97,6 +97,7 @@ export function createOpaqueServer() {
         const confirm = confirmAction(sessionKey, { purpose, target: server.target, body });
         const expected = `${TICKET}.${fromByteArray(expectedKe3)}.${fromByteArray(confirm)}`;
         accepted.push(request.proof === expected);
+        session = undefined;
       }
       return server.actionAnswers.shift() ?? json({ done: true });
     },
@@ -104,3 +105,24 @@ export function createOpaqueServer() {
   return server;
 }
 export type OpaqueServer = ReturnType<typeof createOpaqueServer>;
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * A `fetch` with the server's half in front: the first steps are answered here, and every
+ * other request goes on to `answer`.
+ */
+export function answerFirstSteps(answer: Fetch, server: OpaqueServer = createOpaqueServer()): Fetch {
+  return async (url, init) => {
+    const { pathname: path } = new URL(url);
+    const request: ProofRequest = {
+      method: init.method as ProofRequest["method"],
+      path,
+      body: String(init.body ?? ""),
+    };
+    if (path.startsWith("/auth/opaque/")) return server.send(request);
+    const proof = new Headers(init.headers).get("Ovumcy-Proof");
+    server.actionAnswers = [await answer(url, init)];
+    return server.send({ ...request, ...(proof === null ? {} : { proof }) });
+  };
+}
