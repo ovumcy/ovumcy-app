@@ -92,8 +92,8 @@ export type RestartQuestion = {
    */
   otherDeviceMayHelp: boolean;
   /**
-   * With `put_back`: this device's list can be behind the one that the cloud lost, and
-   * nothing there shows it. Say so first: another device may hold the newer one.
+   * This device's list goes out and can be behind the one that the cloud lost, and no list
+   * there shows it. Say so first: another device may hold the newer one.
    */
   mayBeOutdated: boolean;
   /** This finishes a start-over that was begun earlier, with the phrase shown for that. */

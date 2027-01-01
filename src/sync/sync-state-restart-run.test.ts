@@ -546,7 +546,23 @@ describe("a backup of an earlier version", () => {
     const setup = await setUpRestart();
     setup.server.state = { ...EMPTY, blob: earlierBlob };
     expect(await setup.restart()).toMatchObject({ ok: true, status: "whole_list" });
-    expect(setup.question()).toMatchObject({ list: "none", backup: { isEarlierVersion: true } });
+    expect(setup.question()).toMatchObject({
+      list: "none",
+      backup: { isEarlierVersion: true },
+      mayBeOutdated: false,
+    });
+  });
+
+  it("leaves a cloud without a list, and the question says that this one can be older", async () => {
+    const setup = await setUpRestart("managed");
+    setup.server.state = { ...EMPTY, blob: earlierBlob };
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "whole_list" });
+    expect(setup.question()).toMatchObject({
+      way: "whole_list",
+      list: "none",
+      backup: { isEarlierVersion: true },
+      mayBeOutdated: true,
+    });
   });
 
   it("stays when the phone has no records, and nothing is asked", async () => {
