@@ -8,12 +8,19 @@ jest.setTimeout(60_000);
 
 it("keeps every key and phrase that a device had, also those that a change replaced", async () => {
   const phone = createAccountServer().createDevice("Phone");
+  const secrets = createSecretCollector();
+  const labels = () => secrets.read().map(({ label }) => label).sort();
+  await secrets.keep([phone]);
+  expect(labels()).toEqual([]);
   await phone.register(createAccount());
   await phone.writeDay(dayOf("2026-03-01", "first day"));
-  expect(await phone.upload()).toMatchObject({ ok: true });
-  const secrets = createSecretCollector();
+  expect(await phone.killDuring(phone.upload, "writeState", "before")).toBe(true);
   await secrets.keep([phone]);
-  const labels = () => secrets.read().map(({ label }) => label).sort();
+  expect(labels()).toContain("signing key of a device");
+  expect(labels()).not.toContain("key of the backup");
+
+  expect(await phone.upload()).toMatchObject({ ok: true });
+  await secrets.keep([phone]);
   const kinds = [
     "key of protocol 1",
     "key of the backup",
