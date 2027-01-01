@@ -442,8 +442,13 @@ describeIfLive("a cloud account under protocol v2", () => {
         }),
       ]);
 
-      // The device that has the list loses nothing by the wait.
+      // The device that has the list loses nothing by the wait, and is asked first too.
+      phone.person.askBeforeRestart = async (question) => phone.asked.restarts.push(question) > 1;
+      expect(await phone.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+      expect(await openWith(phone, phrase)).toBe("no_list");
       expect(await phone.restart()).toEqual(expect.objectContaining({ ok: true, status: "put_back" }));
+      const asked = { way: "put_back", list: "none", mayBeOutdated: true };
+      expect(phone.asked.restarts).toMatchObject([asked, asked]);
       expect(await openWith(phone, phrase)).toEqual([A]);
       expect(await listed(phone)).toEqual(await idsOf(phone));
     });

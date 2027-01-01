@@ -199,6 +199,7 @@ describeIfLive("a server that got an older copy of its database back", () => {
     expect(await phone.upload()).toEqual({ ok: false, errorCode: "device_list_shortened" });
     expect(await openWith(account, phrase)).toBe("no_list");
     expect(await phone.restart()).toMatchObject({ ok: true, status: "put_back" });
+    expect(phone.asked.restarts).toEqual([]);
     expect(await listed(phone)).toEqual([await phone.readID()]);
     expect(await openWith(account, phrase)).toEqual([A, D]);
     expect(await phone.readDays()).toEqual([A, D]);

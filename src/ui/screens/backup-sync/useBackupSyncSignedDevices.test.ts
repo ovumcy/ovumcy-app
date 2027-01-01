@@ -519,6 +519,7 @@ describe("bringing the backup back", () => {
     hasRecords: true,
     lacksKnownBackup: false,
     otherDeviceMayHelp: true,
+    mayBeOutdated: false,
     finishesEarlier: false,
   } as const;
 

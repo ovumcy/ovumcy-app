@@ -117,6 +117,9 @@ export function buildRestartQuestionView(
   if (asked.otherDeviceMayHelp) {
     stress(copy.otherDeviceFirst);
   }
+  if (asked.mayBeOutdated) {
+    stress(copy.mayBeOutdated);
+  }
   const replacesOtherList = way !== "put_back" && list === "other";
   if (replacesOtherList) {
     stress(copy.startedElsewhere);

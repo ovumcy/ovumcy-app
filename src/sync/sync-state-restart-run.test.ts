@@ -151,7 +151,8 @@ describe.each<Kind>(["self_hosted", "managed"])("a lost state of a %s account", 
     expect(setup.server.state).toEqual(EMPTY);
   });
 
-  it("is put back whole and unasked when the server holds nothing", async () => {
+  const isManaged = kind === "managed";
+  it(`is put back whole ${isManaged ? "after one yes" : "and unasked"} when the server holds nothing`, async () => {
     const setup = await setUpRestart(kind);
     const before = setup.server.state.entries;
     setup.server.state = EMPTY;
@@ -164,7 +165,7 @@ describe.each<Kind>(["self_hosted", "managed"])("a lost state of a %s account", 
       newPhrase: null,
     });
     expect(setup.server.state.entries).toEqual(before);
-    expect(setup.askBeforeRestart).not.toHaveBeenCalled();
+    expect(count(setup.askBeforeRestart)).toBe(isManaged ? 1 : 0);
     expect(setup.showNewPhrase).not.toHaveBeenCalled();
     expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
   });
@@ -412,6 +413,58 @@ describe("what is there now", () => {
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
     expect(setup.question()).toMatchObject({ way: "put_back", list: "none", lacksKnownBackup: true });
     expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it("asks before it puts a list back over an empty cloud, and a no sends nothing", async () => {
+    const setup = await setUpRestart("managed");
+    setup.server.state = EMPTY;
+    const sent = setup.writes().length;
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({
+      way: "put_back",
+      isAgain: false,
+      list: "none",
+      devicesAfter: 2,
+      backup: null,
+      lacksKnownBackup: false,
+      mayBeOutdated: true,
+    });
+    expect(setup.writes()).toHaveLength(sent);
+    expect(setup.server.state).toBe(EMPTY);
+  });
+
+  it("does not take a yes to another question for one over an empty cloud", async () => {
+    const setup = await setUpRestart("managed");
+    const { entries } = setup.server.state;
+    setup.server.state = await foreignState();
+    setup.askBeforeRestart.mockImplementationOnce(async () => {
+      setup.server.state = EMPTY;
+      return true;
+    });
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "put_back" });
+    expect(setup.server.state.entries).toEqual(entries);
+    expect(
+      setup.askBeforeRestart.mock.calls.map(([{ way, isAgain, mayBeOutdated }]) => [
+        way,
+        isAgain,
+        mayBeOutdated,
+      ]),
+    ).toEqual([
+      ["whole_list", false, false],
+      ["put_back", true, true],
+    ]);
+  });
+
+  it("asks once over an empty cloud when the request itself is lost", async () => {
+    const setup = await setUpRestart("managed");
+    const { entries } = setup.server.state;
+    setup.server.state = EMPTY;
+    setup.server.intercept("writeState", lostRequest);
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "put_back" });
+    expect(setup.server.state.entries).toEqual(entries);
+    expect(count(setup.askBeforeRestart)).toBe(1);
   });
 
   it("gives up on a server that wants a start-over beside a part of the list", async () => {

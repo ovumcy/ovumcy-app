@@ -130,6 +130,7 @@ const START_OVER: RestartQuestion = {
   hasRecords: true,
   lacksKnownBackup: false,
   otherDeviceMayHelp: false,
+  mayBeOutdated: false,
   finishesEarlier: false,
   isFirstBackup: false,
 };
@@ -450,6 +451,11 @@ describe("a list and a backup of this device", () => {
   it.each([
     [PUT_BACK, question.titles.put_back, question.accept.put_back],
     [
+      { ...PUT_BACK, list: "none", backup: null, mayBeOutdated: true } as const,
+      question.titles.put_back,
+      question.accept.put_back,
+    ],
+    [
       { ...PUT_BACK, way: "whole_list", list: "other", devices: [TABLET] } as const,
       question.titles.whole_list,
       question.accept.whole_list,
@@ -474,7 +480,7 @@ describe("a list and a backup of this device", () => {
     await press("restart-accept");
     expect(await screen.findByText(credentials.restore)).toBeOnTheScreen();
     expect(mockConfirm).toHaveBeenLastCalledWith(
-      question.confirmReplace,
+      asked.backup === null ? question.confirmSend : question.confirmReplace,
       accept,
       common.cancelAction,
     );

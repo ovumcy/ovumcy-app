@@ -25,6 +25,7 @@ export type RestartCopy = {
     titles: { put_back: string; whole_list: string; start_over: string };
     again: string;
     otherDeviceFirst: string;
+    mayBeOutdated: string;
     finishesEarlier: string;
     effects: { put_back: string; whole_list: string; start_over: string };
     startedElsewhere: string;
@@ -131,6 +132,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "What is on the server has changed since you answered. Please read this again: your earlier answer no longer counts.",
       otherDeviceFirst:
         "First open the app on your other devices and upload a backup there. One of them may still have what is missing here and bring everything back. Nothing is lost by that. After a start-over it is too late.",
+      mayBeOutdated:
+        "This device cannot tell whether its list of devices is the newest one. If you have removed a device or changed the recovery phrase on another device, cancel and bring the backup back there. Otherwise a removed device can be in the list again, and an earlier recovery phrase can open the backup again.",
       finishesEarlier:
         "This finishes the start-over that you began earlier, with the new recovery phrase that was shown for it.",
       effects: {
@@ -298,6 +301,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "То, что есть на сервере, изменилось после вашего ответа. Прочитайте ещё раз: прежний ответ больше не считается.",
       otherDeviceFirst:
         "Сначала откройте приложение на других своих устройствах и отправьте копию оттуда. На одном из них может быть то, чего не хватает здесь, и тогда вернётся всё. Вы ничего при этом не потеряете. Когда вы начнёте заново, будет уже поздно.",
+      mayBeOutdated:
+        "Это устройство не может узнать, самый ли новый у него список устройств. Если вы удаляли устройство или меняли фразу восстановления на другом устройстве, нажмите «Отмена» и верните копию оттуда. Иначе удалённое устройство может снова оказаться в списке, а прежняя фраза восстановления — снова открывать копию.",
       finishesEarlier:
         "Так закончится начало заново, которое вы запустили раньше, с новой фразой восстановления, которую для него показали.",
       effects: {
@@ -468,6 +473,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Lo que hay en el servidor ha cambiado desde tu respuesta. Léelo otra vez: tu respuesta anterior ya no vale.",
       otherDeviceFirst:
         "Abre primero la aplicación en tus otros dispositivos y sube una copia desde allí. Puede que uno de ellos aún tenga lo que falta aquí y lo recupere todo. Con eso no se pierde nada. Después de empezar de nuevo ya es tarde.",
+      mayBeOutdated:
+        "Este dispositivo no puede saber si su lista de dispositivos es la más reciente. Si quitaste un dispositivo o cambiaste la frase de recuperación en otro dispositivo, cancela y recupera la copia desde allí. Si no, un dispositivo que quitaste puede volver a estar en la lista y una frase de recuperación anterior puede volver a abrir la copia.",
       finishesEarlier:
         "Esto termina el nuevo comienzo que iniciaste antes, con la frase de recuperación nueva que se mostró para él.",
       effects: {
@@ -641,6 +648,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Was auf dem Server liegt, hat sich seit Ihrer Antwort geändert. Bitte lesen Sie noch einmal: Ihre frühere Antwort gilt nicht mehr.",
       otherDeviceFirst:
         "Öffnen Sie zuerst die App auf Ihren anderen Geräten und laden Sie dort eine Sicherung hoch. Eines davon hat vielleicht noch, was hier fehlt, und kann alles zurückbringen. Dabei geht nichts verloren. Nach einem Neubeginn ist es dafür zu spät.",
+      mayBeOutdated:
+        "Dieses Gerät kann nicht erkennen, ob seine Geräteliste die neueste ist. Wenn Sie auf einem anderen Gerät ein Gerät entfernt oder die Wiederherstellungsphrase geändert haben, brechen Sie ab und holen Sie die Sicherung dort zurück. Sonst kann ein entferntes Gerät wieder in der Liste stehen, und eine frühere Wiederherstellungsphrase kann die Sicherung wieder öffnen.",
       finishesEarlier:
         "Damit wird der Neubeginn abgeschlossen, den Sie früher begonnen haben, mit der neuen Wiederherstellungsphrase, die dafür angezeigt wurde.",
       effects: {
@@ -814,6 +823,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Ce qui est sur le serveur a changé depuis votre réponse. Relisez ceci : votre réponse précédente ne compte plus.",
       otherDeviceFirst:
         "Ouvrez d'abord l'application sur vos autres appareils et envoyez une sauvegarde depuis ceux-ci. L'un d'eux a peut-être encore ce qui manque ici et peut tout ramener. Vous n'y perdez rien. Une fois que vous aurez recommencé, il sera trop tard.",
+      mayBeOutdated:
+        "Cet appareil ne peut pas savoir si sa liste des appareils est la plus récente. Si vous avez retiré un appareil ou changé la phrase de récupération sur un autre appareil, annulez et récupérez la sauvegarde depuis celui-ci. Sinon, un appareil retiré peut se retrouver dans la liste, et une ancienne phrase de récupération peut de nouveau ouvrir la sauvegarde.",
       finishesEarlier:
         "Cela termine le nouveau départ que vous avez lancé plus tôt, avec la nouvelle phrase de récupération affichée pour lui.",
       effects: {
@@ -988,6 +999,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Ciò che c'è sul server è cambiato dopo la tua risposta. Leggi di nuovo: la risposta di prima non vale più.",
       otherDeviceFirst:
         "Prima apri l'app sugli altri tuoi dispositivi e carica un backup da lì. Uno di loro potrebbe avere ancora ciò che manca qui e riportare tutto. Così non si perde nulla. Dopo aver ricominciato sarà troppo tardi.",
+      mayBeOutdated:
+        "Questo dispositivo non può sapere se il suo elenco dei dispositivi è il più recente. Se hai rimosso un dispositivo o cambiato la frase di recupero su un altro dispositivo, annulla e recupera il backup da lì. Altrimenti un dispositivo rimosso può tornare nell'elenco e una frase di recupero precedente può aprire di nuovo il backup.",
       finishesEarlier:
         "Questo completa il nuovo inizio che avevi avviato prima, con la nuova frase di recupero mostrata allora.",
       effects: {
@@ -1160,6 +1173,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Det, der ligger på serveren, har ændret sig, siden du svarede. Læs det igen: Dit tidligere svar gælder ikke længere.",
       otherDeviceFirst:
         "Åbn først appen på dine andre enheder, og upload en backup derfra. En af dem har måske stadig det, der mangler her, og kan bringe alt tilbage. Du mister intet ved det. Når du er begyndt forfra, er det for sent.",
+      mayBeOutdated:
+        "Denne enhed kan ikke se, om dens liste over enheder er den nyeste. Hvis du har fjernet en enhed eller skiftet gendannelsesfrase på en anden enhed, så annuller, og hent backuppen tilbage derfra. Ellers kan en fjernet enhed komme på listen igen, og en tidligere gendannelsesfrase kan igen åbne backuppen.",
       finishesEarlier:
         "Det afslutter den nye start, som du begyndte på tidligere, med den nye gendannelsesfrase, der blev vist til den.",
       effects: {
@@ -1330,6 +1345,8 @@ const STRINGS: Record<InterfaceLanguage, RestartCopy> = {
         "Apa yang ada pada pelayan telah berubah sejak anda menjawab. Sila baca semula: jawapan anda yang terdahulu tidak lagi dikira.",
       otherDeviceFirst:
         "Buka aplikasi pada peranti anda yang lain dahulu dan muat naik sandaran dari sana. Salah satunya mungkin masih mempunyai apa yang tiada di sini dan boleh mengembalikan semuanya. Tiada apa-apa hilang dengan cara itu. Selepas bermula semula, sudah terlambat.",
+      mayBeOutdated:
+        "Peranti ini tidak dapat mengetahui sama ada senarai perantinya ialah yang terbaharu. Jika anda telah mengalih keluar peranti atau menukar frasa pemulihan pada peranti lain, batalkan dan dapatkan semula sandaran dari sana. Jika tidak, peranti yang telah dialih keluar boleh berada dalam senarai semula, dan frasa pemulihan yang terdahulu boleh membuka sandaran semula.",
       finishesEarlier:
         "Ini menyelesaikan permulaan semula yang anda mulakan sebelum ini, dengan frasa pemulihan baharu yang dipaparkan untuknya.",
       effects: {
