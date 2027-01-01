@@ -6,25 +6,25 @@
     "ovumcy-app": {
       "role": "RN/Expo client (contract checker + manifest live here)",
       "branch": "main",
-      "commit": "46d5c30739f70a8097a23c6105baabed83150f23",
+      "commit": "135db30c801407fd7d2ea6e1a93e0f7115499fed",
       "pin": "ancestor"
     },
     "ovumcy-web": {
       "role": "Go free-tier parity reference (cycle prediction + observed-ovulation authority)",
       "branch": "main",
-      "commit": "fd2fd238f3fc65961af9271c2202e83e8d587ba0",
+      "commit": "0e2c24ed98851883d0ec24fdaa108aa3cbcd43f7",
       "pin": "exact"
     },
     "ovumcy-managed": {
       "role": "Go managed cloud (accounts/billing/entitlement/partner routes)",
       "branch": "main",
-      "commit": "5e2e2f7b8e9a150cf470eb30569a9e845ff150b8",
+      "commit": "4c13e3d977e74a04243b2510cb5ef73c00ef3801",
       "pin": "exact"
     },
     "ovumcy-sync-community": {
       "role": "Go zero-knowledge sync transport",
       "branch": "main",
-      "commit": "804253f85d64644b7345d8363ceba84c11148581",
+      "commit": "0a515230011b13af512b7ed68e82469b2a49028c",
       "pin": "exact"
     }
   }
