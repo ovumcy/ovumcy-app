@@ -175,8 +175,8 @@ export function readRestart(
     const isListForgotten =
       obstacle?.code === "named_entry_missing" && obstacle.entryHash === null;
     // The same, as the start-over says that this device began over the list.
-    const pending = state.status === "no_list" && state.own?.anchor.trust.pending;
-    const isListLost = isManaged && !!pending && mayReplaceState(pending);
+    const pending = (state.status === "no_list" && state.own?.anchor.trust.pending) || null;
+    const isListLost = isManaged && (await mayReplaceState(context.stores, pending));
     if (
       state.status === "no_list" &&
       state.leftBehind === null &&
