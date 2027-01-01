@@ -18,6 +18,22 @@ The support data is © the caniuse.com contributors and is used under CC-BY-4.0.
 This project does not modify the dataset; it is redistributed as an unmodified
 transitive dependency.
 
+## Common-password list
+
+`src/security/common-passwords.json` holds passwords that the app refuses for a new
+account. It is the list of the Ovumcy servers, derived from SecLists.
+
+- Project: SecLists (https://github.com/danielmiessler/SecLists), commit
+  `9e869e944d309a0e779d73be15ad9aae8797601f`, files `rockyou-75.txt`,
+  `rockyou-70.txt`, `phpbb.txt` and `myspace.txt` of
+  `Passwords/Leaked-Databases/`
+- Copyright: © 2018 Daniel Miessler
+- License: MIT
+  — https://github.com/danielmiessler/SecLists/blob/master/LICENSE
+
+The entries are in lower case, each occurs once, and those shorter than 12
+characters are left out.
+
 ## DejaVu Sans Condensed (doctor PDF font)
 
 The doctor PDF export embeds a subset of DejaVu Sans Condensed (regular and

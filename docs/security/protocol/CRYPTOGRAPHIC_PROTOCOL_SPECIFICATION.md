@@ -616,7 +616,7 @@ What has to be counted is every evaluation of an element under the key of a name
 
 - at least 12 code points, not counting white space at both ends, and at most 1,024 bytes of UTF-8 in all;
 - trimmed and in lower case not on the servers' list of common passwords;
-- in lower case not containing `ovumcy` or the normalised sign-in name, neither as typed nor with white space, `-` and `_` removed. A sign-in name shorter than four code points is not looked for;
+- in lower case not containing `ovumcy` or the normalised sign-in name, neither as typed nor with white space, `-` and `_` removed. A sign-in name shorter than four code points is not looked for. The two small forms of the Greek sigma count as one letter here;
 - no unpaired surrogates;
 - the new password of a change differs from the present one. For a reset nobody can tell.
 

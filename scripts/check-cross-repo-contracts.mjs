@@ -704,6 +704,13 @@ function compareParitySets(entries) {
   return { inSync, lines };
 }
 
+/** The app's list as the servers write it: one entry a line. */
+function formatCommonPasswords(json) {
+  const entries = JSON.parse(json);
+  if (!Array.isArray(entries) || entries.length === 0) throw new Error("no common passwords");
+  return entries.map((entry) => `${entry}\n`).join("");
+}
+
 // -- contracts --------------------------------------------------------------
 
 const CONTRACTS = [
@@ -893,6 +900,29 @@ const CONTRACTS = [
       }
       lines.push(`    emitted: ${sortedList(keys).join(", ")}`);
       lines.push(`      - ${locate(handlerRef, handler.text, /func \(s \*Server\) handleDeleteAccount/)}`);
+      return { status: inSync ? "in-sync" : "drift", lines };
+    },
+  },
+  {
+    id: "common-passwords",
+    title: "Common passwords (app list vs both servers, entry by entry)",
+    impact:
+      "the app alone checks the password of an account with a registration record; a shorter list accepts what the servers refuse elsewhere.",
+    async evaluate(load) {
+      const appRef = { repo: APP_REPO, path: "src/security/common-passwords.json" };
+      const app = await load(appRef);
+      const local = Buffer.from(formatCommonPasswords(app.text));
+      const lines = [`    app copy: ${appRef.repo}/${appRef.path} (sha ${shortSha(local)} as text)`];
+      let inSync = true;
+      for (const repo of ["ovumcy-managed", "ovumcy-sync-community"]) {
+        const peerRef = { repo, path: "internal/security/common_passwords.txt" };
+        const peer = await load(peerRef);
+        lines.push(`    server:   ${peerRef.repo}/${peerRef.path} (sha ${shortSha(peer.buffer)})`);
+        if (!peer.buffer.equals(local)) {
+          inSync = false;
+          lines.push("    -> the lists differ: bring the server's entries into the app, in their order.");
+        }
+      }
       return { status: inSync ? "in-sync" : "drift", lines };
     },
   },
@@ -1614,7 +1644,7 @@ const selected = CHECK_MANIFEST_REFS
 
 // Exported for scripts/check-cross-repo-contracts.test.mjs; importing the
 // module runs nothing.
-export { collectGoErrorKeys, extractAppManagedRoutes, extractGoFuncErrorSinks };
+export { collectGoErrorKeys, CONTRACTS, extractAppManagedRoutes, extractGoFuncErrorSinks };
 
 if (
   process.argv[1] &&
