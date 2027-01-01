@@ -338,3 +338,17 @@ it("a call that the double does not have fails by its name", () => {
   const { client } = createAccountServer();
   expect(() => client["noSuchCall" as keyof SyncAPIClient]).toThrow("the double has no noSuchCall");
 });
+
+it("no device begins with a network that the test has loaded for itself", () => {
+  const network = "../sync/redirect-refusing-fetch";
+  jest.doMock(network, () => ({ redirectRefusingFetch: jest.fn() }));
+  jest.requireMock(network);
+  try {
+    expect(() => createAppDevice("http://127.0.0.1:1", "Phone", { fetch: jest.fn() })).toThrow(
+      "this device would use the network of another one",
+    );
+  } finally {
+    jest.resetModules();
+  }
+  expect(() => createAppDevice("http://127.0.0.1:1", "Phone", { fetch: jest.fn() })).not.toThrow();
+});
