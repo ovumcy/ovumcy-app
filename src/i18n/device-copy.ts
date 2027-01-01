@@ -1,5 +1,6 @@
 import type { InterfaceLanguage } from "../models/profile";
 import { resolveCopyLanguage } from "./runtime";
+import { syncProofCopy, type SyncProofCopy } from "./sync-proof-copy";
 
 // Copy for the sync device-management section in Backup & sync. The remove
 // prompts deliberately state the real server semantics: removing a device
@@ -33,7 +34,7 @@ export type DeviceCopy = {
     deviceNotFound: string;
     rateLimited: string;
     networkFailed: string;
-    appUpdateRequired: string;
+    proof: SyncProofCopy;
     generic: string;
   };
 };
@@ -73,8 +74,7 @@ const deviceCopyEn: DeviceCopy = {
     rateLimited:
       "Too many requests. Please wait a moment before trying again.",
     networkFailed: "Unable to reach the sync server right now.",
-    appUpdateRequired:
-      "Update Ovumcy to keep syncing. This version can no longer connect securely to Ovumcy Cloud.",
+    proof: syncProofCopy.en,
     generic: "Unable to update the device list right now. Please try again.",
   },
 };
@@ -115,8 +115,7 @@ const deviceCopyDe: DeviceCopy = {
     rateLimited:
       "Zu viele Anfragen. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
     networkFailed: "Der Sync-Server ist gerade nicht erreichbar.",
-    appUpdateRequired:
-      "Aktualisiere Ovumcy, um weiter zu synchronisieren. Diese Version kann sich nicht mehr sicher mit Ovumcy Cloud verbinden.",
+    proof: syncProofCopy.de,
     generic:
       "Die Geräteliste konnte gerade nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
   },
@@ -158,8 +157,7 @@ const deviceCopyFr: DeviceCopy = {
     rateLimited:
       "Trop de requêtes. Veuillez patienter un instant avant de réessayer.",
     networkFailed: "Impossible de joindre le serveur de sync pour le moment.",
-    appUpdateRequired:
-      "Mettez à jour Ovumcy pour continuer à synchroniser. Cette version ne peut plus se connecter de façon sécurisée à Ovumcy Cloud.",
+    proof: syncProofCopy.fr,
     generic:
       "Impossible de mettre à jour la liste des appareils pour le moment. Réessayez.",
   },
@@ -201,8 +199,7 @@ const deviceCopyRu: DeviceCopy = {
     rateLimited:
       "Слишком много запросов. Подождите немного и повторите попытку.",
     networkFailed: "Сейчас не удаётся связаться с сервером синхронизации.",
-    appUpdateRequired:
-      "Обновите Ovumcy, чтобы продолжить синхронизацию. Эта версия больше не может безопасно подключаться к Ovumcy Cloud.",
+    proof: syncProofCopy.ru,
     generic: "Сейчас не удалось обновить список устройств. Попробуйте ещё раз.",
   },
 };
@@ -243,8 +240,7 @@ const deviceCopyEs: DeviceCopy = {
     rateLimited:
       "Demasiadas solicitudes. Espera un momento antes de volver a intentarlo.",
     networkFailed: "No se puede contactar con el servidor de sync ahora mismo.",
-    appUpdateRequired:
-      "Actualiza Ovumcy para seguir sincronizando. Esta versión ya no puede conectarse de forma segura a Ovumcy Cloud.",
+    proof: syncProofCopy.es,
     generic:
       "No se pudo actualizar la lista de dispositivos ahora mismo. Inténtalo otra vez.",
   },
@@ -286,8 +282,7 @@ const deviceCopyIt: DeviceCopy = {
     rateLimited:
       "Troppe richieste. Attendi un momento prima di riprovare.",
     networkFailed: "Impossibile raggiungere il server di sync in questo momento.",
-    appUpdateRequired:
-      "Aggiorna Ovumcy per continuare a sincronizzare. Questa versione non può più connettersi in modo sicuro a Ovumcy Cloud.",
+    proof: syncProofCopy.it,
     generic:
       "Impossibile aggiornare l'elenco dei dispositivi in questo momento. Riprova.",
   },
@@ -328,8 +323,7 @@ const deviceCopyDa: DeviceCopy = {
     rateLimited:
       "For mange forespørgsler. Vent et øjeblik, før du prøver igen.",
     networkFailed: "Synkroniseringsserveren kan ikke nås lige nu.",
-    appUpdateRequired:
-      "Opdater Ovumcy for at fortsætte synkroniseringen. Denne version kan ikke længere oprette en sikker forbindelse til Ovumcy Cloud.",
+    proof: syncProofCopy.da,
     generic: "Enhedslisten kunne ikke opdateres lige nu. Prøv igen.",
   },
 };
@@ -369,8 +363,7 @@ const deviceCopyMs: DeviceCopy = {
     rateLimited:
       "Terlalu banyak permintaan. Tunggu sebentar sebelum mencuba lagi.",
     networkFailed: "Pelayan penyegerakan tidak dapat dicapai buat masa ini.",
-    appUpdateRequired:
-      "Kemas kini Ovumcy untuk terus menyegerak. Versi ini tidak lagi boleh bersambung dengan selamat ke Ovumcy Cloud.",
+    proof: syncProofCopy.ms,
     generic: "Senarai peranti tidak dapat dikemas kini buat masa ini. Cuba lagi.",
   },
 };

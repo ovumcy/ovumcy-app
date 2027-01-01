@@ -417,7 +417,7 @@ describe("an action without a password", () => {
     const { client, sent } = connect([() => json({ status: "ok" })]);
     await call(client);
     expect(sent).toHaveLength(1);
-    const [{ init }] = sent as [{ init: RequestInit }];
+    const { init } = sent[0]!;
     expect(new Headers(init.headers).has("Ovumcy-Proof")).toBe(false);
     expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(body);
   });

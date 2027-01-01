@@ -1,5 +1,6 @@
 import type { InterfaceLanguage } from "../models/profile";
 import { getNewPasswordCopy, type NewPasswordCopy } from "./new-password-copy";
+import { syncProofCopy, type SyncProofCopy } from "./sync-proof-copy";
 
 export type AccountSecurityCopy = {
   title: string;
@@ -77,6 +78,7 @@ export type AccountSecurityCopy = {
     managedChangePasswordResponseLost: string;
     resetPasswordResponseLost: string;
     generic: string;
+    proof: SyncProofCopy;
   };
 };
 
@@ -170,6 +172,7 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "The answer did not reach this device, so the password may already have changed and the old recovery code may no longer work. Sign in with the new password and use “Generate new recovery code”. If the new password is refused, start over.",
     generic: "Something went wrong. Try again.",
+    proof: syncProofCopy.en,
   },
 };
 
@@ -265,6 +268,7 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "Die Antwort hat dieses Gerät nicht erreicht. Das Passwort wurde möglicherweise schon geändert, und der alte Wiederherstellungscode funktioniert dann nicht mehr. Melden Sie sich mit dem neuen Passwort an und erzeugen Sie einen neuen Wiederherstellungscode. Wird das neue Passwort abgelehnt, beginnen Sie von vorn.",
     generic: "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+    proof: syncProofCopy.de,
   },
 };
 
@@ -362,6 +366,7 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "La réponse n'est pas parvenue à cet appareil : le mot de passe a peut-être déjà changé et l'ancien code de récupération ne fonctionne peut-être plus. Connectez-vous avec le nouveau mot de passe et générez un nouveau code de récupération. Si le nouveau mot de passe est refusé, recommencez.",
     generic: "Quelque chose s'est mal passé. Réessayez.",
+    proof: syncProofCopy.fr,
   },
 };
 
@@ -458,6 +463,7 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "Ответ не дошёл до устройства: пароль, возможно, уже изменён, и старый код восстановления может не работать. Войдите с новым паролем и создайте новый код восстановления. Если новый пароль не подходит, начните сброс заново.",
     generic: "Что-то пошло не так. Попробуйте снова.",
+    proof: syncProofCopy.ru,
   },
 };
 
@@ -556,6 +562,7 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "La respuesta no llegó a este dispositivo: puede que la contraseña ya haya cambiado y que el código de recuperación anterior ya no funcione. Inicia sesión con la nueva contraseña y genera un nuevo código de recuperación. Si la nueva contraseña no se acepta, empieza de nuevo.",
     generic: "Algo salió mal. Vuelve a intentarlo.",
+    proof: syncProofCopy.es,
   },
 };
 
@@ -650,6 +657,7 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "La risposta non è arrivata a questo dispositivo: la password potrebbe essere già cambiata e il vecchio codice di recupero potrebbe non funzionare più. Accedi con la nuova password e genera un nuovo codice di recupero. Se la nuova password viene rifiutata, ricomincia.",
     generic: "Qualcosa è andato storto. Riprova.",
+    proof: syncProofCopy.it,
   },
 };
 
@@ -745,6 +753,7 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "Svaret nåede ikke frem til denne enhed, så adgangskoden kan allerede være skiftet, og den gamle gendannelseskode virker måske ikke længere. Log ind med den nye adgangskode, og brug „Opret ny gendannelseskode“. Hvis den nye adgangskode afvises, så start forfra.",
     generic: "Noget gik galt. Prøv igen.",
+    proof: syncProofCopy.da,
   },
 };
 
@@ -838,6 +847,7 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
     resetPasswordResponseLost:
       "Jawapan tidak sampai ke peranti ini, jadi kata laluan mungkin sudah ditukar dan kod pemulihan lama mungkin tidak lagi berfungsi. Log masuk dengan kata laluan baharu dan gunakan “Jana kod pemulihan baharu”. Jika kata laluan baharu ditolak, mulakan semula.",
     generic: "Berlaku masalah. Cuba lagi.",
+    proof: syncProofCopy.ms,
   },
 };
 

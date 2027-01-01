@@ -3,6 +3,7 @@ import {
   type ConfirmationOutcome,
   registerConfirmationListener,
   requestConfirmation,
+  requestNotice,
 } from "./confirmation-bridge";
 
 describe("confirmation-bridge", () => {
@@ -17,7 +18,7 @@ describe("confirmation-bridge", () => {
   });
 
   it("forwards requests to the registered listener and resolves with the listener's choice", async () => {
-    const seen: { message: string; acceptLabel: string; cancelLabel: string }[] = [];
+    const seen: Omit<ConfirmationRequestForTest, "resolve">[] = [];
     registerConfirmationListener((request) => {
       seen.push({
         acceptLabel: request.acceptLabel,
@@ -84,11 +85,63 @@ describe("confirmation-bridge", () => {
     delivered[1]!.resolve("reject");
     await expect(second).resolves.toBe(false);
   });
+
+  describe("a notice", () => {
+    function listen() {
+      const delivered: ConfirmationRequestForTest[] = [];
+      registerConfirmationListener((request) => {
+        delivered.push(request);
+      });
+      return delivered;
+    }
+    const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it("has one button and ends with it", async () => {
+      const delivered = listen();
+      const notice = requestNotice("The device was removed.", "OK");
+      expect(delivered).toEqual([
+        expect.objectContaining({
+          message: "The device was removed.",
+          acceptLabel: "OK",
+          cancelLabel: null,
+        }),
+      ]);
+      delivered[0]!.resolve("dismiss");
+      await expect(notice).resolves.toBeUndefined();
+    });
+
+    it("waits for an open question, and for one that follows it at once", async () => {
+      const delivered = listen();
+      const messages = () => delivered.map(({ message }) => message);
+      const asking = requestConfirmation("first?", "OK", "Cancel").then(() =>
+        requestConfirmation("second?", "OK", "Cancel"),
+      );
+      const notices = [requestNotice("one", "Done"), requestNotice("two", "Done")];
+      expect(messages()).toEqual(["first?"]);
+
+      for (const expected of [
+        ["first?", "second?"],
+        ["first?", "second?", "one"],
+        ["first?", "second?", "one", "two"],
+      ]) {
+        delivered.at(-1)!.resolve("accept");
+        await nextTurn();
+        expect(messages()).toEqual(expected);
+      }
+      delivered.at(-1)!.resolve("accept");
+      await expect(asking).resolves.toBe(true);
+      await Promise.all(notices);
+    });
+
+    it("leaves nothing hanging when nobody can show it", async () => {
+      await expect(requestNotice("message", "Done")).resolves.toBeUndefined();
+    });
+  });
 });
 
 type ConfirmationRequestForTest = {
   message: string;
   acceptLabel: string;
-  cancelLabel: string;
+  cancelLabel: string | null;
   resolve: (outcome: ConfirmationOutcome) => void;
 };

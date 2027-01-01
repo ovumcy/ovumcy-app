@@ -597,7 +597,7 @@ describe("backup sync view service", () => {
       copy.errors.networkFailed,
     );
     expect(resolveBackupSyncDeviceErrorMessage("app_update_required", copy)).toBe(
-      copy.errors.appUpdateRequired,
+      copy.errors.proof.app_update_required,
     );
     expect(resolveBackupSyncDeviceErrorMessage("generic", copy)).toBe(
       copy.errors.generic,
@@ -771,7 +771,7 @@ describe("backup sync view service", () => {
       ["unsupported_scheme", viewData.account.errors.unsupportedScheme],
       ["insecure_public_http", viewData.account.errors.insecurePublicHttp],
       ["cleartext_not_permitted", viewData.account.errors.cleartextNotPermitted],
-      ["app_update_required", viewData.account.errors.appUpdateRequired],
+      ["app_update_required", viewData.account.errors.proof.app_update_required],
       [
         "invalid_registration_input",
         viewData.account.errors.invalidRegistrationInput,

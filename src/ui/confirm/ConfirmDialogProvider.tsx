@@ -90,12 +90,14 @@ export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) 
                   variant="secondary"
                 />
               ) : null}
-              <AppButton
-                label={request?.cancelLabel ?? ""}
-                onPress={() => resolveWith("reject")}
-                testID="confirm-dialog-cancel"
-                variant="secondary"
-              />
+              {request?.cancelLabel === null ? null : (
+                <AppButton
+                  label={request?.cancelLabel ?? ""}
+                  onPress={() => resolveWith("reject")}
+                  testID="confirm-dialog-cancel"
+                  variant="secondary"
+                />
+              )}
               <AppButton
                 label={request?.acceptLabel ?? ""}
                 onPress={() => resolveWith("accept")}

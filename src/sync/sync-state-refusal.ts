@@ -1,6 +1,7 @@
 import { findTellingName } from "../security/protocol-v2-device-names";
 import { findListedDevice } from "../security/protocol-v2-registry";
 import type { SyncRunErrorCode } from "./sync-client-service";
+import { isSyncProofErrorCode } from "./sync-proof-error";
 import { SyncRestoreSupersededError } from "./sync-snapshot-service";
 import {
   type PresentState,
@@ -156,7 +157,6 @@ export function refusalOfBackup(state: ReadyState): StateRunError {
 type EngineErrorCode = Extract<SyncStateStop, { status: "failed" }>["errorCode"];
 
 const RUN_CODES: { readonly [code in EngineErrorCode]?: SyncRunErrorCode } = {
-  app_update_required: "app_update_required",
   unauthorized: "unauthorized",
   rate_limited: "rate_limited",
   server_busy: "server_busy",
@@ -178,5 +178,6 @@ const RUN_CODES: { readonly [code in EngineErrorCode]?: SyncRunErrorCode } = {
 };
 
 function runCodeOf(errorCode: EngineErrorCode): SyncRunErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   return RUN_CODES[errorCode] ?? "generic";
 }

@@ -210,7 +210,7 @@ export type SyncAccountSessionView = {
 };
 
 /** An abort stops the action while it is not sent; afterwards its answer is still read. */
-export type SyncActionOptions = { signal?: AbortSignal };
+export type SyncActionOptions = { signal?: AbortSignal | undefined };
 
 export type SyncAPIClient = {
   attachDevice(

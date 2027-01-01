@@ -19,6 +19,12 @@ import {
   type SyncAPIErrorCode,
 } from "./sync-api-client";
 import {
+  isSyncProofErrorCode,
+  notSentOf,
+  type NotSent,
+  type SyncProofErrorCode,
+} from "./sync-proof-error";
+import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncPreferencesRecord,
 } from "./sync-contract";
@@ -33,6 +39,7 @@ import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 export type ChangeSyncPasswordErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | SyncProofErrorCode
   | "not_connected"
   | "current_password_required"
   | "new_password_required"
@@ -60,6 +67,7 @@ export type RequestSyncPasswordResetErrorCode =
 
 export type ResetSyncPasswordErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | SyncProofErrorCode
   | "reset_token_required"
   | "new_password_required"
   | NewPasswordErrorCode
@@ -73,6 +81,7 @@ export type ResetSyncPasswordErrorCode =
   | "generic";
 
 export type CancelPendingPasswordResetErrorCode =
+  | SyncProofErrorCode
   | "not_connected"
   | "current_password_required"
   | "invalid_current_password"
@@ -90,6 +99,7 @@ export type CancelPendingPasswordResetErrorCode =
 
 export type RegenerateSyncRecoveryCodeErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | SyncProofErrorCode
   | "not_connected"
   | "current_password_required"
   | "invalid_current_password"
@@ -128,7 +138,7 @@ export async function changeSyncAccountPassword(
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
 ): Promise<
   | { ok: true; recoveryCode: string | null }
-  | { ok: false; errorCode: ChangeSyncPasswordErrorCode }
+  | ({ ok: false; errorCode: ChangeSyncPasswordErrorCode } & NotSent)
 > {
   if (input.currentPassword.length === 0) {
     return { ok: false, errorCode: "current_password_required" };
@@ -210,6 +220,7 @@ export async function changeSyncAccountPassword(
     return {
       ok: false,
       errorCode: mapCommunityChangePasswordError(result.errorCode),
+      ...notSentOf(result),
     };
   }
   return { ok: true, recoveryCode: result.recoveryCode };
@@ -340,7 +351,7 @@ export async function resetSyncAccountPassword(
       // The reset waits; the old password and recovery code still stand.
       pending?: PendingPasswordReset;
     }
-  | { ok: false; errorCode: ResetSyncPasswordErrorCode }
+  | ({ ok: false; errorCode: ResetSyncPasswordErrorCode } & NotSent)
 > {
   if (input.resetToken.trim().length === 0) {
     return { ok: false, errorCode: "reset_token_required" };
@@ -419,6 +430,7 @@ export async function resetSyncAccountPassword(
       return {
         ok: false,
         errorCode: mapCommunityResetPasswordError(result.errorCode),
+        ...notSentOf(result),
       };
     }
     recoveryCode = result.result.recoveryCode;
@@ -553,7 +565,7 @@ export async function regenerateSyncAccountRecoveryCode(
       // The local clear of the revoked session failed partway.
       sessionRevoked?: true;
     }
-  | { ok: false; errorCode: RegenerateSyncRecoveryCodeErrorCode }
+  | ({ ok: false; errorCode: RegenerateSyncRecoveryCodeErrorCode } & NotSent)
 > {
   if (input.currentPassword.length === 0) {
     return { ok: false, errorCode: "current_password_required" };
@@ -628,6 +640,7 @@ export async function regenerateSyncAccountRecoveryCode(
     return {
       ok: false,
       errorCode: mapCommunityRegenerateError(result.errorCode),
+      ...notSentOf(result),
     };
   }
   return {
@@ -667,6 +680,7 @@ function mapManagedChangePasswordError(
 function mapCommunityChangePasswordError(
   code: SyncAPIErrorCode,
 ): ChangeSyncPasswordErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "invalid_current_password":
     case "new_password_must_differ":
@@ -799,7 +813,10 @@ export async function cancelPendingPasswordReset(
       code,
     });
     if (!result.ok) {
-      return { ok: false, errorCode: mapCancelPendingResetError(result.errorCode) };
+      return {
+        ok: false,
+        errorCode: mapCommunityCancelPendingResetError(result.errorCode, result),
+      };
     }
     recoveryCode = result.recoveryCode;
   }
@@ -835,6 +852,17 @@ function mapCancelPendingResetError(
     default:
       return "response_lost";
   }
+}
+
+function mapCommunityCancelPendingResetError(
+  code: SyncAPIErrorCode,
+  { notSent }: NotSent,
+): CancelPendingPasswordResetErrorCode {
+  // The server has seen this cancel before, so it may have carried it out.
+  if (code === "proof_used") return "response_lost";
+  if (isSyncProofErrorCode(code)) return code;
+  const mapped = mapCancelPendingResetError(code);
+  return notSent && mapped === "response_lost" ? "generic" : mapped;
 }
 
 function mapManagedCancelPendingResetError(
@@ -899,6 +927,7 @@ function mapManagedResetPasswordError(
 function mapCommunityResetPasswordError(
   code: SyncAPIErrorCode,
 ): ResetSyncPasswordErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "invalid_reset_token":
     case "weak_new_password":
@@ -937,6 +966,7 @@ function mapManagedRegenerateError(
 function mapCommunityRegenerateError(
   code: SyncAPIErrorCode,
 ): RegenerateSyncRecoveryCodeErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "recovery_code_changed":
     case "invalid_current_password":

@@ -593,6 +593,7 @@ export function mayBeStored(errorCode: SyncStateErrorCode): boolean {
     case "stale_generation":
     case "blob_registry_mismatch":
     case "start_over_required":
+    case "proof_used":
       return true;
     default:
       return false;

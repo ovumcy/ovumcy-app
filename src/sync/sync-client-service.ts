@@ -149,8 +149,10 @@ import {
   type SyncAPIClient,
   type SyncAPIErrorCode,
   type SyncAPIFailure,
+  type SyncActionOptions,
   type SyncRecoveryKeyStepUp,
 } from "./sync-api-client";
+import { isSyncProofErrorCode, type SyncProofErrorCode } from "./sync-proof-error";
 import {
   buildSyncSnapshot,
   decodeSyncSnapshot,
@@ -164,7 +166,7 @@ import {
 
 export type SyncConnectErrorCode =
   | NormalizeSyncEndpointErrorCode
-  | "app_update_required"
+  | SyncProofErrorCode
   | "sync_not_prepared"
   | "login_required"
   | "account_id_invalid"
@@ -186,6 +188,8 @@ export type SyncConnectErrorCode =
   | "unauthorized"
   | "too_many_devices"
   | "rate_limited"
+  // The limit of the sign-in itself: another password or a reset does not help.
+  | "sign_in_rate_limited"
   | "network_failed"
   // The sign-in would replace a key bound to another account, and the
   // replacement was not confirmed; nothing was stored.
@@ -197,7 +201,7 @@ export type SyncConnectErrorCode =
 
 export type SyncRecoverErrorCode =
   | NormalizeSyncEndpointErrorCode
-  | "app_update_required"
+  | SyncProofErrorCode
   | "device_label_required"
   | "device_label_invalid_length"
   | "recovery_phrase_required"
@@ -212,6 +216,8 @@ export type SyncRecoverErrorCode =
   | "unauthorized"
   | "too_many_devices"
   | "rate_limited"
+  // The limit of the sign-in itself: another password or a reset does not help.
+  | "sign_in_rate_limited"
   | "network_failed"
   // A local wipe landed while the recovery awaited the server.
   | "sync_not_prepared"
@@ -296,7 +302,7 @@ export type SyncStateRunErrorCode =
   | "out_of_memory";
 
 export type SyncRunErrorCode =
-  | "app_update_required"
+  | SyncProofErrorCode
   | "sync_not_prepared"
   // The caller's screen shows a connection the device no longer uses; nothing
   // was sent.
@@ -346,7 +352,7 @@ export type SyncRunErrorCode =
   | "generic";
 
 export type SyncDeviceManagementErrorCode =
-  | "app_update_required"
+  | SyncProofErrorCode
   | "sync_not_prepared"
   | "not_connected"
   | "sync_not_allowed"
@@ -493,8 +499,10 @@ type AccountKeyedSecrets = {
 /**
  * A sync key serves one account. A sign-in to an account other than the one
  * the stored key was last used with replaces the master key, recovery phrase
- * and device identity before anything reaches the server, so the new account
- * never receives the old key's ciphertext, recovery package or device id. A
+ * and device identity before anything of them is stored there, so the new account
+ * never receives the old key's ciphertext, recovery package or device id. (The
+ * sign-in itself names that device, to the server that already knows it:
+ * `readDeviceKnownAt`.) A
  * key bound to no account yet (fresh setup, a record written before the
  * binding existed) stays. Recovery never comes here: it adopts the account's
  * own key.
@@ -537,6 +545,24 @@ function keyedRecordOver(
         ...sessionTokenFieldsOf(held),
         device: { ...keyed.secrets.device, deviceLabel: held.device.deviceLabel },
       };
+}
+
+/**
+ * The device that this phone already is at `baseURL`, by which the server tells its
+ * sign-in from a stranger's. Any other address learns nothing of it.
+ */
+async function readDeviceKnownAt(
+  storage: LocalAppStorage,
+  secrets: SyncSecretsRecord | null,
+  baseURL: string,
+): Promise<{ deviceID?: string }> {
+  // The caller's preferences can hold an address that was only typed.
+  const stored = await storage.readSyncPreferencesRecord().catch(() => null);
+  const isKnown =
+    stored?.mode === "self_hosted" &&
+    Boolean(stored.accountId) &&
+    stored.normalizedEndpoint === baseURL;
+  return secrets && isKnown ? { deviceID: secrets.device.deviceID } : {};
 }
 
 function supersededCode(
@@ -966,19 +992,26 @@ export async function connectSyncAccount(
     return success;
   }
 
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const client = apiClientFactory(baseURL);
   const authResult =
     mode === "register"
       ? await client.register({ login, password: credentials.password })
-      : await client.login({ login, password: credentials.password });
+      : await client.login({
+          login,
+          password: credentials.password,
+          ...(await readDeviceKnownAt(storage, secrets, baseURL)),
+        });
   if (!authResult.ok) {
     return withRetryAfter(
       {
         ok: false,
         errorCode:
-          mode === "register" && isAnswerLost(authResult.errorCode)
+          mode === "register" && !authResult.notSent && isAnswerLost(authResult.errorCode)
             ? "registration_unconfirmed"
-            : mapConnectAPIError(authResult.errorCode),
+            : mode === "login" && authResult.errorCode === "rate_limited"
+              ? "sign_in_rate_limited"
+              : mapConnectAPIError(authResult.errorCode),
       },
       authResult,
     );
@@ -1932,7 +1965,7 @@ export async function recoverSyncAccess(
     return normalizedEndpoint;
   }
 
-  const { start } = await readSyncSecretsStart(secretStore);
+  const { start, secrets } = await readSyncSecretsStart(secretStore);
   if (preferences.mode === "managed") {
     const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const authResult = await managedClient.login({
@@ -1979,14 +2012,22 @@ export async function recoverSyncAccess(
     );
   }
 
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const client = apiClientFactory(baseURL);
   const authResult = await client.login({
     login,
     password: credentials.password,
+    ...(await readDeviceKnownAt(storage, secrets, baseURL)),
   });
   if (!authResult.ok) {
     return withRetryAfter(
-      { ok: false, errorCode: mapRecoverAPIError(authResult.errorCode) },
+      {
+        ok: false,
+        errorCode:
+          authResult.errorCode === "rate_limited"
+            ? "sign_in_rate_limited"
+            : mapRecoverAPIError(authResult.errorCode),
+      },
       authResult,
     );
   }
@@ -4043,6 +4084,8 @@ export async function removeSyncDevice(
   stepUp?: SyncRecoveryKeyStepUp,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+  // Self-hosted: an abort before the removal is sent keeps it from going out.
+  options: SyncActionOptions = {},
 ): Promise<
   | {
       ok: true;
@@ -4075,11 +4118,10 @@ export async function removeSyncDevice(
 
   const selfHosted = preferences.mode === "self_hosted";
   const client = apiClientFactory(prepared.baseURL);
-  const removeResult = await client.removeDevice(
-    prepared.sessionToken,
-    { deviceID },
-    ...(selfHosted && stepUp ? [stepUp] : []),
-  );
+  const removeResult =
+    selfHosted && stepUp
+      ? await client.removeDevice(prepared.sessionToken, { deviceID }, stepUp, options)
+      : await client.removeDevice(prepared.sessionToken, { deviceID });
   if (!removeResult.ok) {
     if (
       selfHosted &&
@@ -4139,8 +4181,8 @@ function mapDeviceManagementAPIError(
   errorCode: SyncAPIErrorCode,
   selfHosted = false,
 ): SyncDeviceManagementErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "unauthorized":
     case "device_not_found":
     case "rate_limited":
@@ -4974,7 +5016,7 @@ async function rekeyComparingGeneration(
   if (result.errorCode === "recovery_key_conflict") {
     return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
   }
-  if (result.errorCode === "network_failed" || result.errorCode === "server_busy") {
+  if (isOutcomeOpen(result.errorCode)) {
     return reconcileAmbiguousPut(client, sessionToken, input, result);
   }
   const errorCode = mapRecoveryKeyWriteError(result.errorCode, stepUp);
@@ -5041,8 +5083,10 @@ async function reconcileStalePut(
 // (stale_generation, invalid_json), and an ambiguous answer is passed on as
 // itself unless the blob is seen stored, so a final code naming a refusal means
 // no write of this blob landed. Anything else — a lost reply, a 5xx read as
-// generic, an unreadable 2xx — may have landed and keeps the mark.
+// generic, an unreadable 2xx, a proof the server had seen before — may have
+// landed and keeps the mark.
 function isBlobWriteProvenNotLanded(errorCode: string): boolean {
+  if (isSyncProofErrorCode(errorCode)) return errorCode !== "proof_used";
   switch (errorCode) {
     case "rate_limited":
     case "sync_disabled":
@@ -5061,18 +5105,18 @@ function isBlobWriteProvenNotLanded(errorCode: string): boolean {
   }
 }
 
-// A network failure or a 5xx leaves the write's outcome unknown; the stored
-// blob says whether it landed.
+const isOutcomeOpen = (errorCode: SyncAPIErrorCode): boolean =>
+  errorCode === "network_failed" || errorCode === "server_busy" || errorCode === "proof_used";
+
+// A network failure, a 5xx or a proof that the server had seen before leaves the
+// write's outcome unknown; the stored blob says whether it landed.
 async function reconcileAmbiguousPut(
   client: SyncAPIClient,
   sessionToken: string,
   input: BlobPutInput,
   result: { ok: true; blob: SyncBlobRecord } | SyncAPIFailure,
 ): Promise<{ ok: true; blob: SyncBlobRecord } | SyncAPIFailure> {
-  if (
-    result.ok ||
-    (result.errorCode !== "network_failed" && result.errorCode !== "server_busy")
-  ) {
+  if (result.ok || !isOutcomeOpen(result.errorCode)) {
     return result;
   }
   const stored = await client.getBlob(sessionToken);
@@ -5115,12 +5159,16 @@ function decodeEncryptedEnvelope(ciphertextBytes: Uint8Array): EncryptedSyncEnve
 }
 
 function isAnswerLost(errorCode: SyncAPIErrorCode | ManagedCloudAPIErrorCode): boolean {
-  return errorCode === "network_failed" || errorCode === "invalid_response";
+  return (
+    errorCode === "network_failed" ||
+    errorCode === "invalid_response" ||
+    errorCode === "proof_used"
+  );
 }
 
 function mapConnectAPIError(errorCode: SyncAPIErrorCode): SyncConnectErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "invalid_registration_input":
     case "registration_failed":
     case "registration_disabled":
@@ -5163,8 +5211,8 @@ function mapManagedConnectAPIError(
 }
 
 function mapRecoverAPIError(errorCode: SyncAPIErrorCode): SyncRecoverErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "invalid_credentials":
     case "unauthorized":
     case "too_many_devices":
@@ -5202,8 +5250,8 @@ function mapManagedRecoverAPIError(
 }
 
 function mapRunAPIError(errorCode: SyncAPIErrorCode): SyncRunErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "unauthorized":
     case "invalid_blob":
     case "stale_generation":

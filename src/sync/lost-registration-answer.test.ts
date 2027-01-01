@@ -1,10 +1,15 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { answerFirstSteps, createOpaqueServer } from "../test/opaque-server";
 import { regenerateSyncAccountRecoveryCode } from "./sync-account-recovery-service";
 import { createSyncAPIClient } from "./sync-api-client";
 import { connectSyncAccount } from "./sync-client-service";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
+
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../test/opaque-server").stretchForTest,
+}));
 
 const NOW = new Date("2026-03-20T08:05:00.000Z");
 const CREDENTIALS = { login: "alice", password: "correct horse battery staple" };
@@ -55,9 +60,7 @@ function createServerLosingTheFirstAnswer() {
         });
       case "/auth/recovery-code/regenerate":
         // Two-factor is off on a new account, so no code is sent or asked for.
-        expect(JSON.parse(init.body as string)).toEqual({
-          current_password: CREDENTIALS.password,
-        });
+        expect(JSON.parse(init.body as string)).toEqual({});
         return json(200, { recovery_code: "abcd1234abcd1234abcd1234abcd1234" });
       default:
         return json(404, { error: "not_found" });
@@ -67,7 +70,10 @@ function createServerLosingTheFirstAnswer() {
 
 describe("a self-hosted sign-up whose answer is lost", () => {
   it("is named, refuses a second try, and leads to a new recovery code by signing in", async () => {
-    const fetchImpl = createServerLosingTheFirstAnswer();
+    const fetchImpl = answerFirstSteps(
+      createServerLosingTheFirstAnswer(),
+      createOpaqueServer(CREDENTIALS.password),
+    );
     const clientFactory = (baseURL: string) => createSyncAPIClient(baseURL, fetchImpl);
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock(createSyncSecretsRecord("Pixel 7", NOW).record);

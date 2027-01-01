@@ -8,6 +8,7 @@ import {
 import type { TOTPCopy } from "../../../i18n/totp-copy";
 import type { InterfaceLanguage } from "../../../models/profile";
 import type { PendingPasswordReset } from "../../../sync/pending-password-reset";
+import { isSyncProofErrorCode } from "../../../sync/sync-proof-error";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
@@ -168,6 +169,7 @@ function resolveErrorMessage(
   totpCopy: TOTPCopy,
   code: PendingResetCancelErrorCode,
 ): string {
+  if (isSyncProofErrorCode(code)) return securityCopy.errors.proof[code];
   switch (code) {
     case "current_password_required":
       return securityCopy.errors.currentPasswordRequired;

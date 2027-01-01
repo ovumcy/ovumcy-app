@@ -13,6 +13,7 @@ import {
   type SyncAPIClient,
   type SyncAPIErrorCode,
 } from "./sync-api-client";
+import { isSyncProofErrorCode, type SyncProofErrorCode } from "./sync-proof-error";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncAuthResult,
@@ -37,6 +38,7 @@ export function isTOTPCodeFormat(code: string): boolean {
 
 export type StartTOTPEnrollmentErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | SyncProofErrorCode
   | "not_connected"
   | "current_password_required"
   | "invalid_current_password"
@@ -64,6 +66,7 @@ export type VerifyTOTPEnrollmentErrorCode =
 
 export type DisableTOTPErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | SyncProofErrorCode
   | "not_connected"
   | "current_password_required"
   | "invalid_current_password"
@@ -420,6 +423,7 @@ function mapManagedStartEnrollmentError(
 function mapCommunityStartEnrollmentError(
   code: SyncAPIErrorCode,
 ): StartTOTPEnrollmentErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "invalid_current_password":
     case "totp_not_configured":
@@ -505,6 +509,7 @@ function mapManagedDisableError(
 function mapCommunityDisableError(
   code: SyncAPIErrorCode,
 ): DisableTOTPErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "totp_not_enabled":
       return "totp_already_disabled";

@@ -2,7 +2,8 @@ export type ConfirmationOutcome = "accept" | "reject" | "dismiss";
 
 export type ConfirmationRequest = {
   acceptLabel: string;
-  cancelLabel: string;
+  // Null for a notice: it has one button and asks nothing.
+  cancelLabel: string | null;
   neutralLabel?: string | null;
   message: string;
   resolve: (outcome: ConfirmationOutcome) => void;
@@ -12,6 +13,7 @@ type ConfirmationListener = (request: ConfirmationRequest) => void;
 
 let listener: ConfirmationListener | null = null;
 let isPending = false;
+let waitingNotices: (() => void)[] = [];
 
 export function registerConfirmationListener(next: ConfirmationListener): () => void {
   listener = next;
@@ -43,18 +45,52 @@ export function requestConfirmationOutcome(
       resolve("dismiss");
       return;
     }
-    isPending = true;
-    const wrappedResolve = (outcome: ConfirmationOutcome) => {
-      isPending = false;
-      resolve(outcome);
-    };
-    listener({
+    show(listener, {
       message,
       acceptLabel,
       cancelLabel,
       neutralLabel: neutralLabel ?? null,
-      resolve: wrappedResolve,
+      resolve,
     });
+  });
+}
+
+function show(to: ConfirmationListener, request: ConfirmationRequest) {
+  isPending = true;
+  to({
+    ...request,
+    resolve: (outcome) => {
+      isPending = false;
+      request.resolve(outcome);
+      // After whoever asked has gone on: a second question of theirs comes first.
+      setTimeout(showNextNotice, 0);
+    },
+  });
+}
+
+function showNextNotice() {
+  if (!isPending) waitingNotices.shift()?.();
+}
+
+/**
+ * Tells what came of something whose screen is closed. Behind a question that is open it
+ * waits for the answer, so it is not lost.
+ */
+export function requestNotice(message: string, closeLabel: string): Promise<void> {
+  return new Promise((resolve) => {
+    waitingNotices.push(() => {
+      if (!listener) {
+        resolve();
+        return;
+      }
+      show(listener, {
+        message,
+        acceptLabel: closeLabel,
+        cancelLabel: null,
+        resolve: () => resolve(),
+      });
+    });
+    showNextNotice();
   });
 }
 
@@ -72,5 +108,6 @@ export function __resetConfirmationListenerForTesting(): void {
   if (__DEV__) {
     listener = null;
     isPending = false;
+    waitingNotices = [];
   }
 }

@@ -25,13 +25,14 @@ import {
   createBackupSyncSessionCoreMock,
   createLoadedSettingsStateFixture,
 } from "../../../test/create-backup-sync-session-core-mock";
-import { openConfirmation } from "../../confirm/open-confirmation";
+import { openConfirmation, openNotice } from "../../confirm/open-confirmation";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import { useBackupSyncDeviceManagement } from "./useBackupSyncDeviceManagement";
 
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
   openLeaveConfirmation: jest.fn(),
+  openNotice: jest.fn(),
 }));
 
 jest.mock("../../../security/sensitive-action-auth", () => ({
@@ -572,6 +573,9 @@ describe("useBackupSyncDeviceManagement", () => {
         core.state!.savedSyncPreferences,
         "device-b",
         undefined,
+        undefined,
+        undefined,
+        { signal: expect.any(AbortSignal) },
       );
       expect(result.current.deviceStatusMessage).toBe(deviceCopy.statusRemoved);
       expect(result.current.deviceListItems).toEqual(
@@ -615,6 +619,70 @@ describe("useBackupSyncDeviceManagement", () => {
       });
       return rendered;
     }
+
+    describe("when the screen closes meanwhile", () => {
+      type Removal = Awaited<ReturnType<typeof syncClientService.removeSyncDevice>>;
+
+      async function closeDuringRemoval(outcome: Removal) {
+        const core = createSelfHostedCore();
+        const { result, unmount } = await removeWithStepUp(core);
+        let answer = (_outcome: Removal) => {};
+        mockRemoveSyncDevice.mockReturnValueOnce(
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+        );
+        let removal = Promise.resolve();
+        await act(async () => {
+          removal = result.current.handleSubmitDeviceRemovalStepUp({ currentPassword: PASSWORD });
+        });
+        const { signal } = mockRemoveSyncDevice.mock.lastCall![7]!;
+        expect(signal!.aborted).toBe(false);
+        await unmount();
+        expect(signal!.aborted).toBe(true);
+        expect(openNotice).not.toHaveBeenCalled();
+        answer(outcome);
+        await removal;
+        return core;
+      }
+
+      it.each<[string, Removal, string]>([
+        [
+          "a removal",
+          { ok: true, removedCurrentDevice: false, preferences: null },
+          deviceCopy.statusRemoved,
+        ],
+        [
+          "a removal that never left the phone",
+          { ok: false, errorCode: "cancelled" },
+          deviceCopy.errors.proof.cancelled,
+        ],
+        [
+          "a wrong password",
+          { ok: false, errorCode: "invalid_current_password" },
+          deviceCopy.errors.generic,
+        ],
+        [
+          "a removal that may have been done",
+          { ok: false, errorCode: "proof_used" },
+          deviceCopy.errors.proof.proof_used,
+        ],
+      ])("still tells of %s", async (_, outcome, message) => {
+        await closeDuringRemoval(outcome);
+        expect(openNotice).toHaveBeenCalledTimes(1);
+        expect(openNotice).toHaveBeenCalledWith(message, "OK");
+      });
+
+      it("still signs out when this phone was the device", async () => {
+        const core = await closeDuringRemoval({
+          ok: true,
+          removedCurrentDevice: true,
+          preferences: SELF_HOSTED,
+        });
+        expect(openNotice).toHaveBeenCalledWith(deviceCopy.statusRemovedSignedOut, "OK");
+        expect(core.setState).toHaveBeenCalled();
+      });
+    });
 
     it.each([
       ["device-a", deviceCopy.removeCurrentSelfHostedDevicePrompt("Pixel 7")],
@@ -679,6 +747,9 @@ describe("useBackupSyncDeviceManagement", () => {
         SELF_HOSTED,
         "device-b",
         { currentPassword: PASSWORD, code: "123456" },
+        undefined,
+        undefined,
+        { signal: expect.any(AbortSignal) },
       );
       expect(result.current.deviceRemovalStepUpPrompt).toBeNull();
       expect(result.current.deviceStatusMessage).toBe(deviceCopy.statusRemoved);

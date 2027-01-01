@@ -18,7 +18,6 @@ import {
 } from "../test/opaque-server";
 import {
   type PasswordProofResult,
-  type ProofRequest,
   sendWithNewRecord,
   sendWithPasswordProof,
 } from "./password-proof";

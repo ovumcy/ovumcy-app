@@ -4715,7 +4715,7 @@ describe("recoverSyncAccess self-hosted failures", () => {
     ["network_failed", "network_failed"],
     ["recovery_package_not_found", "recovery_package_not_found"],
     ["app_update_required", "app_update_required"],
-    ["rate_limited", "rate_limited"],
+    ["rate_limited", "sign_in_rate_limited"],
   ])(
     "maps self-hosted login failure %s to %s",
     async (apiErrorCode, expectedErrorCode) => {

@@ -1,4 +1,5 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { acceptedPassword } from "../test/accepted-password";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
@@ -39,7 +40,11 @@ describe("credential routes carry Retry-After", () => {
       factory({ login: call, register: call }),
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 42 });
+    expect(result).toEqual({
+      ok: false,
+      errorCode: mode === "login" ? "sign_in_rate_limited" : "rate_limited",
+      retryAfterSeconds: 42,
+    });
   });
 
   it("connect leaves out a wait the server did not send", async () => {
@@ -53,7 +58,7 @@ describe("credential routes carry Retry-After", () => {
       factory({ login: jest.fn().mockResolvedValue({ ok: false, errorCode: "rate_limited" }) }),
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "rate_limited" });
+    expect(result).toEqual({ ok: false, errorCode: "sign_in_rate_limited" });
   });
 
   it("recover passes the wait through", async () => {
@@ -67,7 +72,11 @@ describe("credential routes carry Retry-After", () => {
       factory({ login: jest.fn().mockResolvedValue(throttled) }),
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 42 });
+    expect(result).toEqual({
+      ok: false,
+      errorCode: "sign_in_rate_limited",
+      retryAfterSeconds: 42,
+    });
   });
 
   it.each(["login", "register"] as const)("the %s call reads the header", async (method) => {
@@ -79,7 +88,15 @@ describe("credential routes carry Retry-After", () => {
     );
 
     await expect(
-      createSyncAPIClient("https://sync.example", fetchImpl)[method](credentials),
-    ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 17 });
+      createSyncAPIClient("https://sync.example", fetchImpl)[method]({
+        ...credentials,
+        password: acceptedPassword(credentials.password),
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 17,
+      notSent: true,
+    });
   });
 });

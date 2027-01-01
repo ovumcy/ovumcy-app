@@ -16,8 +16,8 @@ import {
 } from "./opaque-reference";
 
 // The server's half of the sign-in, for tests of the app's half. It knows one account,
-// `anna` with PASSWORD. Its key stretching is one SHA-256, so a test that uses it
-// replaces `scryptBytes` by `stretchForTest`.
+// `anna` with PASSWORD, until an action brings it another record. Its key stretching is
+// one SHA-256, so a test that uses it replaces `scryptBytes` by `stretchForTest`.
 
 export const PASSWORD = "seven quiet lanterns";
 export const TICKET = "dGlja2V0";
@@ -40,8 +40,9 @@ const annasRecord = makeRecord(PASSWORD);
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-/** A server that keeps what arrives and checks the proof of every action. */
-export function createOpaqueServer() {
+/** A server that keeps what arrives and checks the proof of every action that has one. */
+export function createOpaqueServer(password = PASSWORD) {
+  let record = password === PASSWORD ? annasRecord : makeRecord(password);
   const requests: ProofRequest[] = [];
   const accepted: boolean[] = [];
   let session: { sessionKey: Uint8Array; expectedKe3: Uint8Array; purpose: string } | undefined;
@@ -64,7 +65,7 @@ export function createOpaqueServer() {
           { context: utf8ToBytes(context), stretch },
           keys,
           anna,
-          annasRecord,
+          record,
           toByteArray(asked.ke1!),
           { maskingNonce: randomBytes(32), nonce: randomBytes(32), seed: randomBytes(32) },
         );
@@ -91,7 +92,7 @@ export function createOpaqueServer() {
           ticket: TICKET,
         });
       }
-      if (session) {
+      if (session && request.proof !== undefined) {
         const body = utf8ToBytes(request.body);
         const { purpose, sessionKey, expectedKe3 } = session;
         const confirm = confirmAction(sessionKey, { purpose, target: server.target, body });
@@ -99,7 +100,10 @@ export function createOpaqueServer() {
         accepted.push(request.proof === expected);
         session = undefined;
       }
-      return server.actionAnswers.shift() ?? json({ done: true });
+      const answer = server.actionAnswers.shift() ?? json({ done: true });
+      const { registration_record } = JSON.parse(request.body || "{}") as Record<string, string>;
+      if (answer.ok && registration_record) record = toByteArray(registration_record);
+      return answer;
     },
   };
   return server;

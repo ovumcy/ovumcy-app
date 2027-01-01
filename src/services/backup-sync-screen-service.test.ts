@@ -47,6 +47,11 @@ import * as settingsStateService from "./settings-state-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import { writeNewManagedSession } from "../sync/managed-session-refresh-service";
 import { runAsWebPlatform } from "../test/lan-http-platform";
+import { answerFirstSteps, createOpaqueServer } from "../test/opaque-server";
+
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../test/opaque-server").stretchForTest,
+}));
 
 runAsWebPlatform();
 
@@ -1289,7 +1294,7 @@ describe("connectBackupSyncAccount additional branches", () => {
       },
     };
 
-    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const server = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? "GET";
       if (url.endsWith("/auth/register") && method === "POST") {
@@ -1329,7 +1334,10 @@ describe("connectBackupSyncAccount additional branches", () => {
         );
       }
       throw new Error(`Unexpected fetch in test: ${method} ${url}`);
-    }) as typeof fetch;
+    };
+    global.fetch = jest.fn(
+      answerFirstSteps(server, createOpaqueServer("correct horse battery staple")),
+    ) as unknown as typeof fetch;
 
     const result = await connectBackupSyncAccount(
       storage,
@@ -1752,7 +1760,7 @@ describe("recoverBackupSyncAccess", () => {
     );
     expect(initialState.hasStoredSyncSecrets).toBe(false);
 
-    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const server = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? "GET";
       if (url.endsWith("/auth/login") && method === "POST") {
@@ -1808,7 +1816,10 @@ describe("recoverBackupSyncAccess", () => {
         );
       }
       throw new Error(`Unexpected fetch in test: ${method} ${url}`);
-    }) as typeof fetch;
+    };
+    global.fetch = jest.fn(
+      answerFirstSteps(server, createOpaqueServer("correct horse battery staple")),
+    ) as unknown as typeof fetch;
 
     const result = await recoverBackupSyncAccess(
       storage,

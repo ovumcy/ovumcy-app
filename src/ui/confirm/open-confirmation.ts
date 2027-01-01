@@ -1,6 +1,7 @@
 import {
   requestConfirmation,
   requestConfirmationOutcome,
+  requestNotice,
   type ConfirmationOutcome,
 } from "./confirmation-bridge";
 
@@ -31,4 +32,9 @@ export function openLeaveConfirmation(
     discardLabel,
     keepEditingLabel,
   );
+}
+
+/** One button and nothing to decide: the outcome of something whose screen is closed. */
+export function openNotice(message: string, closeLabel: string): Promise<void> {
+  return requestNotice(message, closeLabel);
 }

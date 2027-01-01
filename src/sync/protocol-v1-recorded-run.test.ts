@@ -9,6 +9,7 @@ import {
   createInMemorySecureStoreBackend,
   type InMemorySecureStoreBackend,
 } from "../test/secure-store-inventory";
+import { answerFirstSteps } from "../test/opaque-server";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { createSyncAPIClient } from "./sync-api-client";
@@ -18,17 +19,31 @@ import { prepareSyncSetup } from "./sync-setup-service";
 
 let mockDrawnBytes = 0;
 jest.mock("expo-crypto", () => ({
+  // What a password proof draws is no part of the record.
   getRandomBytes: (length: number) =>
-    Uint8Array.from({ length }, () => {
-      mockDrawnBytes += 1;
-      return (mockDrawnBytes * 73 + (mockDrawnBytes >> 8)) & 0xff;
-    }),
+    new Error().stack?.includes("opaque-protocol")
+      ? crypto.getRandomValues(new Uint8Array(length))
+      : Uint8Array.from({ length }, () => {
+          mockDrawnBytes += 1;
+          return (mockDrawnBytes * 73 + (mockDrawnBytes >> 8)) & 0xff;
+        }),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: jest.requireActual("../test/opaque-server").stretchForTest,
 }));
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
 const LATER = "2026-04-20T08:10:00.000Z";
 
 const digest = (text: string) => bytesToHex(sha256(utf8ToBytes(text))).slice(0, 12);
+
+/** The body as it is, but for what a password proof draws anew each time. */
+function readRecorded(body: string): string {
+  const drawn = ["ke1", "registration_request", "registration_record"];
+  return JSON.stringify(
+    JSON.parse(body, (key, value: unknown) => (drawn.includes(key) ? key : value)),
+  );
+}
 
 const answer = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -101,8 +116,7 @@ function createRecordingServers(run: string[]) {
     "GET /sync/recovery-key": () =>
       recoveryKey ? answer(200, recoveryKey) : answer(404, { error: "recovery_package_not_found" }),
     "PUT /sync/recovery-key": (body) => {
-      const { current_password: _password, code: _code, ...stored } = body;
-      recoveryKey = { ...stored, updated_at: NOW.toISOString() };
+      recoveryKey = { ...body, updated_at: NOW.toISOString() };
       return answer(200, recoveryKey);
     },
     "PUT /sync/rekey": (body) => {
@@ -117,17 +131,25 @@ function createRecordingServers(run: string[]) {
     },
   };
 
-  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = new URL(String(input));
-    const method = init?.method ?? "GET";
-    const body = typeof init?.body === "string" ? init.body : "";
-    const token = new Headers(init?.headers).get("Authorization") ?? "no token";
-    run.push(
-      `${method} ${url.host}${url.pathname}${url.search} ${token}${body ? ` ${digest(body)}` : ""}`,
-    );
+  const withProofs = answerFirstSteps(async (input, init) => {
+    const url = new URL(input);
+    const method = init.method ?? "GET";
+    const body = typeof init.body === "string" ? init.body : "";
     const handler =
       handlers[`${method} ${url.host}${url.pathname}`] ?? handlers[`${method} ${url.pathname}`];
     return handler ? handler(body ? (JSON.parse(body) as Body) : {}) : answer(404, {});
+  });
+  return async (input: string, init: RequestInit = {}): Promise<Response> => {
+    const url = new URL(input);
+    const body = typeof init.body === "string" ? init.body : "";
+    const headers = new Headers(init.headers);
+    const token = headers.get("Authorization") ?? "no token";
+    const proof = headers.has("Ovumcy-Proof") ? " with a proof" : "";
+    run.push(
+      `${init.method ?? "GET"} ${url.host}${url.pathname}${url.search} ${token}${proof}` +
+        (body ? ` ${digest(readRecorded(body))}` : ""),
+    );
+    return withProofs(input, init);
   };
 }
 
@@ -252,7 +274,7 @@ describe("protocol v1 with the switch off", () => {
     mockDrawnBytes = 0;
     jest.useFakeTimers({
       now: NOW,
-      doNotFake: ["nextTick", "queueMicrotask", "setImmediate"],
+      doNotFake: ["nextTick", "queueMicrotask", "setImmediate", "setTimeout"],
     });
   });
 
