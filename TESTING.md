@@ -89,6 +89,13 @@ OVUMCY_MANAGED_LIVE_ADMIN_TOKEN=... \
 OVUMCY_MANAGED_LIVE_ADMIN_BASE_URL=... \
   npm run test:live:managed
 
+# Protocol v2 on an Ovumcy Cloud account. The suite starts both programs by itself,
+# with keys made for the run, and waits out the limits of the account service, so it
+# takes several minutes. The same CI job runs it.
+OVUMCY_SYNC_LIVE_SERVER_BIN=/tmp/ovumcy-sync-community \
+OVUMCY_MANAGED_LIVE_SERVER_BIN=/tmp/ovumcy-managed \
+  npm run test:live:managed-v2
+
 # Privacy verification harness against the same community server: canary leak
 # scan and operator-attack cases (docs/security/verification-harness.md). The
 # DB and log paths are optional and add a server-side canary scan.

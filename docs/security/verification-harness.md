@@ -79,8 +79,20 @@ are in [the trust model](../sync-trust-model.md), "Signed Device List".
 | Is cut off at any request of a removal or a phrase change | the change is there whole or not at all, and the app then says which phrase opens the backup | `sync-state-devices.live.test.ts` |
 | Does not know the protocol | the app asks for an update of the server and stores nothing there | `sync-state-old-server.live.test.ts` |
 
-Not covered by them: Ovumcy Cloud itself, whose account service remembers the newest entry of a
-list. The double stands in for that service in `src/sync/sync-state-restart-run.test.ts`.
+For an account of Ovumcy Cloud the account service remembers the newest entry of the list, and gives
+a permission for each start-over, phrase change and removal with a new phrase. These cases run the
+app against both servers at their pinned commits, in `sync-state.managed.live.test.ts`:
+
+| The case | Expected behaviour | Checked by |
+|---|---|---|
+| The sync server got an older copy of its database back | refused by every device, also by one that still opens the older backup; the device that has the list puts it back | `is refused, and gets its list back from the device that has it` |
+| The same, and no device has the list | refused; the account begins again only after a yes, with a backup of the diary on that device | `is refused without a device that has the list, and begins again after a yes` |
+| Someone sends the permission of a start-over again | refused by the sync server | `lets a device in no list start over, with a permission for one time` |
+| The app ends before or after the request of a removal or a phrase change | the change is there whole or not at all, and the next try finishes it | `a removal with a new phrase goes out, finishes both`, `a phrase change goes out, has one phrase that opens the backup and names it` |
+| The plan ends and comes back | nothing is stored meanwhile, and diary, list and backup are as before | `keeps the diary, the list and the backup as they were`, `finishes a phrase change that the end of the plan stopped` |
+
+Not covered by them: the hosted service as it is deployed, and an account service that works together
+with a dishonest sync server.
 
 ## Test vectors
 

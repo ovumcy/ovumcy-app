@@ -1,8 +1,10 @@
 name: Managed live contract
 
-# Runs the managed live suite (src/sync/sync-client-service.managed.live.test.ts)
-# against a real ovumcy-managed server bridged to a real ovumcy-sync-community
-# server, both built from the commits pinned in cross-repo-manifest.json.
+# Runs the managed live suites against a real ovumcy-managed server bridged to a
+# real ovumcy-sync-community server, both built from the commits pinned in
+# cross-repo-manifest.json: src/sync/sync-client-service.managed.live.test.ts
+# against the two that this job starts, and the one of protocol v2,
+# src/sync/sync-state.managed.live.test.ts, which starts both programs by itself.
 # ovumcy-managed is private, so its checkout reads through CROSS_REPO_READ_TOKEN
 # (Contents: Read, see docs/cross-repo-contracts.md). The admin token, bridge
 # token and every server key are generated per run and die with the runner; no
@@ -138,15 +140,23 @@ jobs:
           OVUMCY_MANAGED_LIVE_ADMIN_TOKEN="$ADMIN_TOKEN" \
             npm run test:live:managed -- --json --outputFile="$RUNNER_TEMP/managed-live.json"
 
-      # The suite is env-gated with describe.skip, so a renamed variable would
+      - name: Live managed suite of protocol v2
+        run: |
+          OVUMCY_SYNC_LIVE_SERVER_BIN="$RUNNER_TEMP/ovumcy-sync-community" \
+          OVUMCY_MANAGED_LIVE_SERVER_BIN="$RUNNER_TEMP/ovumcy-managed" \
+            npm run test:live:managed-v2 -- --json --outputFile="$RUNNER_TEMP/managed-live-v2.json"
+
+      # The suites are env-gated with describe.skip, so a renamed variable would
       # turn this job green with nothing run.
-      - name: Assert the suite ran
+      - name: Assert the suites ran
         run: |
           node -e '
-            const r = require(process.env.RUNNER_TEMP + "/managed-live.json");
-            if (r.numPassedTests === 0 || r.numPendingTests > 0) {
-              console.error(`live suite did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
-              process.exit(1);
+            for (const name of ["managed-live", "managed-live-v2"]) {
+              const r = require(`${process.env.RUNNER_TEMP}/${name}.json`);
+              if (r.numPassedTests === 0 || r.numPendingTests > 0) {
+                console.error(`${name} did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
+                process.exit(1);
+              }
             }'
 
       - name: Server logs
