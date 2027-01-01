@@ -311,6 +311,26 @@ function goFuncHead(text, funcName) {
   return new RegExp(`^func (?:\\([^)]*\\) )?${funcName}\\(`, "m").exec(text);
 }
 
+/** The comma-separated items of the Go list whose "(" is at `open`. */
+function splitGoList(text, open) {
+  const items = [];
+  let depth = 0;
+  let start = open + 1;
+  for (let at = open; at < text.length; at += 1) {
+    const char = text[at];
+    if (char === '"') at = text.indexOf('"', at + 1);
+    else if ("([{".includes(char)) depth += 1;
+    else if (")]}".includes(char)) depth -= 1;
+    if (depth === 0 || (depth === 1 && char === ",")) {
+      const item = text.slice(start, at).trim();
+      if (item) items.push(item);
+      start = at + 1;
+      if (depth === 0) return items;
+    }
+  }
+  throw new Error("a Go list without its closing bracket");
+}
+
 /**
  * Error keys a named Go func writes directly, plus the helpers it hands the
  * response writer to. The body ends at the first line that is a bare "}".
@@ -327,26 +347,35 @@ function extractGoFuncErrorSinks(text, funcName) {
   for (const match of body.matchAll(/writeError\([^)]*"([a-z_]+)"/g)) {
     keys.add(match[1]);
   }
-  const helpers = new Set();
+  const params = splitGoList(rest, head[0].length - 1).map((param) => /^\w+/.exec(param)?.[0]);
+  const calls = [];
   for (const match of body.matchAll(/(?<![\w.])(?:s\.)?([A-Za-z]\w*)\(\s*writer\b/g)) {
     if (!["writeError", "writeJSON", funcName].includes(match[1])) {
-      helpers.add(match[1]);
+      calls.push({
+        name: match[1],
+        args: splitGoList(body, body.indexOf("(", match.index)),
+      });
     }
   }
-  return { keys, helpers };
+  return { keys, helpers: new Set(calls.map(({ name }) => name)), calls, params };
 }
 
 /**
  * Every error key a Go func can write, following each helper it hands the
- * writer to through the given sources. Helpers found in none are `unread`.
+ * writer to through the given sources, a helper that is itself handed on as an
+ * argument included. Helpers found in none are `unread`.
  */
 function collectGoErrorKeys(sources, funcName) {
   const keys = new Set();
   const unread = new Set();
-  const seen = new Set([funcName]);
-  const queue = [funcName];
+  const seen = new Set();
+  const queue = [{ name: funcName, args: [] }];
   while (queue.length) {
-    const name = queue.shift();
+    const call = queue.shift();
+    const { name, args } = call;
+    const id = JSON.stringify(call);
+    if (seen.has(id)) continue;
+    seen.add(id);
     const source = sources.find((text) => goFuncHead(text, name));
     if (!source) {
       unread.add(name);
@@ -354,11 +383,16 @@ function collectGoErrorKeys(sources, funcName) {
     }
     const sinks = extractGoFuncErrorSinks(source, name);
     for (const key of sinks.keys) keys.add(key);
-    for (const helper of sinks.helpers) {
-      if (!seen.has(helper)) {
-        seen.add(helper);
-        queue.push(helper);
-      }
+    // A parameter stands for what this call was given in its place.
+    const resolve = (value) => {
+      const position = sinks.params.indexOf(value);
+      return (position === -1 ? undefined : args[position]) ?? value;
+    };
+    for (const helper of sinks.calls) {
+      queue.push({
+        name: resolve(helper.name).replace(/^s\./, ""),
+        args: helper.args.map(resolve),
+      });
     }
   }
   return { keys, unread };
@@ -873,14 +907,14 @@ const CONTRACTS = [
       const totpRef = { repo: "ovumcy-managed", path: "internal/api/totp_handlers.go" };
       const serverRef = { repo: "ovumcy-managed", path: "internal/api/server.go" };
       const eventsRef = { repo: "ovumcy-managed", path: "internal/api/security_events.go" };
-      const [handler, totp, server, events] = await Promise.all([
-        load(handlerRef),
-        load(totpRef),
-        load(serverRef),
-        load(eventsRef),
-      ]);
+      const proofRef = { repo: "ovumcy-managed", path: "internal/api/opaque.go" };
+      const stepUpRef = { repo: "ovumcy-managed", path: "internal/api/opaque_step_up.go" };
+      const sources = await Promise.all(
+        [handlerRef, totpRef, serverRef, eventsRef, proofRef, stepUpRef].map((ref) => load(ref)),
+      );
+      const [handler] = sources;
       const { keys, unread } = collectGoErrorKeys(
-        [handler.text, totp.text, server.text, events.text],
+        sources.map(({ text }) => text),
         "handleDeleteAccount",
       );
       const lines = [];
