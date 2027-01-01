@@ -1,10 +1,11 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { get } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 /**
  * Real servers that a test starts by itself, from programs that were built before: on
@@ -19,6 +20,10 @@ export type OwnServer = {
   copyDatabase: (name: string) => Promise<void>;
   /** The database is again as in that copy; without a name there is a new one. */
   putDatabaseBack: (name: string | null) => Promise<void>;
+  /** Everything that it has written: each file of the database, and its log. */
+  readWritten: () => { name: string; bytes: Uint8Array }[];
+  /** How many rows each table of an SQLite database has. */
+  countRows: () => Record<string, number>;
   /** Runs a command of the same program over the same settings. */
   run: (...args: string[]) => void;
   stop: () => Promise<void>;
@@ -61,6 +66,7 @@ export async function startOwnServer(
     DB_PATH: join(present, "server.sqlite"),
   };
   let server: ChildProcess | null = null;
+  const log: Buffer[] = [];
 
   const run = (...args: string[]) => {
     if (spawnSync(binary, args, { env, stdio: "ignore" }).status !== 0) {
@@ -72,7 +78,10 @@ export async function startOwnServer(
     if (prepare) {
       run(...prepare);
     }
-    const next = spawn(binary, serve, { env, stdio: "ignore" });
+    const next = spawn(binary, serve, { env, stdio: ["ignore", "pipe", "pipe"] });
+    for (const output of [next.stdout, next.stderr]) {
+      output.on("data", (part: Buffer) => log.push(part));
+    }
     server = next;
     for (let tries = 0; tries < START_TRIES; tries += 1) {
       if (next.exitCode !== null) {
@@ -119,6 +128,26 @@ export async function startOwnServer(
         cpSync(join(folder, `copy-${name}`), present, { recursive: true });
       }
       await start();
+    },
+    readWritten: () => [
+      ...readdirSync(present).map((name) => ({ name, bytes: readFileSync(join(present, name)) })),
+      { name: "log", bytes: Buffer.concat(log) },
+    ],
+    countRows: () => {
+      const database = new DatabaseSync(env.DB_PATH, { readOnly: true });
+      try {
+        const tables = database
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+          .all() as { name: string }[];
+        return Object.fromEntries(
+          tables.map(({ name }) => {
+            const row = database.prepare(`SELECT COUNT(*) AS rows FROM "${name}"`).get();
+            return [name, Number((row as { rows: number }).rows)];
+          }),
+        );
+      } finally {
+        database.close();
+      }
     },
     run,
     stop,

@@ -243,6 +243,122 @@ describeIfLive("a cloud account under protocol v2", () => {
     );
   });
 
+  describe("with two-factor sign-in", () => {
+    /** As `setUp`, and from then on the account wants a code. */
+    async function setUpWithCodes(...labels: string[]) {
+      const setup = await setUp(...labels);
+      const authenticator = await setup.phone.turnOnTwoFactor();
+      for (const device of setup.others) {
+        // Two-factor ends every other session of the account.
+        expect(await device.restore()).toEqual({ ok: false, errorCode: "unauthorized" });
+        device.person.readCode = authenticator.readCode;
+        await device.signIn(setup.account);
+        expect(await device.restore()).toEqual(DONE);
+      }
+      return { ...setup, authenticator };
+    }
+
+    /** The person types these codes one after another, and then none. */
+    function typeCodes(device: AppDevice, password: string, codes: (() => Promise<string>)[]) {
+      const problems: (string | null)[] = [];
+      device.person.askForCredentials = async ({ problem }) => {
+        problems.push(problem);
+        const readCode = codes[problems.length - 1];
+        return readCode ? { currentPassword: password, code: await readCode() } : null;
+      };
+      return problems;
+    }
+
+    const countOf = (device: AppDevice, method: string) =>
+      device.requests.filter((request) => request.method === method).length;
+
+    it("takes a device in only with the code", async () => {
+      const { account, phone, phrase, authenticator } = await setUpWithCodes();
+      const tablet = createDevice("Tablet");
+      tablet.typed.keepCodes.push(await phone.readCode());
+      tablet.person.readCode = authenticator.readWrongCode;
+      await expect(tablet.recover(account, phrase)).rejects.toThrow("totp_invalid_code");
+      expect(await tablet.readDays()).toEqual([]);
+      expect(await listed(phone)).toEqual(await idsOf(phone));
+
+      tablet.person.readCode = authenticator.readCode;
+      expect(await tablet.recover(account, phrase)).toEqual(DONE);
+      expect(await tablet.readDays()).toEqual([A]);
+      expect(await listed(phone)).toEqual(await idsOf(phone, tablet));
+    });
+
+    it.each([
+      ["removes a device together with a new phrase", "removal"],
+      ["changes the phrase", "phrase"],
+    ])("%s once, after a wrong code and a used one", async (_name, kind) => {
+      const { account, phone, phrase, others, authenticator } = await setUpWithCodes("Tablet");
+      const [tablet] = others as [AppDevice];
+      const used = await authenticator.readCode();
+      phone.person.readCode = async () => used;
+      await phone.signIn(account);
+      await phone.writeDay(D);
+      const problems = typeCodes(phone, account.password, [
+        authenticator.readWrongCode,
+        async () => used,
+        authenticator.readCode,
+      ]);
+      phone.person.askAboutRemoval = async () => ({ stays: {}, phrase: "change_now" });
+      const tabletID = await tablet.readID();
+      const change = kind === "removal" ? () => phone.remove(tabletID) : phone.changePhrase;
+      const written = countOf(phone, "writeState");
+
+      expect(await change()).toEqual(DONE);
+      expect(problems).toEqual([null, "totp_invalid_code", "totp_replayed"]);
+      expect(countOf(phone, "writeState")).toBe(written + 1);
+      const next = phone.shown.at(-1)!;
+      expect(phone.shown).toHaveLength(2);
+      // The change encrypts the stored backup again; the day since then goes with the next one.
+      expect(await openWith(phone, next)).toEqual([A]);
+      expect(await openWith(phone, phrase)).toBe("phrase_replaced");
+      expect(await phone.readDays()).toEqual([A, D]);
+      expect(await phone.upload()).toEqual(DONE);
+      expect(await openWith(phone, next)).toEqual([A, D]);
+      expect(await tablet.readDays()).toEqual([A]);
+      if (kind === "removal") {
+        expect(await listed(phone)).toEqual(await idsOf(phone));
+        expect(await tablet.restore()).toEqual({ ok: false, errorCode: "device_removed" });
+      } else {
+        expect(await listed(phone)).toEqual(await idsOf(phone, tablet));
+        expect(await tablet.restore()).toEqual(DONE);
+        expect(await tablet.readDays()).toEqual([A, D]);
+      }
+    });
+
+    it("changes nothing where the person stops after a wrong code", async () => {
+      const { account, phone, phrase, authenticator } = await setUpWithCodes();
+      const written = countOf(phone, "writeState");
+      const problems = typeCodes(phone, account.password, [authenticator.readWrongCode]);
+      expect(await phone.changePhrase()).toMatchObject({ ok: false });
+      expect(problems).toEqual([null, "totp_invalid_code"]);
+      expect(countOf(phone, "writeState")).toBe(written);
+      expect(await openWith(phone, phone.shown.at(-1)!)).toBe("phrase_unknown");
+      expect(await openWith(phone, phrase)).toEqual([A]);
+      await phone.writeDay(D);
+      expect(await phone.upload()).toEqual(DONE);
+      expect(await openWith(phone, phrase)).toEqual([A, D]);
+    });
+
+    it("makes one change of a request whose answer was lost, for one code", async () => {
+      const { account, phone, phrase, authenticator } = await setUpWithCodes();
+      const problems = typeCodes(phone, account.password, [authenticator.readCode]);
+      const written = countOf(phone, "writeState");
+      phone.putBetween("writeState", async (send) => {
+        expect(await send()).toEqual(DONE);
+        return LOST;
+      });
+      expect(await phone.changePhrase()).toEqual(DONE);
+      expect(countOf(phone, "writeState")).toBe(written + 1);
+      expect(problems).toEqual([null]);
+      expect(await openWith(phone, phone.shown.at(-1)!)).toEqual([A]);
+      expect(await openWith(phone, phrase)).toBe("phrase_replaced");
+    });
+  });
+
   describe("whose app ends", () => {
     it.each(["before", "after"] as const)(
       "%s a removal with a new phrase goes out, finishes both",
@@ -513,6 +629,32 @@ describeIfLive("a cloud account under protocol v2", () => {
       expect(phone.shown).toHaveLength(2);
       expect(await openWith(phone, phone.shown.at(-1)!)).toEqual([A]);
       expect(await openWith(phone, phrase)).toBe("phrase_replaced");
+    });
+  });
+
+  describe("with a backup of an earlier build", () => {
+    it("takes a start-over from before only after a new yes, also where nobody names a list", async () => {
+      const phone = createDevice("Phone", true);
+      const { phrase } = await register(phone);
+      await phone.writeDay(A);
+      expect(await phone.upload()).toEqual(DONE);
+      phone.kill();
+      await phone.confirmPhrase();
+      expect(await phone.killDuring(phone.restart, "writeState", "before")).toBe(true);
+      expect(phone.asked.restarts).toHaveLength(1);
+
+      await sync.putDatabaseBack(null);
+      const sent = phone.requests.length;
+      expect(await phone.upload()).toEqual({ ok: false, errorCode: "device_list_shortened" });
+      expect(phone.requests.slice(sent).map(({ method }) => method)).not.toContain("writeState");
+      expect(await phone.restart()).toEqual(
+        expect.objectContaining({ ok: true, status: "start_over" }),
+      );
+      expect(phone.asked.restarts.slice(1)).toEqual([
+        expect.objectContaining({ list: "none", backup: null, finishesEarlier: true }),
+      ]);
+      expect(phone.shown.at(-1)).not.toBe(phrase);
+      expect(await openWith(phone, phone.shown.at(-1)!)).toEqual([A]);
     });
   });
 

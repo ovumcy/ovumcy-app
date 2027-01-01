@@ -1,6 +1,10 @@
+import { randomBytes } from "node:crypto";
+
 import type { SyncAPIClient } from "../sync/sync-api-client";
 import { createAccountServer } from "./account-server";
 import { type AppDevice, createAccount, createAppDevice, dayOf } from "./app-device";
+import { encodeBase32 } from "./authenticator";
+import { FULL_DIARY, readFullDiary, writeFullDiary } from "./full-diary";
 import { LOST } from "./sync-state-server";
 
 jest.mock("expo/fetch", () => ({ fetch: jest.fn() }));
@@ -126,6 +130,95 @@ describe("a device of the tests", () => {
     expect(await phone.disconnect()).toMatchObject({ ok: true });
     expect([await phone.readID(), await phone.readDays()]).toEqual([id, [A]]);
     expect(await phone.upload()).toMatchObject({ ok: false });
+  });
+
+  it("brings every kind of record to another device", async () => {
+    const { createDevice } = createAccountServer();
+    const phone = createDevice("Phone");
+    const phrase = await phone.register(ACCOUNT);
+    await writeFullDiary(phone.storage, "a note");
+    expect(await phone.upload()).toMatchObject({ ok: true });
+    const tablet = createDevice("Tablet");
+    expect(await tablet.recover(ACCOUNT, phrase)).toMatchObject({ ok: true });
+    expect(await readFullDiary(tablet.storage)).toMatchObject(FULL_DIARY);
+    expect(await readFullDiary(tablet.storage)).toEqual(await readFullDiary(phone.storage));
+  });
+
+  it("gives the code of the second factor wherever the account wants one", async () => {
+    const { phone, createDevice } = await setUp();
+    expect(phone.person.readCode).toBeNull();
+    phone.putBetween("startTOTPEnrollment", async () => ({
+      ok: true,
+      // Made here: the secret scanner takes any written-out one for a real one.
+      enrollment: { secretBase32: encodeBase32(randomBytes(20)), otpauthURL: "otpauth://totp/x" },
+    }));
+    phone.putBetween("verifyTOTPEnrollment", async () => ({ ok: true, recoveryCode: "code" }));
+    expect(await phone.turnOnTwoFactor()).toMatchObject({ recoveryCode: "code" });
+    const codes = phone.requests.map(({ input }) => (input as { code?: string } | null)?.code);
+    expect(codes.at(-1)).toMatch(/^\d{6}$/);
+    expect(phone.person.readCode).not.toBeNull();
+
+    const laptop = createDevice("Laptop");
+    laptop.person.readCode = async () => "123456";
+    const challenge = { challengeID: "challenge", challengeExpiresAt: "2027-01-01T00:00:00.000Z" };
+    laptop.putBetween("login", async () => ({
+      ok: true,
+      auth: { accountID: "account", sessionToken: "", sessionExpiresAt: "", totpChallenge: challenge },
+    }));
+    laptop.putBetween("completeTOTPChallenge", async () => ({
+      ok: false,
+      errorCode: "totp_invalid_code",
+    }));
+    await laptop.prepare();
+    await expect(laptop.signIn(ACCOUNT)).rejects.toThrow("totp_invalid_code");
+    const passed = {
+      accountID: "account",
+      sessionToken: "session of the laptop",
+      sessionExpiresAt: "2027-01-01T00:00:00.000Z",
+    };
+    laptop.putBetween("completeTOTPChallenge", async () => ({ ok: true, auth: passed }));
+    expect(await laptop.signIn(ACCOUNT)).toEqual(ACCOUNT);
+    expect(await laptop.readSession()).toBe("session of the laptop");
+
+    const tablet = createDevice("Tablet");
+    tablet.person.readCode = async () => "123456";
+    tablet.putBetween("login", async () => ({
+      ok: true,
+      auth: { accountID: "account", sessionToken: "", sessionExpiresAt: "", totpChallenge: challenge },
+    }));
+    tablet.putBetween("completeTOTPChallenge", async () => ({ ok: true, auth: passed }));
+    expect(await tablet.recover(ACCOUNT, phone.shown[0]!)).toMatchObject({ ok: true });
+    expect(await tablet.readDays()).toEqual([A]);
+  });
+
+  it("reads its capabilities, and has nothing left once its account is deleted", async () => {
+    const { phone } = await setUp();
+    expect(await phone.readCapabilities()).toMatchObject({
+      ok: true,
+      capabilities: { syncEnabled: true },
+    });
+    phone.putBetween("deleteAccount", async () => ({ ok: true }));
+    expect(await phone.deleteAccount()).toEqual({ ok: true });
+    expect(phone.requests.at(-1)).toMatchObject({
+      method: "deleteAccount",
+      input: { currentPassword: ACCOUNT.password },
+    });
+    expect(await phone.readDays()).toEqual([]);
+    expect(await phone.secretStore.readSyncSecrets()).toBeNull();
+    expect(await phone.deviceKeyStore.readDeviceKeySeeds()).toMatchObject({ status: "absent" });
+  });
+
+  it("has the network that it is given", async () => {
+    const asked: string[] = [];
+    const phone = createAppDevice("http://127.0.0.1:1", "Phone", {
+      fetch: async (url) => {
+        asked.push(url);
+        throw new Error("no network");
+      },
+    });
+    await phone.prepare();
+    await expect(phone.signIn(ACCOUNT)).rejects.toThrow("network_failed");
+    expect(asked).toEqual(["http://127.0.0.1:1/auth/login"]);
   });
 
   it("makes another phrase before the first backup", async () => {

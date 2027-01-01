@@ -10,10 +10,12 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
 } from "../sync/sync-contract";
+import type { SyncSecretsStart } from "../sync/sync-secrets-start";
 import type { AskToJoin, JoinQuestion } from "../sync/sync-state-join-run";
 import type { ChangeCredentials, CredentialQuestion } from "../sync/sync-state-phrase-run";
 import type { RemovalAnswer, RemovalQuestion } from "../sync/sync-state-removal-question";
 import type { RestartQuestion } from "../sync/sync-state-restart-run";
+import { createAuthenticator } from "./authenticator";
 import { createInMemorySecureStoreBackend } from "./secure-store-inventory";
 
 /**
@@ -45,12 +47,15 @@ type Modules = {
   client: typeof import("../sync/sync-api-client");
   cloud: typeof import("../sync/managed-cloud-api-client");
   fetch: typeof import("../sync/redirect-refusing-fetch");
+  twoFactor: typeof import("../sync/sync-totp-service");
+  deletion: typeof import("../sync/account-deletion-service");
 };
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-function loadApp(deviceKeyStore: object, hasProtocolV2 = true): Modules {
+function loadApp(deviceKeyStore: object, fetch: FetchLike | undefined, hasProtocolV2 = true): Modules {
   let modules: Modules | undefined;
   jest.isolateModules(() => {
-    jest.doMock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+    jest.doMock("expo/fetch", () => ({ fetch: fetch ?? jest.requireActual("node-fetch") }));
     jest.doMock("../sync/protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: hasProtocolV2 }));
     // No test signs in with a plan token, so there is none to clear.
     const entitlementTokenStore = { clearEntitlementToken: async () => undefined };
@@ -76,6 +81,8 @@ function loadApp(deviceKeyStore: object, hasProtocolV2 = true): Modules {
       client: jest.requireActual("../sync/sync-api-client"),
       cloud: jest.requireActual("../sync/managed-cloud-api-client"),
       fetch: jest.requireActual("../sync/redirect-refusing-fetch"),
+      twoFactor: jest.requireActual("../sync/sync-totp-service"),
+      deletion: jest.requireActual("../sync/account-deletion-service"),
     };
   });
   return modules!;
@@ -102,7 +109,10 @@ export function createAppDevice(
     createClient,
     cloudURL,
     isEarlierBuild = false,
+    fetch,
   }: {
+    /** What this device has for a network, in the place of the real one. */
+    fetch?: FetchLike;
     /** For a server that is a double: what stands in the place of the HTTP client. */
     createClient?: () => SyncAPIClient;
     /** The account service. It has to take this machine for its proxy. */
@@ -114,7 +124,7 @@ export function createAppDevice(
   const storage = createVolatileWebAppStorage();
   const secretStore = createSyncSecretStore(createInMemorySecureStoreBackend());
   const deviceKeyStore = createDeviceKeyStore(createInMemorySecureStoreBackend());
-  let app = loadApp(deviceKeyStore, !isEarlierBuild);
+  let app = loadApp(deviceKeyStore, fetch, !isEarlierBuild);
 
   const between = new Map<Method, Between>();
   /** Every request to the server, in order. */
@@ -126,10 +136,11 @@ export function createAppDevice(
     new Proxy(client, {
       get(target, name) {
         const method = name as Method;
-        const call = target[name as keyof C] as (...input: unknown[]) => Promise<unknown>;
         return (...input: unknown[]) => {
           requests.push({ method, input: input[1] });
-          const send = () => call(...input);
+          // Read no sooner, so that `putBetween` can stand in for what a double lacks.
+          const send = () =>
+            (target[name as keyof C] as (...input: unknown[]) => Promise<unknown>)(...input);
           const own = between.get(method);
           const pass = own ? () => own(send) : send;
           return watch ? watch(pass, method) : pass();
@@ -188,11 +199,17 @@ export function createAppDevice(
     askForCredentials: async (question: CredentialQuestion): Promise<ChangeCredentials | null> => {
       expect(asked.credentials.push(question)).toBeLessThan(100);
       return {
-        currentPassword: account!.password,
+        ...(await giveStepUp()),
         ...(question.needsNewPhrase && { recoveryPhrase: shown.at(-1)! }),
       };
     },
+    /** Reads the code of the second factor, where the account has one. */
+    readCode: null as (() => Promise<string>) | null,
   };
+  const giveStepUp = async () => ({
+    currentPassword: account!.password,
+    ...(person.readCode && { code: await person.readCode() }),
+  });
   const phraseQuestions = {
     showNewPhrase: async (recoveryPhrase: string) => {
       shown.push(recoveryPhrase);
@@ -229,6 +246,20 @@ export function createAppDevice(
       ? { mode: "managed" }
       : { mode: "self_hosted", endpointInput: baseURL, normalizedEndpoint: baseURL }),
   };
+  /** The password was right, and the account wants the code as well. */
+  const passChallenge = async ({ challengeID, start }: { challengeID: string; start: SyncSecretsStart }) => {
+    const code = await person.readCode!();
+    const passed = await app.twoFactor.completeTOTPChallenge(
+      draft,
+      { challengeID, code },
+      factory,
+      createCloudClient,
+    );
+    if (!passed.ok) {
+      throw new Error(passed.errorCode);
+    }
+    return { ...passed.auth, start };
+  };
 
   const device = {
     storage,
@@ -257,7 +288,7 @@ export function createAppDevice(
     /** The system ends the app: only the storage is left, and the app starts again. */
     kill() {
       watch = null;
-      app = loadApp(deviceKeyStore);
+      app = loadApp(deviceKeyStore, fetch);
     },
     /**
      * Runs `action` and kills the app at request number `at` before the server gets it, or
@@ -322,10 +353,11 @@ export function createAppDevice(
      * on: the account service makes up the login of a new one.
      */
     async signIn(next: Account, how: "register" | "login" = "login"): Promise<Account> {
-      const connected = await app.service.connectSyncAccount(
+      const preferences = { ...(await readPreferences()), ...draft };
+      const answer = await app.service.connectSyncAccount(
         storage,
         secretStore,
-        await readPreferences().then((stored) => ({ ...stored, ...draft })),
+        preferences,
         next,
         how,
         NOW,
@@ -333,12 +365,26 @@ export function createAppDevice(
         createCloudClient,
         keyReplacement,
       );
+      const connected =
+        "totpChallengeRequired" in answer
+          ? await app.service.finalizeSyncSessionAfterTOTP(
+              storage,
+              secretStore,
+              preferences,
+              await passChallenge(answer),
+              factory,
+              createCloudClient,
+              NOW,
+              keyReplacement,
+            )
+          : answer;
       if (!connected.ok) {
         throw new Error(connected.errorCode);
       }
-      const made = "accountLogin" in connected ? connected.accountLogin : undefined;
-      account = made ? { ...next, login: made } : next;
-      return account;
+      const made = "accountLogin" in answer ? answer.accountLogin : undefined;
+      const known: Account = made ? { ...next, login: made } : next;
+      account = known;
+      return known;
     },
     /** The keys and the diary stay here. */
     disconnect: async () =>
@@ -381,7 +427,7 @@ export function createAppDevice(
     recover: async (next: Account, phrase: string) => {
       account = next;
       await storage.writeSyncPreferencesRecord(draft);
-      return app.service.recoverSyncAccess(
+      const answer = await app.service.recoverSyncAccess(
         storage,
         secretStore,
         draft,
@@ -393,7 +439,78 @@ export function createAppDevice(
         keyReplacement,
         joinOptions(),
       );
+      return "totpChallengeRequired" in answer
+        ? app.service.finalizeSyncRecoveryAfterTOTP(
+            storage,
+            secretStore,
+            draft,
+            { ...(await passChallenge(answer)), recoveryPhrase: phrase },
+            NOW,
+            factory,
+            createCloudClient,
+            keyReplacement,
+            joinOptions(),
+          )
+        : answer;
     },
+    /** From now on the account wants a code, which the person reads. Returns their app. */
+    async turnOnTwoFactor() {
+      const preferences = await readPreferences();
+      const { currentPassword } = await giveStepUp();
+      const started = await app.twoFactor.startTOTPEnrollment(
+        secretStore,
+        preferences,
+        { currentPassword },
+        factory,
+        createCloudClient,
+      );
+      expect(started).toEqual(expect.objectContaining({ ok: true }));
+      const { enrollment } = started as Extract<typeof started, { ok: true }>;
+      const authenticator = createAuthenticator(enrollment.secretBase32);
+      const turnedOn = await app.twoFactor.verifyTOTPEnrollment(
+        secretStore,
+        preferences,
+        { code: await authenticator.readCode() },
+        factory,
+        createCloudClient,
+      );
+      expect(turnedOn).toEqual(expect.objectContaining({ ok: true }));
+      person.readCode = authenticator.readCode;
+      return {
+        ...authenticator,
+        recoveryCode: (turnedOn as Extract<typeof turnedOn, { ok: true }>).recoveryCode,
+      };
+    },
+    readCapabilities: async () =>
+      app.service.loadConnectedSyncCapabilities(
+        secretStore,
+        await readPreferences(),
+        factory,
+        createCloudClient,
+      ),
+    /** Deletes the account, and with it everything on this device. */
+    deleteAccount: async () =>
+      app.deletion.deleteOvumcyAccount(
+        storage,
+        secretStore,
+        {
+          deviceKeyStore,
+          certPinStore: { clearAll: async () => undefined },
+          entitlementTokenStore: { clearEntitlementToken: async () => undefined },
+          partnerShareSecretStore: { clearPartnerShareSecrets: async () => undefined },
+          wipeMarkStore: {
+            markWipe: async () => undefined,
+            clearWipeMark: async () => undefined,
+            isWipeMarked: async () => false,
+          },
+        },
+        await readPreferences(),
+        await giveStepUp(),
+        factory,
+        createCloudClient,
+        { sync: async () => "unavailable" },
+        { expectsServerSession: true },
+      ),
     /** The phrase entered on a device that is signed in. */
     adopt: async (phrase: string) =>
       app.service.adoptCurrentRecoveryPhrase(
