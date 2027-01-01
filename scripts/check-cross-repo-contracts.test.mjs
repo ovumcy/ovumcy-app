@@ -146,6 +146,17 @@ func writeDirect(writer http.ResponseWriter) {
   assert.deepEqual([...unread], ["writeElsewhere"]);
 });
 
+test("a quote inside a Go string is no end of it, and an open one is refused", () => {
+  const go = (argument) => String.raw`
+func a(writer http.ResponseWriter) {
+	b(writer, ${argument}, c)
+}
+`;
+  const { calls } = extractGoFuncErrorSinks(go(String.raw`"x \", y"`), "a");
+  assert.deepEqual(calls[0].args, ["writer", String.raw`"x \", y"`, "c"]);
+  assert.throws(() => extractGoFuncErrorSinks(go('"x'), "a"), /closing bracket/);
+});
+
 test("the app's common passwords have to be those of both servers", async () => {
   const contract = CONTRACTS.find(({ id }) => id === "common-passwords");
   const evaluate = (app, managed, sync) =>
