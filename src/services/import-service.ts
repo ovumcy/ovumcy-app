@@ -964,7 +964,10 @@ async function writeFileDay(
     );
     outcome.added =
       onDate === undefined ||
-      (unwrittenDay !== null && stableStringify(onDate) === stableStringify(unwrittenDay));
+      (unwrittenDay !== null &&
+        stableStringify(onDate) === stableStringify(unwrittenDay) &&
+        // The stored start may have moved onto this very day meanwhile.
+        fileDayTakesPlace(await stored.readProfileRecord(), onDate, row));
     if (!outcome.added) {
       return null;
     }

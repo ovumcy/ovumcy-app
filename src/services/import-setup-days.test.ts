@@ -43,7 +43,7 @@ const SETUP_DAYS = [
   ...[11, 12, 13, 14].map((date) => period(date, { autoFilledFrom: march(10) })),
 ];
 
-async function setUpDevice({ autoPeriodFill = true } = {}): Promise<Storage> {
+async function setUpDevice({ autoPeriodFill = true, now = NOW } = {}): Promise<Storage> {
   const storage = createVolatileWebAppStorage();
   const loaded = await loadOnboardingScreenState(storage);
   if (loaded.kind !== "ready") {
@@ -56,7 +56,7 @@ async function setUpDevice({ autoPeriodFill = true } = {}): Promise<Storage> {
       selectedDate: march(10),
       stepTwoValues: { ...loaded.state.stepTwoValues, periodLength: 5, autoPeriodFill },
     },
-    NOW,
+    now,
   );
   expect(finished.ok).toBe(true);
   return storage;
@@ -254,6 +254,16 @@ describe("the days the setup wrote, when a file is restored", () => {
     expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(11));
   });
 
+  it("are known where the setup was finished on the first day, with nothing filled yet", async () => {
+    const storage = await setUpDevice({ now: new Date(2026, 2, 10, 12) });
+    expect(await rows(storage)).toEqual([period(10)]);
+
+    const outcome = await restore(storage, appFile(FULL_PERIOD.slice(0, 1)));
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 1, dayLogsSkipped: 0 });
+    expect(await rows(storage)).toEqual(FULL_PERIOD.slice(0, 1));
+  });
+
   it("are still known once automatic fill is switched off", async () => {
     const storage = await setUpDevice();
     await storage.updateProfileRecord((profile) => ({ ...profile, autoPeriodFill: false }));
@@ -341,26 +351,59 @@ describe("a day the person saved, when a file is restored", () => {
     expect((await rows(storage))[0]).toEqual(period(10, { cycleStart: true }));
   });
 
-  it("stays when it is saved while the restore runs", async () => {
-    const storage = await setUpDevice();
-    const parsed = parseImportEnvelope(appFile([...FULL_PERIOD, day(15, { mood: 2 })]), NOW);
+  it("is not taken for the setup's: days ticked by hand before automatic fill was switched on", async () => {
+    const storage = await setUpDevice({ autoPeriodFill: false });
+    await edit(storage, 10, { isPeriod: true });
+    await edit(storage, 11, { isPeriod: true });
+    await storage.updateProfileRecord((profile) => ({ ...profile, autoPeriodFill: true }));
+
+    const outcome = await restore(storage, appFile(FULL_PERIOD.slice(0, 2)));
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 2 });
+    expect(await rows(storage)).toEqual([period(10), period(11)]);
+  });
+
+  // `change` runs after the days of the device were read and before any is written.
+  async function restoreWhile(storage: Storage, rawFile: string, change: () => Promise<void>) {
+    const parsed = parseImportEnvelope(rawFile, NOW);
     if (!parsed.ok) {
       throw new Error(parsed.errorCode);
     }
     const listSymptoms = storage.listSymptomRecords.bind(storage);
-    let edited = false;
+    let changed = false;
     storage.listSymptomRecords = async () => {
-      if (!edited) {
-        edited = true;
-        await edit(storage, 11, { notes: "typed just now" });
+      if (!changed) {
+        changed = true;
+        await change();
       }
       return listSymptoms();
     };
+    return importBackupEnvelope(storage, parsed.envelope);
+  }
 
-    const outcome = await importBackupEnvelope(storage, parsed.envelope);
+  it("stays when it is saved while the restore runs", async () => {
+    const storage = await setUpDevice();
+
+    const outcome = await restoreWhile(
+      storage,
+      appFile([...FULL_PERIOD, day(15, { mood: 2 })]),
+      () => edit(storage, 11, { notes: "typed just now" }),
+    );
 
     expect(outcome).toMatchObject({ dayLogsAdded: 5, dayLogsSkipped: 1 });
     expect((await rows(storage))[1]).toEqual(period(11, { notes: "typed just now" }));
+  });
+
+  it("keeps the start that an edit moves while the restore runs", async () => {
+    const storage = await setUpDevice();
+
+    const outcome = await restoreWhile(storage, appFile([day(11, { mood: 3 })]), () =>
+      edit(storage, 10, { flow: "spotting" }),
+    );
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
+    expect((await rows(storage))[1]).toEqual(SETUP_DAYS[1]);
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(11));
   });
 });
 
