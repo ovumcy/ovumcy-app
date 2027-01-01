@@ -55,12 +55,14 @@ export function updatePhraseNote(
     const next = change(await readPhraseNote(stores));
     const stored = await writeUnlessStored(
       async () => {
-        const { known, attempt, follows, replacing } = await readPhraseNote(stores);
+        // As it lies there: a damaged note is no empty one, and an empty one takes its place.
+        const note = await stores.storage.readPhraseNote().catch(() => undefined);
         return (
-          known === next.known &&
-          attempt === next.attempt &&
-          follows === next.follows &&
-          replacing === next.replacing
+          note !== undefined &&
+          (note?.known ?? null) === next.known &&
+          (note?.attempt ?? null) === next.attempt &&
+          (note?.follows ?? null) === next.follows &&
+          note?.replacing === next.replacing
         );
       },
       (isCurrent) => stores.storage.writePhraseNote(next, isCurrent),

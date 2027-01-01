@@ -4,8 +4,9 @@ import { join } from "node:path";
 
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createInMemoryLocalDataKeyStore } from "../../security/local-data-key-store";
-import { mayBeAttempt, readPhraseNote } from "../../sync/phrase-note";
+import { mayBeAttempt, readPhraseNote, updatePhraseNote } from "../../sync/phrase-note";
 import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
+import { readSyncWipeEpoch } from "../../sync/sync-wipe-epoch";
 import { createNodeSqliteStorage } from "../../test/create-node-sqlite-storage";
 import { createDefaultBootstrapState, type LocalAppStorage } from "./storage-contract";
 import { createVolatileWebAppStorage } from "./volatile-web-app-storage";
@@ -179,6 +180,25 @@ describe("the registry table", () => {
     const next = { known: other, attempt: null, follows: null };
     await expect(disk.storage.writePhraseNote(next, always)).resolves.toBe(true);
     await expect(disk.storage.readPhraseNote()).resolves.toEqual(next);
+  });
+
+  it.each([
+    ["does not open", "x"],
+    ["holds no hash", null],
+  ])("puts an empty note in the place of one that %s", async (_name, payload) => {
+    const disk = createNodeSqliteStorage();
+    const attempt = "ab".repeat(32);
+    const damaged = { known: null, attempt: "damaged", follows: null };
+    await disk.storage.writePhraseNote(damaged, always);
+    if (payload !== null) {
+      disk.exec(`UPDATE device_registry_entries SET encrypted_payload = '${payload}' WHERE id = -3`);
+    }
+    expect(await mayBeAttempt(disk, attempt)).toBe(true);
+
+    // As an ordinary first backup begins: it is no start-over, and is not asked about as one.
+    const empty = { known: null, attempt: null, follows: null };
+    expect(await updatePhraseNote(disk, readSyncWipeEpoch(), () => empty)).toBe(true);
+    expect(await mayBeAttempt(disk, attempt)).toBe(false);
   });
 
   it("holds one encrypted row for each entry", async () => {
