@@ -2,6 +2,7 @@ import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createDeviceKeyStore } from "../security/device-key-store";
 import { createRecoveryPhrase } from "../security/sync-crypto";
 import { createSyncSecretStore } from "../security/sync-secret-store";
+import { createWipeMarkStore } from "../security/wipe-mark-store";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import type { ManagedCloudAPIClient } from "../sync/managed-cloud-api-client";
 import type { SyncAPIClient } from "../sync/sync-api-client";
@@ -498,11 +499,7 @@ export function createAppDevice(
           certPinStore: { clearAll: async () => undefined },
           entitlementTokenStore: { clearEntitlementToken: async () => undefined },
           partnerShareSecretStore: { clearPartnerShareSecrets: async () => undefined },
-          wipeMarkStore: {
-            markWipe: async () => undefined,
-            clearWipeMark: async () => undefined,
-            isWipeMarked: async () => false,
-          },
+          wipeMarkStore: createWipeMarkStore(createInMemorySecureStoreBackend()),
         },
         await readPreferences(),
         await giveStepUp(),
