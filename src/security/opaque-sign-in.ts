@@ -245,7 +245,7 @@ function createProof(
  * The host alone, as the URL standard writes it: lower case, a number address in
  * its one form, IPv6 in brackets. A final dot goes, as it does on the server.
  */
-function readServerName(serverUrl: string): string {
+export function readServerName(serverUrl: string): string {
   let name = "";
   try {
     name = new URL(serverUrl).hostname.replace(/\.$/, "");
