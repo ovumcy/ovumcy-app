@@ -40,6 +40,9 @@ function communityClientMock(
     resetPassword: jest.fn(),
     regenerateRecoveryCode: jest.fn(),
     getCapabilities: jest.fn(),
+    getSession: jest
+      .fn()
+      .mockResolvedValue({ ok: true, session: { login: "anna", twoFactorEnabled: false } }),
     attachDevice: jest.fn(),
     getRecoveryKey: jest.fn(),
     putRecoveryKey: jest.fn(),
@@ -286,6 +289,41 @@ describe("sync-account-recovery-service", () => {
       expect(result).toEqual({ ok: false, errorCode: "not_connected" });
       expect(apiFactory).not.toHaveBeenCalled();
       expect(managedFactory).not.toHaveBeenCalled();
+    });
+
+    it("finds the sign-in name of an own server in the new password and sends nothing", async () => {
+      const client = communityClientMock();
+      await expect(
+        changeSyncAccountPassword(
+          createSyncSecretStoreMock(connectedSecrets()),
+          selfHostedPreferences(),
+          { currentPassword: "old-password-123", newPassword: "my name is A-n-n-a" },
+          () => client,
+          jest.fn(),
+        ),
+      ).resolves.toEqual({ ok: false, errorCode: "password_has_sign_in_name" });
+      expect(client.changePassword).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["no answer", { ok: false, errorCode: "network_failed" }, "network_failed"],
+      [
+        "an answer without the name",
+        { ok: true, session: { twoFactorEnabled: false } },
+        "server_update_required",
+      ],
+    ])("changes nothing after %s to the question for that name", async (_what, answer, errorCode) => {
+      const client = communityClientMock({ getSession: jest.fn().mockResolvedValue(answer) });
+      await expect(
+        changeSyncAccountPassword(
+          createSyncSecretStoreMock(connectedSecrets()),
+          selfHostedPreferences(),
+          { currentPassword: "old-password-123", newPassword: "seven quiet lanterns" },
+          () => client,
+          jest.fn(),
+        ),
+      ).resolves.toEqual({ ok: false, errorCode, notSent: true });
+      expect(client.changePassword).not.toHaveBeenCalled();
     });
 
     it("validates required inputs before any network call", async () => {

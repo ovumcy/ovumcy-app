@@ -148,15 +148,17 @@ export async function changeSyncAccountPassword(
   }
   // Checked before the network, where the server would only answer
   // weak_new_password. The empty check above goes first, so a blank field
-  // still reads "required". The sign-in name is not known here.
-  const check = checkNewSyncPassword(input.newPassword, {
-    signInNames: [""],
-    currentPassword: input.currentPassword,
-  });
+  // still reads "required". The sign-in name is not known here: Ovumcy Cloud
+  // looks for it itself, and for an own server it is asked for below.
+  const checkWith = (signInName: string) =>
+    checkNewSyncPassword(input.newPassword, {
+      signInNames: [signInName],
+      currentPassword: input.currentPassword,
+    });
+  const check = checkWith("");
   if (!check.ok) {
     return { ok: false, errorCode: check.errorCode };
   }
-  const newPassword = check.password;
   const code = preferences.mode === "managed" ? undefined : input.code?.trim();
   if (code === "") {
     return { ok: false, errorCode: "totp_code_required" };
@@ -177,7 +179,7 @@ export async function changeSyncAccountPassword(
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const credentials = {
       currentPassword: input.currentPassword,
-      newPassword,
+      newPassword: check.password,
     };
     const result = await callWithManagedSession(
       secretStore,
@@ -206,16 +208,25 @@ export async function changeSyncAccountPassword(
     return { ok: false, errorCode: "not_connected" };
   }
   const client = apiClientFactory(baseURL);
-  const result = await client.changePassword(
-    sessionToken,
-    code === undefined
-      ? { currentPassword: input.currentPassword, newPassword }
-      : {
-          currentPassword: input.currentPassword,
-          newPassword,
-          code,
-        },
-  );
+  // The server never sees the password, so nobody else compares it with the name.
+  const session = await client.getSession(sessionToken);
+  if (!session.ok) {
+    const errorCode = mapCommunityChangePasswordError(session.errorCode);
+    return { ok: false, errorCode, notSent: true };
+  }
+  const { login } = session.session;
+  if (!login) {
+    return { ok: false, errorCode: "server_update_required", notSent: true };
+  }
+  const namedCheck = checkWith(login);
+  if (!namedCheck.ok) {
+    return { ok: false, errorCode: namedCheck.errorCode };
+  }
+  const result = await client.changePassword(sessionToken, {
+    currentPassword: input.currentPassword,
+    newPassword: namedCheck.password,
+    ...(code === undefined ? {} : { code }),
+  });
   if (!result.ok) {
     return {
       ok: false,
