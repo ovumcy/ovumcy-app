@@ -142,7 +142,7 @@ import {
   type ManagedCloudAPIClient,
   type ManagedCloudAPIErrorCode,
   type ManagedCloudAuthFailure,
-  type ManagedCloudAuthResult,
+  type ManagedCloudSignedIn,
 } from "./managed-cloud-api-client";
 import {
   createSyncAPIClient,
@@ -2025,7 +2025,7 @@ async function completeManagedRecovery(
   managedClient: ManagedCloudAPIClient,
   apiClientFactory: SyncAPIClientFactory,
   baseURL: string,
-  managedAuth: ManagedCloudAuthResult,
+  managedAuth: ManagedCloudSignedIn,
   normalizedRecoveryPhrase: string,
   now: Date,
   start: SyncSecretsStart,
@@ -2114,7 +2114,7 @@ type RecoverySignIn = {
   now: Date;
   start: SyncSecretsStart;
 };
-type ManagedRecoverySignIn = RecoverySignIn & { managedAuth: ManagedCloudAuthResult };
+type ManagedRecoverySignIn = RecoverySignIn & { managedAuth: ManagedCloudSignedIn };
 
 type RecoverSyncAccessFailure = {
   ok: false;
@@ -2399,7 +2399,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
     if (!session.entitlement.syncAllowed) {
       return { ok: false, errorCode: "sync_not_allowed" };
     }
-    const managedAuth: ManagedCloudAuthResult = {
+    const managedAuth: ManagedCloudSignedIn = {
       accountID: session.accountID,
       login: session.login,
       sessionToken: input.sessionToken,

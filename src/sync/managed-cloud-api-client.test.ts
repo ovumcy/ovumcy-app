@@ -1772,7 +1772,21 @@ describe("managed-cloud-api-client", () => {
     ).toEqual({ ok: false, errorCode: "totp_replayed" });
   });
 
-  it("maps a managed login response that defers to the TOTP challenge", async () => {
+  it.each([
+    ["without an entitlement, as the service answers now", {}],
+    [
+      "with an empty entitlement, as it answered before",
+      {
+        sync_entitlement: {
+          sync_allowed: false,
+          source: "",
+          updated_at: "0001-01-01T00:00:00Z",
+          effective_at: "0001-01-01T00:00:00Z",
+          explanation: "",
+        },
+      },
+    ],
+  ])("maps a managed login response that defers to the TOTP challenge, %s", async (_, entitlement) => {
     const fetch = jest.fn().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -1780,13 +1794,7 @@ describe("managed-cloud-api-client", () => {
           login: "a3f9-0c12-77be-4d01",
           session_token: "",
           session_expires_at: "0001-01-01T00:00:00Z",
-          sync_entitlement: {
-            sync_allowed: false,
-            source: "",
-            updated_at: "0001-01-01T00:00:00Z",
-            effective_at: "0001-01-01T00:00:00Z",
-            explanation: "",
-          },
+          ...entitlement,
           totp_challenge: {
             challenge_id: "challenge-1",
             challenge_expires_at: "2026-05-17T10:05:00.000Z",
@@ -1805,14 +1813,47 @@ describe("managed-cloud-api-client", () => {
       password: "very secure password",
     });
 
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.auth.sessionToken).toBe("");
-      expect(result.auth.totpChallenge).toEqual({
-        challengeID: "challenge-1",
-        challengeExpiresAt: "2026-05-17T10:05:00.000Z",
-      });
-    }
+    // Nobody is signed in yet, so the answer says nothing about what the plan allows.
+    expect(result).toEqual({
+      ok: true,
+      auth: {
+        accountID: "account-1",
+        login: "a3f9-0c12-77be-4d01",
+        sessionToken: "",
+        sessionExpiresAt: "0001-01-01T00:00:00Z",
+        totpChallenge: {
+          challengeID: "challenge-1",
+          challengeExpiresAt: "2026-05-17T10:05:00.000Z",
+        },
+      },
+    });
+  });
+
+  it.each([
+    ["a session", {}],
+    ["a broken entitlement beside a challenge", { sync_entitlement: {} }],
+  ])("refuses a login response without an entitlement for %s", async (_, extra) => {
+    const challenge = { challenge_id: "c1", challenge_expires_at: "2026-05-17T10:05:00.000Z" };
+    const fetch = jest.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          account_id: "account-1",
+          login: "a3f9-0c12-77be-4d01",
+          session_token: "session-1",
+          session_expires_at: "2026-07-21T00:00:00.000Z",
+          ...("sync_entitlement" in extra ? { ...extra, totp_challenge: challenge } : {}),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const client = createManagedCloudAPIClient(
+      "https://managed.example/",
+      fetch as unknown as typeof globalThis.fetch,
+    );
+    expect(await client.login({ login: "a3f9-0c12-77be-4d01", password: "pw" })).toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
   });
 
   it("starts a managed TOTP enrollment and surfaces the secret + provisioning URI", async () => {
@@ -2009,7 +2050,7 @@ describe("managed-cloud-api-client", () => {
     if (result.ok) {
       expect(result.auth.sessionToken).toBe("managed-session-after-totp");
       expect(result.auth.login).toBe("a3f9-0c12-77be-4d01");
-      expect(result.auth.entitlement.syncAllowed).toBe(true);
+      expect(result.auth.entitlement?.syncAllowed).toBe(true);
     }
   });
 

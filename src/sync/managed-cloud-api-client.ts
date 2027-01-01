@@ -288,20 +288,31 @@ export type ManagedCloudPartnerProjection = {
   updatedAt: string;
 };
 
-export type ManagedCloudAuthResult = {
+export type ManagedCloudAuthResult =
+  | ManagedCloudSignedIn
+  // totpChallenge is set ONLY on login responses when the account has TOTP
+  // enabled on the server. sessionToken is then empty and nobody has read an
+  // entitlement: the caller must complete the challenge through
+  // `completeTOTPChallenge` before any session can be used. Register
+  // responses never set this field.
+  | (ManagedCloudAuthFields & {
+      totpChallenge: SyncTOTPChallengeHandoff;
+      entitlement?: undefined;
+    });
+
+export type ManagedCloudSignedIn = ManagedCloudAuthFields & {
+  entitlement: ManagedCloudEntitlement;
+  totpChallenge?: undefined;
+};
+
+type ManagedCloudAuthFields = {
   accountID: string;
   login: string;
   sessionToken: string;
   sessionExpiresAt: string;
-  entitlement: ManagedCloudEntitlement;
   // recoveryCode is the plaintext account-level recovery code surfaced only on
   // register responses. Login and managed-bridge sessions leave it unset.
   recoveryCode?: string;
-  // totpChallenge is set ONLY on login responses when the account has TOTP
-  // enabled on the server. When present, sessionToken is empty and the caller
-  // must complete the challenge through `completeTOTPChallenge` before any
-  // session can be used. Register responses never set this field.
-  totpChallenge?: SyncTOTPChallengeHandoff;
   // refreshToken renews the session without the password. Present only when
   // the server supports refresh tokens and this client declared support; an
   // older managed deployment simply omits it and the session keeps the long
@@ -651,12 +662,17 @@ type RawManagedCloudEntitlement = {
 
 type RawManagedCloudAuthResult = RawSyncAuthResult & {
   login: string;
-  sync_entitlement: RawManagedCloudEntitlement;
   recovery_code?: string;
-  totp_challenge?: RawManagedCloudTOTPChallenge;
   refresh_token?: string;
   refresh_token_expires_at?: string;
-};
+} & (
+    | { sync_entitlement: RawManagedCloudEntitlement; totp_challenge?: undefined }
+    // Services before this omission sent an empty entitlement beside a challenge.
+    | {
+        totp_challenge: RawManagedCloudTOTPChallenge;
+        sync_entitlement?: RawManagedCloudEntitlement;
+      }
+  );
 
 type RawManagedCloudTOTPEnrollmentStart = {
   secret_base32: string;
@@ -1914,7 +1930,9 @@ function isRawManagedCloudAuthResult(
     (value.totp_challenge !== undefined ||
       isUsableToken(value.session_token)) &&
     typeof value.session_expires_at === "string" &&
-    isRawManagedCloudEntitlement(value.sync_entitlement) &&
+    // Until the code is entered the service reads no entitlement, and sends none.
+    ((value.totp_challenge !== undefined && value.sync_entitlement === undefined) ||
+      isRawManagedCloudEntitlement(value.sync_entitlement)) &&
     (typeof value.recovery_code === "string" ||
       typeof value.recovery_code === "undefined") &&
     (typeof value.totp_challenge === "undefined" ||
@@ -2221,16 +2239,17 @@ function mapAuthResult(raw: RawManagedCloudAuthResult): ManagedCloudAuthResult {
     login: raw.login,
     sessionToken: raw.session_token,
     sessionExpiresAt: raw.session_expires_at,
-    entitlement: mapEntitlement(raw.sync_entitlement),
+    ...(raw.totp_challenge === undefined
+      ? { entitlement: mapEntitlement(raw.sync_entitlement) }
+      : {
+          totpChallenge: {
+            challengeID: raw.totp_challenge.challenge_id,
+            challengeExpiresAt: raw.totp_challenge.challenge_expires_at,
+          },
+        }),
   };
   if (typeof raw.recovery_code === "string" && raw.recovery_code.length > 0) {
     result.recoveryCode = raw.recovery_code;
-  }
-  if (raw.totp_challenge !== undefined) {
-    result.totpChallenge = {
-      challengeID: raw.totp_challenge.challenge_id,
-      challengeExpiresAt: raw.totp_challenge.challenge_expires_at,
-    };
   }
   // Both refresh fields travel together; a response carrying only one is
   // treated as carrying neither rather than storing half a credential.
