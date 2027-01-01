@@ -114,6 +114,7 @@ import { clearGuestAcceptRetryKey } from "./guest-accept-retry-key";
 import { clearPendingManagedRecoveryRotation } from "./managed-recovery-rotation-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
 import { checkNewSyncPassword, type NewPasswordErrorCode } from "./new-password-check";
+import type { AcceptedPassword } from "../security/opaque-password-rules";
 import {
   isSyncDeviceLabelLengthValid,
   isSyncLoginLengthValid,
@@ -809,6 +810,7 @@ export async function connectSyncAccount(
   // A new password is checked here, so that the person is told why instead of
   // getting the server's invalid_registration_input. A sign-in is exempt: an
   // account from before can hold a password these rules refuse.
+  let newPassword: AcceptedPassword | null = null;
   if (mode === "register") {
     // A managed Account ID is issued by this request, so there is no name yet.
     const check = checkNewSyncPassword(credentials.password, {
@@ -817,6 +819,7 @@ export async function connectSyncAccount(
     if (!check.ok) {
       return { ok: false, errorCode: check.errorCode };
     }
+    newPassword = check.password;
   }
   // The managed cloud generates its own identifier, so only a self-hosted
   // login is length-checked here.
@@ -995,8 +998,8 @@ export async function connectSyncAccount(
   const { baseURL } = normalizedEndpoint.endpoint;
   const client = apiClientFactory(baseURL);
   const authResult =
-    mode === "register"
-      ? await client.register({ login, password: credentials.password })
+    newPassword !== null
+      ? await client.register({ login, password: newPassword })
       : await client.login({
           login,
           password: credentials.password,

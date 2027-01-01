@@ -65,6 +65,7 @@ function loadApp(deviceKeyStore: object, fetch: FetchLike | undefined, hasProtoc
     if (jest.requireMock(network).redirectRefusingFetch !== send) {
       throw new Error("this device would use the network of another one");
     }
+    jest.doMock("../security/platform-scrypt", () => jest.requireActual("./node-scrypt"));
     jest.doMock("../sync/protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: hasProtocolV2 }));
     // No test signs in with a plan token, so there is none to clear.
     const entitlementTokenStore = { clearEntitlementToken: async () => undefined };
@@ -216,9 +217,11 @@ export function createAppDevice(
     },
     /** Reads the code of the second factor, where the account has one. */
     readCode: null as (() => Promise<string>) | null,
+    /** What is typed to confirm an action, in place of the right password. */
+    wrongPassword: null as string | null,
   };
   const giveStepUp = async () => ({
-    currentPassword: account!.password,
+    currentPassword: person.wrongPassword ?? account!.password,
     ...(person.readCode && { code: await person.readCode() }),
   });
   const phraseQuestions = {
@@ -411,7 +414,7 @@ export function createAppDevice(
     confirmPhrase: async (phrase = shown.at(-1)!) =>
       expect(await app.phrase.confirmRecoveryPhrase(secretStore, phrase)).toBe("confirmed"),
 
-    upload: async () =>
+    upload: async ({ withPassword = false } = {}) =>
       app.service.runSyncUpload(
         storage,
         secretStore,
@@ -420,7 +423,7 @@ export function createAppDevice(
         factory,
         createCloudClient,
         guard,
-        undefined,
+        withPassword ? await giveStepUp() : undefined,
         stateRun,
       ),
     restore: async () =>
@@ -501,11 +504,11 @@ export function createAppDevice(
         createCloudClient,
       ),
     /** With the recovery code of the account, by someone who has no code of the second factor. */
-    async resetPassword(recoveryCode: string, newPassword: string) {
+    async resetPassword(recoveryCode: string, newPassword: string, login = account!.login) {
       const preferences = await readPreferences();
       const asked = await app.recovery.requestSyncPasswordReset(
         preferences,
-        { login: account!.login, recoveryCode },
+        { login, recoveryCode },
         factory,
         createCloudClient,
       );
@@ -514,12 +517,54 @@ export function createAppDevice(
             storage,
             secretStore,
             preferences,
-            { login: account!.login, resetToken: asked.resetToken, newPassword },
+            { login, resetToken: asked.resetToken, newPassword },
             factory,
             createCloudClient,
           )
         : asked;
     },
+    async changePassword(newPassword: string) {
+      const changed = await app.recovery.changeSyncAccountPassword(
+        secretStore,
+        await readPreferences(),
+        { ...(await giveStepUp()), newPassword },
+        factory,
+        createCloudClient,
+      );
+      if (changed.ok) account = { ...account!, password: newPassword };
+      return changed;
+    },
+    makeRecoveryCode: async () =>
+      app.recovery.regenerateSyncAccountRecoveryCode(
+        storage,
+        secretStore,
+        await readPreferences(),
+        await giveStepUp(),
+        factory,
+        createCloudClient,
+      ),
+    async turnOffTwoFactor() {
+      const turnedOff = await app.twoFactor.disableTOTP(
+        secretStore,
+        await readPreferences(),
+        { currentPassword: account!.password, code: await person.readCode!() },
+        factory,
+        createCloudClient,
+      );
+      if (turnedOff.ok) person.readCode = null;
+      return turnedOff;
+    },
+    /** Ends the access of another device. */
+    endAccess: async (deviceID: string) =>
+      app.service.removeSyncDevice(
+        storage,
+        secretStore,
+        await readPreferences(),
+        deviceID,
+        await giveStepUp(),
+        factory,
+        createCloudClient,
+      ),
     cancelPasswordReset: async () =>
       app.recovery.cancelPendingPasswordReset(
         storage,

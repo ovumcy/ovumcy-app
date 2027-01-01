@@ -14,6 +14,7 @@ import { openAccount } from "./sync-state-join";
  */
 
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
 
 const liveBaseURL = (process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "").replace(/\/+$/, "");
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(liveBaseURL);

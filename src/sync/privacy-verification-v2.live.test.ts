@@ -266,7 +266,7 @@ describeIfLive("the operator of a sync server under protocol v2", () => {
   });
 
   // The last one, so that it covers what all the others sent, the attacks included.
-  it("reads no record, device name, phrase or key anywhere", async () => {
+  it("reads no record, device name, phrase, password or key anywhere", async () => {
     await keepSecrets();
     const keys = secrets.read();
     expect(new Set(keys.map(({ label }) => label)).size).toBeGreaterThanOrEqual(6);
@@ -279,15 +279,13 @@ describeIfLive("the operator of a sync server under protocol v2", () => {
     expect(exchanges.flatMap(({ path, body }) => logins.scan(path, body))).not.toEqual([]);
     expect(written.flatMap(({ name, bytes }) => logins.scan(name, bytes))).not.toEqual([]);
 
-    const scanner = createCanaryScanner([...texts, ...numbers, ...keys]);
+    const passwords = accounts.map(({ password }) => ({ label: "password", value: password }));
+    const scanner = createCanaryScanner([...texts, ...numbers, ...keys, ...passwords]);
     const hits = scanExchanges(scanner, exchanges);
     hits.push(...scanner.scan("console", consoleOutput.join("\n")));
-    // The server gets the passwords, and may write none of them down.
-    const passwords = accounts.map(({ password }) => ({ label: "password", value: password }));
-    const files = createCanaryScanner([...texts, ...numbers, ...keys, ...passwords]);
     const log = createCanaryScanner([...texts, ...keys, ...passwords]);
     for (const { name, bytes } of written) {
-      hits.push(...(name === "log" ? log : files).scan(name, bytes));
+      hits.push(...(name === "log" ? log : scanner).scan(name, bytes));
     }
     expect(hits).toEqual([]);
     expect(harnesses.flatMap((harness) => harness.refusedOrigins)).toEqual([]);

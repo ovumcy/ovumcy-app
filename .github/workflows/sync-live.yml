@@ -35,8 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `pin` is the manifest commit; `floor` is the oldest server this app
-        # build supports (v0.4.0, the first to accept every step-up body).
+        # `pin` is the manifest commit. `floor` is v0.4.0, from before the sign-in
+        # that keeps the password on the device: there the app has to ask for an
+        # update of the server, and a device that is signed in has to keep syncing.
         leg: [pin, floor]
 
     steps:
@@ -102,6 +103,7 @@ jobs:
         run: npm ci
 
       - name: Live sync suite
+        if: ${{ matrix.leg == 'pin' }}
         env:
           OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
         run: npm run test:live:sync -- --json --outputFile="$RUNNER_TEMP/sync-live.json"
@@ -109,11 +111,26 @@ jobs:
       # The suite is env-gated with describe.skip, so a renamed variable would
       # turn this job green with nothing run.
       - name: Assert the suite ran
+        if: ${{ matrix.leg == 'pin' }}
         run: |
           node -e '
             const r = require(process.env.RUNNER_TEMP + "/sync-live.json");
             if (r.numPassedTests === 0 || r.numPendingTests > 0) {
               console.error(`live suite did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
+              process.exit(1);
+            }'
+
+      # Starts servers of its own: it restarts one in the middle of a sign-in.
+      - name: Live suite of the sign-in and the password proofs
+        if: ${{ matrix.leg == 'pin' }}
+        env:
+          OVUMCY_SYNC_LIVE_SERVER_BIN: ${{ runner.temp }}/ovumcy-sync-community
+        run: |
+          npm run test:live:password-proof -- --json --outputFile="$RUNNER_TEMP/password-proof.json"
+          node -e '
+            const r = require(process.env.RUNNER_TEMP + "/password-proof.json");
+            if (r.numPassedTests === 0 || r.numPendingTests > 0) {
+              console.error(`password suite did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
               process.exit(1);
             }'
 
@@ -163,8 +180,8 @@ jobs:
               process.exit(1);
             }'
 
-      # What the same app says to a server that does not know protocol v2.
-      - name: Protocol v2 against the oldest supported server
+      # What the same app says to a server that knows neither.
+      - name: The app against a server from before the new sign-in
         if: ${{ matrix.leg == 'floor' }}
         env:
           OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080

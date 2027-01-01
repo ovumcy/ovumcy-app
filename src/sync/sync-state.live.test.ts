@@ -3,6 +3,7 @@ import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { renameDevice } from "../security/protocol-v2-registry-builder";
 import { sealEpochDeliveries } from "../security/protocol-v2-key-delivery";
 import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
+import { acceptedPassword } from "../test/accepted-password";
 import { built, keysNamed, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import { createPhone, LOST } from "../test/sync-state-server";
 import { savePendingEntry } from "./device-registry-state";
@@ -32,6 +33,7 @@ import { createFirstState, saveNextBackup } from "./sync-state-write";
  */
 
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
 
 const liveBaseURL = process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "";
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(liveBaseURL);
@@ -44,7 +46,7 @@ jest.setTimeout(60_000);
 async function register(client: SyncAPIClient): Promise<string> {
   const result = await client.register({
     login: `v2-${bytesToHex(randomBytes(8))}@example.test`,
-    password: PASSWORD,
+    password: acceptedPassword(PASSWORD),
   });
   if (!result.ok) {
     throw new Error(result.errorCode);

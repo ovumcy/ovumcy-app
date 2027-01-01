@@ -168,7 +168,9 @@ describeIfLive("an account on a server of one's own under protocol v2", () => {
     }
 
     expect(await phone.deleteAccount()).toEqual({ ok: true });
-    expect(server.countRows()).toEqual(before);
+    // The ids of used proofs belong to no account; the server drops them by their age.
+    const withoutProofs = ({ opaque_used_tickets: _, ...rows }: Record<string, number>) => rows;
+    expect(withoutProofs(server.countRows())).toEqual(withoutProofs(before));
     expect(await phone.readDays()).toEqual([]);
     expect(await phone.secretStore.readSyncSecrets()).toBeNull();
     expect(await phone.deviceKeyStore.readDeviceKeySeeds()).toMatchObject({ status: "absent" });
