@@ -101,6 +101,51 @@ func writeRateLimited(writer http.ResponseWriter) {
   assert.deepEqual([...unread], ["mapTOTPError"]);
 });
 
+test("a helper that is handed on as an argument is followed to what it stands for", () => {
+  const source = `
+func (s *Server) handleDeleteAccount(writer http.ResponseWriter, request *http.Request) {
+	s.readStepUp(writer, request, decodeJSON, 4<<10)
+	writeDirect(writer)
+}
+
+func (s *Server) readStepUp(
+	writer http.ResponseWriter,
+	request *http.Request,
+	decode func(http.ResponseWriter, *http.Request) bool,
+	maxBytes int64,
+) bool {
+	readBody(writer, decode, s.writeStepUpError, writeElsewhere)
+	return true
+}
+
+func readBody(writer http.ResponseWriter, decode decoder, refuse, other refusal) {
+	decode(writer, nil)
+	refuse(writer, nil)
+	other(writer, nil)
+}
+
+func decodeJSON(writer http.ResponseWriter, request *http.Request) bool {
+	writeError(writer, http.StatusBadRequest, "invalid_json")
+	return false
+}
+
+func (s *Server) writeStepUpError(writer http.ResponseWriter, request *http.Request) {
+	writeError(writer, http.StatusConflict, "proof_expired")
+}
+
+func decode(writer http.ResponseWriter) {
+	writeError(writer, http.StatusConflict, "never_reached")
+}
+
+func writeDirect(writer http.ResponseWriter) {
+	writeError(writer, http.StatusUnauthorized, "unauthorized")
+}
+`;
+  const { keys, unread } = collectGoErrorKeys([source], "handleDeleteAccount");
+  assert.deepEqual([...keys].sort(), ["invalid_json", "proof_expired", "unauthorized"]);
+  assert.deepEqual([...unread], ["writeElsewhere"]);
+});
+
 test("the app's common passwords have to be those of both servers", async () => {
   const contract = CONTRACTS.find(({ id }) => id === "common-passwords");
   const evaluate = (app, managed, sync) =>
