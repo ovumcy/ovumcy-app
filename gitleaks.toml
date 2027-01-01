@@ -83,6 +83,10 @@ useDefault = true
     '''^764f51f230c60d8e09c767dc19f2347a47f47ed7ef154037098b8186eac7435e$''',
     # The public epoch_key_commit of the first entry, found inside a base64 body.
     '''^6dbbe23903fd49bf7c50e24cdb04f1a15fc32552290c527206578884e1b035b2$''',
+    # Two entries of the public list src/security/common-passwords.json that follow
+    # an entry with a key word in it.
+    '''^motherqwad0679$''',
+    '''^theman091267$''',
     # Published test keys of RFC 9807, appendix C, in
     # docs/security/test-vectors/opaque-published.json.
     '''^633b875d74d1556d2a2789309972b06db21dfcc4f5ad51d7e74d783b7cfab8dc$''',
