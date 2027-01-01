@@ -331,6 +331,16 @@ describe("a day the person saved, when a file is restored", () => {
     expect((await rows(storage))[0]).toEqual(period(1));
   });
 
+  it("is not taken for the setup's: a first day with a start mark", async () => {
+    const storage = await setUpDevice();
+    await edit(storage, 10, { cycleStart: true });
+
+    const outcome = await restore(storage, appFile([FULL_PERIOD[0]]));
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
+    expect((await rows(storage))[0]).toEqual(period(10, { cycleStart: true }));
+  });
+
   it("stays when it is saved while the restore runs", async () => {
     const storage = await setUpDevice();
     const parsed = parseImportEnvelope(appFile([...FULL_PERIOD, day(15, { mood: 2 })]), NOW);
