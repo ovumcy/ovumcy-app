@@ -280,7 +280,7 @@ The sync transport is designed so the server stores ciphertext, not readable hea
 
 ### Can I export my data?
 
-Yes. Export to CSV or JSON from Settings at any time, with no account. A JSON export can be imported back on the same or another device; the import shows a preview first and never overwrites a day that already exists.
+Yes. Export to CSV or JSON from Settings at any time, with no account. A JSON export can be imported back on the same or another device; the import shows a preview first and never overwrites a day you filled in.
 
 ### Does Ovumcy App use telemetry or ad trackers?
 

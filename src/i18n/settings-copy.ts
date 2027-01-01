@@ -598,13 +598,13 @@ const settingsCopyEn = {
   import: {
     title: "Restore from backup",
     subtitle:
-      "Import a JSON export made by this app or by Ovumcy on the web. Only days you don't already have are added — nothing is overwritten or deleted.",
+      "Import a JSON export made by this app or by Ovumcy on the web. Days you don't already have are added. Days Ovumcy filled in by itself are replaced by the ones in the file. Nothing you entered is overwritten or deleted.",
     pickAction: "Choose export file",
     previewTitle: "Ready to restore",
     previewCreatedTemplate: "Backup created: %s",
     previewRangeTemplate: "Backup range: %s to %s",
     previewTotalTemplate: "Entries in backup: %d",
-    previewAddTemplate: "New days to add: %d",
+    previewAddTemplate: "Days to restore: %d",
     previewSkipTemplate: "Days already on this device (kept unchanged): %d",
     previewRejectTemplate: "Entries that can't be imported: %d",
     previewUnrecognizedTemplate: "Days with data that wasn't recognised and was left out: %d",
@@ -1339,13 +1339,13 @@ const settingsCopyDe: SettingsCopy = {
   import: {
     title: "Aus Sicherung wiederherstellen",
     subtitle:
-      "Importieren Sie einen JSON-Export aus dieser App oder aus der Web-Version von Ovumcy. Es werden nur Tage hinzugefügt, die Sie noch nicht haben — nichts wird überschrieben oder gelöscht.",
+      "Importieren Sie einen JSON-Export aus dieser App oder aus der Web-Version von Ovumcy. Tage, die Sie noch nicht haben, werden hinzugefügt. Tage, die Ovumcy selbst ausgefüllt hat, werden durch die aus der Datei ersetzt. Nichts, was Sie selbst eingetragen haben, wird überschrieben oder gelöscht.",
     pickAction: "Exportdatei auswählen",
     previewTitle: "Bereit zur Wiederherstellung",
     previewCreatedTemplate: "Sicherung erstellt: %s",
     previewRangeTemplate: "Zeitraum der Sicherung: %s bis %s",
     previewTotalTemplate: "Einträge in der Sicherung: %d",
-    previewAddTemplate: "Neue Tage zum Hinzufügen: %d",
+    previewAddTemplate: "Tage zum Wiederherstellen: %d",
     previewSkipTemplate: "Tage bereits auf diesem Gerät (bleiben unverändert): %d",
     previewRejectTemplate: "Einträge, die nicht importiert werden können: %d",
     previewUnrecognizedTemplate: "Tage mit nicht erkannten und daher ausgelassenen Angaben: %d",
@@ -2095,13 +2095,13 @@ const settingsCopyFr: SettingsCopy = {
   import: {
     title: "Restaurer depuis une sauvegarde",
     subtitle:
-      "Importez un export JSON créé par cette app ou par la version web d'Ovumcy. Seuls les jours que vous n'avez pas déjà sont ajoutés — rien n'est écrasé ni supprimé.",
+      "Importez un export JSON créé par cette app ou par la version web d'Ovumcy. Les jours que vous n'avez pas encore sont ajoutés. Les jours qu'Ovumcy a remplis de lui-même sont remplacés par ceux du fichier. Rien de ce que vous avez saisi n'est écrasé ni supprimé.",
     pickAction: "Choisir le fichier d'export",
     previewTitle: "Prêt à restaurer",
     previewCreatedTemplate: "Sauvegarde créée : %s",
     previewRangeTemplate: "Période de la sauvegarde : %s à %s",
     previewTotalTemplate: "Entrées dans la sauvegarde : %d",
-    previewAddTemplate: "Nouveaux jours à ajouter : %d",
+    previewAddTemplate: "Jours à restaurer : %d",
     previewSkipTemplate: "Jours déjà sur cet appareil (conservés tels quels) : %d",
     previewRejectTemplate: "Entrées impossibles à importer : %d",
     previewUnrecognizedTemplate: "Jours avec des données non reconnues et laissées de côté : %d",
@@ -2817,13 +2817,13 @@ const settingsCopyDa: SettingsCopy = {
   import: {
     title: "Gendan fra backup",
     subtitle:
-      "Importér en JSON-fil, du har eksporteret fra denne app eller fra webversionen af Ovumcy. Kun dage, du ikke allerede har, bliver tilføjet. Intet bliver overskrevet eller slettet.",
+      "Importér en JSON-fil, du har eksporteret fra denne app eller fra webversionen af Ovumcy. Dage, du ikke allerede har, bliver tilføjet. Dage, som Ovumcy selv har udfyldt, erstattes af dem i filen. Intet, du selv har registreret, bliver overskrevet eller slettet.",
     pickAction: "Vælg eksportfil",
     previewTitle: "Klar til at gendanne",
     previewCreatedTemplate: "Backup oprettet: %s",
     previewRangeTemplate: "Backupperiode: %s til %s",
     previewTotalTemplate: "Registreringer i backuppen: %d",
-    previewAddTemplate: "Nye dage, der tilføjes: %d",
+    previewAddTemplate: "Dage, der gendannes: %d",
     previewSkipTemplate:
       "Dage, der allerede findes på denne enhed (bliver uændrede): %d",
     previewRejectTemplate: "Registreringer, der ikke kan importeres: %d",
@@ -3535,13 +3535,13 @@ const settingsCopyMs: SettingsCopy = {
   import: {
     title: "Pulihkan daripada sandaran",
     subtitle:
-      "Import eksport JSON daripada aplikasi ini atau daripada Ovumcy versi web. Hanya hari yang belum ada akan ditambah - tiada apa-apa ditulis ganti atau dipadam.",
+      "Import eksport JSON daripada aplikasi ini atau daripada Ovumcy versi web. Hari yang belum ada akan ditambah. Hari yang diisi sendiri oleh Ovumcy digantikan dengan hari dalam fail. Tiada apa-apa yang anda masukkan ditulis ganti atau dipadam.",
     pickAction: "Pilih fail eksport",
     previewTitle: "Sedia untuk dipulihkan",
     previewCreatedTemplate: "Sandaran dicipta: %s",
     previewRangeTemplate: "Julat sandaran: %s hingga %s",
     previewTotalTemplate: "Entri dalam sandaran: %d",
-    previewAddTemplate: "Hari baharu untuk ditambah: %d",
+    previewAddTemplate: "Hari untuk dipulihkan: %d",
     previewSkipTemplate:
       "Hari yang sudah ada pada peranti ini (dikekalkan tanpa perubahan): %d",
     previewRejectTemplate: "Entri yang tidak dapat diimport: %d",
@@ -4252,13 +4252,13 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     import: {
       title: "Восстановить из резервной копии",
       subtitle:
-        "Импортируйте JSON-экспорт из этого приложения или с сайта Ovumcy. Добавляются только дни, которых у Вас ещё нет, — ничего не перезаписывается и не удаляется.",
+        "Импортируйте JSON-экспорт из этого приложения или с сайта Ovumcy. Добавляются дни, которых у Вас ещё нет. Дни, которые Ovumcy заполнил сам, заменяются днями из файла. То, что записали Вы, не перезаписывается и не удаляется.",
       pickAction: "Выбрать файл экспорта",
       previewTitle: "Готово к восстановлению",
       previewCreatedTemplate: "Копия создана: %s",
       previewRangeTemplate: "Диапазон копии: %s — %s",
       previewTotalTemplate: "Записей в копии: %d",
-      previewAddTemplate: "Новых дней для добавления: %d",
+      previewAddTemplate: "Дней для восстановления: %d",
       previewSkipTemplate: "Дней уже есть на устройстве (останутся без изменений): %d",
       previewRejectTemplate: "Записей невозможно импортировать: %d",
       previewUnrecognizedTemplate: "Дней, где часть данных не распознана и не перенесена: %d",
@@ -4970,13 +4970,13 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     import: {
       title: "Restaurar desde copia de seguridad",
       subtitle:
-        "Importa una exportación JSON de esta app o de la versión web de Ovumcy. Solo se añaden los días que aún no tienes — no se sobrescribe ni se elimina nada.",
+        "Importa una exportación JSON de esta app o de la versión web de Ovumcy. Se añaden los días que aún no tienes. Los días que Ovumcy rellenó por su cuenta se sustituyen por los del archivo. No se sobrescribe ni se elimina nada de lo que has registrado.",
       pickAction: "Elegir archivo de exportación",
       previewTitle: "Todo listo para restaurar",
       previewCreatedTemplate: "Copia creada: %s",
       previewRangeTemplate: "Rango de la copia: %s a %s",
       previewTotalTemplate: "Registros en la copia: %d",
-      previewAddTemplate: "Días nuevos para añadir: %d",
+      previewAddTemplate: "Días para restaurar: %d",
       previewSkipTemplate:
         "Días que ya están en este dispositivo (se conservan sin cambios): %d",
       previewRejectTemplate: "Registros que no se pueden importar: %d",
@@ -5691,13 +5691,13 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     import: {
       title: "Ripristina da backup",
       subtitle:
-        "Importa un'esportazione JSON di questa app o della versione web di Ovumcy. Vengono aggiunti solo i giorni che non hai già — nulla viene sovrascritto o cancellato.",
+        "Importa un'esportazione JSON di questa app o della versione web di Ovumcy. Vengono aggiunti i giorni che non hai ancora. I giorni compilati da Ovumcy in automatico vengono sostituiti da quelli del file. Nulla di ciò che hai inserito viene sovrascritto o cancellato.",
       pickAction: "Scegli file di esportazione",
       previewTitle: "Pronto per il ripristino",
       previewCreatedTemplate: "Backup creato: %s",
       previewRangeTemplate: "Periodo del backup: %s a %s",
       previewTotalTemplate: "Voci nel backup: %d",
-      previewAddTemplate: "Nuovi giorni da aggiungere: %d",
+      previewAddTemplate: "Giorni da ripristinare: %d",
       previewSkipTemplate:
         "Giorni già su questo dispositivo (restano invariati): %d",
       previewRejectTemplate: "Voci che non possono essere importate: %d",

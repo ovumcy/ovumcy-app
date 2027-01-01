@@ -1775,7 +1775,7 @@ describe("SettingsScreen", () => {
 
     await screen.findByTestId("settings-import-preview");
     // One recorded day, and the period start only the file's settings hold.
-    expect(screen.getByText("New days to add: 2")).toBeTruthy();
+    expect(screen.getByText("Days to restore: 2")).toBeTruthy();
     expect(
       screen.getByText("Days already on this device (kept unchanged): 1"),
     ).toBeTruthy();
@@ -2317,7 +2317,7 @@ describe("SettingsScreen", () => {
     ).toBe(
       `Ready to restore. ${backupCreatedLine}. ` +
         "Backup range: 2026-03-01 to 2026-03-02. Entries in backup: 2. " +
-        "New days to add: 0. " +
+        "Days to restore: 0. " +
         "Days already on this device (kept unchanged): 2. " +
         "Your current settings stay unchanged. " +
         "Everything in this backup is already on this device.",

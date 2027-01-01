@@ -50,6 +50,7 @@ import {
   areCycleDayRemindersEqual,
   normalizeCycleDayReminders,
 } from "./cycle-day-reminder-policy";
+import { collectUnwrittenDays, fileDayTakesPlace } from "./import-stored-days";
 import { createCustomSymptomRecord, normalizeSymptomLabelKey } from "./symptom-policy";
 import { formatLocalDate, isCalendarDate } from "./profile-settings-policy";
 import { sanitizeUntrustedProfileRecord } from "./untrusted-profile";
@@ -62,11 +63,13 @@ import { convertWebExportFile, readWebExportFile, withStoredStart } from "./web-
 // export of ovumcy-web (web-export-file.ts) is converted to the same shape
 // first; it carries days, symptoms and the cycle start, never settings.
 //
-// Semantics match the web import and are strictly ADDITIVE — nothing already on
-// the device is overwritten or deleted:
+// Semantics match the web import and are strictly ADDITIVE — nothing a person
+// entered on the device is overwritten or deleted:
 //   - day logs: a date that has a stored row is left untouched (skipped), an
-//     empty row included, since that is a day the person cleared; only a date
-//     never stored receives the imported entry. Records are run through
+//     empty row included, since that is a day the person cleared; a date never
+//     stored receives the imported entry, and so does a period day that only the
+//     setup or the automatic fill wrote (import-stored-days.ts) when the entry
+//     says more than it. Records are run through
 //     sanitizeDayLogRecord, so unknown enum values collapse to neutral defaults
 //     rather than failing the whole import; dayLogsUnrecognized counts the days
 //     that lost something that way, a cycle-start mark in a period that already
@@ -328,8 +331,8 @@ export async function previewImportBackupEnvelope(
   return walkBackupEnvelope(storage, envelope, false, options);
 }
 
-// Apply a parsed envelope to local storage, additively. Existing data is never
-// overwritten. Returns per-category counts.
+// Apply a parsed envelope to local storage, additively. What a person entered is
+// never overwritten. Returns per-category counts.
 export async function importBackupEnvelope(
   storage: LocalAppStorage,
   envelope: ImportEnvelope,
@@ -417,9 +420,11 @@ async function walkBackupEnvelope(
     ? { dayLogs: fileDayLogs, leftOut: false }
     : await resolveBackupStoredStart(storage, envelope.profile, fileDayLogs);
   outcome.cycleStartsLeftOut = storedStart.leftOut ? 1 : 0;
-  const competingMarks = profileResult.restored
-    ? new Set<string>()
-    : await collectCompetingMarks(storage, storedStart.dayLogs);
+  const { competingMarks, deviceProfile, unwrittenDays } = await readDeviceDays(
+    storage,
+    storedStart.dayLogs,
+    profileResult.restored,
+  );
 
   const symptomImportResult = await importCustomSymptoms(
     storage,
@@ -461,19 +466,12 @@ async function walkBackupEnvelope(
     }
     seenDayLogDates.add(date);
 
-    if (await storage.readStoredDayLogRecord(date)) {
+    const unwrittenDay = unwrittenDays.get(date) ?? null;
+    if (!unwrittenDay && (await storage.readStoredDayLogRecord(date))) {
       // Additive merge: never overwrite a day the user already has, a cleared
       // one included.
       outcome.dayLogsSkipped += 1;
       continue;
-    }
-
-    if (
-      competingMarks.has(date) ||
-      envelope.unrecognizedDayDates?.has(date) ||
-      hasUnrecognizedDayLogData(record as Partial<DayLogRecord>, isKnownSymptomID)
-    ) {
-      outcome.dayLogsUnrecognized += 1;
     }
 
     // Custom-symptom ids are re-minted on import (see importCustomSymptoms
@@ -513,6 +511,19 @@ async function walkBackupEnvelope(
         (symptomID) => !symptomsOverLimit.has(symptomID),
       ),
     };
+    if (unwrittenDay && !fileDayTakesPlace(deviceProfile, unwrittenDay, sanitized)) {
+      // Asked again of the day as it would be stored: a mark or a symptom that
+      // is left out here may have been all it had to add.
+      outcome.dayLogsSkipped += 1;
+      continue;
+    }
+    if (
+      competingMarks.has(date) ||
+      envelope.unrecognizedDayDates?.has(date) ||
+      hasUnrecognizedDayLogData(record as Partial<DayLogRecord>, isKnownSymptomID)
+    ) {
+      outcome.dayLogsUnrecognized += 1;
+    }
     if (!hasDayLogData(sanitized)) {
       // Nothing meaningful to restore for this date after sanitizing.
       outcome.dayLogsSkipped += 1;
@@ -534,7 +545,7 @@ async function walkBackupEnvelope(
 
     if (lastPeriodStart === date && savedRowWithdrawsStoredCycleStart(sanitized, null)) {
       rowWithdrawingStoredStart = sanitized;
-    } else if (apply && !(await writeMissingDay(storage, sanitized))) {
+    } else if (apply && !(await writeFileDay(storage, sanitized, unwrittenDay))) {
       outcome.dayLogsSkipped += 1;
       continue;
     }
@@ -543,7 +554,7 @@ async function walkBackupEnvelope(
   outcome.symptomsOverLimit = symptomsOverLimit.size;
   if (
     rowWithdrawingStoredStart &&
-    !(await writeMissingDay(storage, rowWithdrawingStoredStart, true))
+    !(await writeFileDay(storage, rowWithdrawingStoredStart, null, true))
   ) {
     outcome.dayLogsAdded -= 1;
     outcome.dayLogsSkipped += 1;
@@ -934,20 +945,26 @@ async function importScreeningResponses(
 // configuration that history is read against, whereas custom symptoms are
 // vocabulary and pregnancy, session and screening records carry their own
 // dates and ids and never read the restored cycle fields.
-// Adds a day only while the device still has none on that date, checked and written
-// in one storage step: a day saved while the import runs is never overwritten.
+// Adds a day only while the device still has none on that date, or still has
+// `unwrittenDay`, the one the app wrote, as it was read. Checked and written in one
+// storage step: a day saved while the import runs is never overwritten.
 // Resolves to whether the day was added. A row that withdraws the stored start
 // comes after every other imported day, so the repoint reads them all; the row and
 // the repointed start land as one unit, as an editor save does.
-async function writeMissingDay(
+async function writeFileDay(
   storage: LocalAppStorage,
   row: DayLogRecord,
+  unwrittenDay: DayLogRecord | null,
   withdrawsStoredStart = false,
 ): Promise<boolean> {
   const outcome = { added: false };
   await storage.updateDayLogs(async (stored) => {
-    const onDate = await stored.listDayLogRecordsInRange(row.date, row.date);
-    outcome.added = !onDate.some((record) => record.date === row.date);
+    const onDate = (await stored.listDayLogRecordsInRange(row.date, row.date)).find(
+      (record) => record.date === row.date,
+    );
+    outcome.added =
+      onDate === undefined ||
+      (unwrittenDay !== null && stableStringify(onDate) === stableStringify(unwrittenDay));
     if (!outcome.added) {
       return null;
     }
@@ -972,23 +989,52 @@ async function writeMissingDay(
   return outcome.added;
 }
 
-// The dates whose cycle-start mark the file's days lose, read before any day is
-// written, so preview and apply decide the same.
-async function collectCompetingMarks(
+// What the days on the device mean for the file's, read before any day is written,
+// so preview and apply decide the same: the stored days whose place the file's
+// take, and the dates whose cycle-start mark the file's days lose.
+async function readDeviceDays(
   storage: LocalAppStorage,
   dayLogs: readonly DayLogRecord[],
-): Promise<Set<string>> {
+  profileRestored: boolean,
+): Promise<{
+  competingMarks: ReadonlySet<string>;
+  deviceProfile: ProfileRecord;
+  unwrittenDays: ReadonlyMap<string, DayLogRecord>;
+}> {
+  const deviceProfile = await storage.readProfileRecord();
+  const unwrittenDays = new Map<string, DayLogRecord>();
+  if (profileRestored) {
+    // Only a device without a recorded day takes the profile of the file.
+    return { competingMarks: new Set(), deviceProfile, unwrittenDays };
+  }
+
   const stored = await storage.listDayLogRecordsInRange(MIN_DAY_LOG_DATE, MAX_DAY_LOG_DATE);
   const storedDates = new Set(stored.map((record) => record.date));
-  const added = new Map<string, DayLogRecord>();
+  const unwritten = new Map(
+    collectUnwrittenDays(deviceProfile, stored).map((record) => [record.date, record]),
+  );
+  const fileDays = new Map<string, DayLogRecord>();
   for (const record of sanitizeFileDays(dayLogs)) {
-    if (!storedDates.has(record.date) && !added.has(record.date)) {
-      added.set(record.date, record);
+    if (!fileDays.has(record.date)) {
+      fileDays.set(record.date, record);
     }
   }
-  return collectMarksInTakenPeriods(await storage.readProfileRecord(), stored, [
-    ...added.values(),
-  ]);
+  const added: DayLogRecord[] = [];
+  for (const record of fileDays.values()) {
+    const row = unwritten.get(record.date);
+    if (row && fileDayTakesPlace(deviceProfile, row, record)) {
+      unwrittenDays.set(record.date, row);
+      added.push(record);
+    } else if (!storedDates.has(record.date)) {
+      added.push(record);
+    }
+  }
+  const kept = stored.filter((record) => !unwrittenDays.has(record.date));
+  return {
+    competingMarks: collectMarksInTakenPeriods(deviceProfile, kept, added),
+    deviceProfile,
+    unwrittenDays,
+  };
 }
 
 function sanitizeFileDays(dayLogs: readonly DayLogRecord[]): DayLogRecord[] {

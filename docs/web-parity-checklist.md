@@ -538,9 +538,15 @@ store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-0
     the account does not cancel an active Ovumcy Cloud subscription;
   - free offline JSON import (`src/services/import-service.ts` + the settings
     `Restore from backup` section) mirrors web's `POST /api/v1/imports/json`
-    settings-import capability with the same strictly additive semantics; the
-    app adds a two-phase preview → confirm step on top of web's one-shot form,
-    opens web's JSON export as well as its own, and additionally restores the backup's profile when the local profile is
+    settings-import capability with the same strictly additive semantics, and a
+    period day only the setup or the auto-fill wrote gives its place to the
+    file's on both (`src/services/import-stored-days.ts`, web
+    `import_stored_days.go`). Divergence: web dates its rows and so also gives up
+    a marked start day saved once, by the setup or in Settings; the app keeps
+    every day with a start mark, and on the start day also skips a file's
+    spotting or uncertain start. The app adds a two-phase preview → confirm
+    step on top of web's one-shot form, opens web's JSON export as well as its
+    own, and additionally restores the backup's profile when the local profile is
     still pristine (untouched defaults); on any other device the start held only
     in the backup's settings goes onto its own day, as `last_period_start` of
     a web file does;
