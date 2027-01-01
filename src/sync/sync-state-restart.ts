@@ -110,6 +110,8 @@ export type Restart = {
    * it, and nobody has agreed to a start-over yet.
    */
   isFirstBackup: boolean;
+  /** Only the account service still knows of a list: a start-over takes its place there. */
+  isListForgotten: boolean;
   /**
    * With `start_over`: the list went on, or did once, past what the server shows. Another
    * device that has the rest can still put it back, and that would lose nothing.
@@ -219,8 +221,8 @@ export function readRestart(
       (trusted === null
         ? isListForgotten && entries.length === 0
         : isStuckAt(trusted.hash) || isShown(trusted.hash) !== true);
-    const restart = { way, own, held, waiting, isFirstBackup, mayComeBack, server };
-    return { status: "restart", restart };
+    const kind = { isFirstBackup, isListForgotten, mayComeBack };
+    return { status: "restart", restart: { way, own, held, waiting, ...kind, server } };
   });
 }
 
@@ -341,10 +343,10 @@ export function isDiaryNewest({ own }: Pick<Restart, "own">): boolean {
  * Whether the write can go out unasked: nothing at the server is lost by it, and the
  * diary here is the newest. A start-over of an earlier attempt goes out again over a
  * server that holds nothing, because it can then replace nothing either: the server
- * takes it only while it is still empty.
+ * takes it only while it is still empty. Not where the account service remembers a list.
  */
 export function needsNoAnswer(restart: Restart): boolean {
-  const { way, held, waiting, isFirstBackup, server } = restart;
+  const { way, held, waiting, isListForgotten, server } = restart;
   const { entryHash, blob, isEarlierVersion } = server;
   if (way === "put_back") {
     return (
@@ -353,7 +355,7 @@ export function needsNoAnswer(restart: Restart): boolean {
     );
   }
   const isEmpty = entryHash === null && blob === null && !isEarlierVersion;
-  return waiting !== null && !isFirstBackup && isEmpty;
+  return waiting !== null && isEmpty && !isListForgotten;
 }
 
 /** The entries that the write brings. */
