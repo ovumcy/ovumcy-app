@@ -70,6 +70,39 @@ describe("a server that a test starts by itself", () => {
     expect(foldersOfServers()).toEqual(before);
   });
 
+  it("shows what it has written: its files, its log and the rows of its tables", async () => {
+    const program = `
+      const { DatabaseSync } = require("node:sqlite");
+      const { createServer } = require("node:http");
+      const database = new DatabaseSync(process.env.DB_PATH);
+      database.exec("CREATE TABLE days (day TEXT); CREATE TABLE names (name TEXT)");
+      database.exec("INSERT INTO days VALUES ('first'), ('second')");
+      console.log("said aloud");
+      console.error("said as a fault");
+      const [host, port] = process.env.BIND_ADDR.split(":");
+      createServer((_, answer) => answer.end()).listen(Number(port), host);
+    `;
+    const server = await startOwnServer({
+      binary: process.execPath,
+      settings: {},
+      prepare: null,
+      serve: ["-e", program],
+      healthPath: "/",
+    });
+    try {
+      expect(server.countRows()).toEqual({ days: 2, names: 0 });
+      const written = server
+        .readWritten()
+        .map(({ name, bytes }) => [name, Buffer.from(bytes).toString("latin1")] as const);
+      const { log, "server.sqlite": database } = Object.fromEntries(written);
+      expect(database).toContain("second");
+      expect(log).toContain("said aloud");
+      expect(log).toContain("said as a fault");
+    } finally {
+      await server.stop();
+    }
+  });
+
   it("leaves nothing behind when it does not start", async () => {
     const before = foldersOfServers();
     // Node by itself is neither of the two programs.
