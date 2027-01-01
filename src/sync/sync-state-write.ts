@@ -41,7 +41,7 @@ import {
   saveUpload,
   saveVerifiedBackup,
 } from "./device-registry-state";
-import { readPhraseNote, updatePhraseNote } from "./phrase-note";
+import { mayBeAttempt, updatePhraseNote } from "./phrase-note";
 import type {
   SyncBackupUpload,
   SyncStateErrorCode,
@@ -145,7 +145,8 @@ export type CreateFirstStateResult =
  * Whether the person agreed to a waiting first entry as what replaces a list or a backup,
  * and not only as the first backup of an account that holds nothing. An entry that only
  * goes on a list of others replaces nothing. The note names each start-over before it goes
- * out. It can be lost apart from the entry, which then still shows most of them.
+ * out, and one that cannot be read counts as naming this one. Only where the database has
+ * lost the row of the note alone does the entry itself have to show it, which most do.
  */
 export async function mayReplaceState(
   stores: Pick<DeviceRegistryStores, "storage">,
@@ -156,7 +157,7 @@ export async function mayReplaceState(
     (pending.phraseFingerprint === null ||
       pending.expectedEntry !== null ||
       pending.highestGeneration > 0 ||
-      (await readPhraseNote(stores)).attempt === pending.hash)
+      (await mayBeAttempt(stores, pending.hash)))
   );
 }
 

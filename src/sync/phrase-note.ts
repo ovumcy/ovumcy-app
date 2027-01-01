@@ -29,6 +29,22 @@ export async function readPhraseNote({
   };
 }
 
+/**
+ * Whether the note names this entry, or cannot say. Only for this question a note that
+ * cannot be read is not a lost one: the entry may replace what the person never gave up.
+ */
+export async function mayBeAttempt(
+  { storage }: Pick<DeviceRegistryStores, "storage">,
+  hash: string,
+): Promise<boolean> {
+  try {
+    const attempt = (await storage.readPhraseNote())?.attempt ?? null;
+    return attempt !== null && (attempt === hash || hashOrNull(attempt) === null);
+  } catch {
+    return true;
+  }
+}
+
 /** Resolves to whether the note is stored. */
 export function updatePhraseNote(
   stores: Pick<DeviceRegistryStores, "storage">,
