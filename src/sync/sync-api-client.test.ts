@@ -1096,11 +1096,11 @@ describe("sync-api-client", () => {
 
     await expect(client.getSession("session-1")).resolves.toEqual({
       ok: true,
-      session: { twoFactorEnabled: true },
+      session: { login: "u", twoFactorEnabled: true },
     });
     await expect(client.getSession("session-1")).resolves.toEqual({
       ok: true,
-      session: { twoFactorEnabled: false },
+      session: { login: "u", twoFactorEnabled: false },
     });
     expect(typedFetchMock).toHaveBeenCalledWith(
       "http://127.0.0.1:8080/auth/session",

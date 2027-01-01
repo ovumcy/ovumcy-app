@@ -204,6 +204,8 @@ export type SyncRecoveryKeyStepUp = {
 };
 
 export type SyncAccountSessionView = {
+  /** The name to sign in with. */
+  login?: string;
   twoFactorEnabled: boolean;
   // Present only while a delayed recovery-code reset waits on the account.
   pendingPasswordReset?: PendingPasswordReset;
@@ -846,6 +848,9 @@ export function createSyncAPIClient(
           ? {
               ok: true,
               session: {
+                ...(typeof result.payload.login === "string"
+                  ? { login: result.payload.login }
+                  : {}),
                 twoFactorEnabled: result.payload.totp_enabled ?? false,
                 ...readSessionPendingReset(result.payload),
               },
@@ -1631,6 +1636,7 @@ function isRawSyncChangePasswordResult(
 }
 
 type RawSyncAccountSession = {
+  login?: unknown;
   // Optional so an older server that does not send it still validates; a
   // missing value maps to `false`.
   totp_enabled?: boolean;

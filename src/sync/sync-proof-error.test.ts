@@ -58,6 +58,7 @@ function phone(answers: Partial<Record<keyof SyncAPIClient, unknown>>, stored = 
       getBlob: { ok: false, errorCode: "blob_not_found" },
       attachDevice: { ok: true },
       removeDevice: { ok: true },
+      getSession: { ok: true, session: { login: "anna", twoFactorEnabled: false } },
       logout: { ok: true },
       ...answers,
     }).map(([method, answer]) => [method, jest.fn().mockResolvedValue(answer)]),

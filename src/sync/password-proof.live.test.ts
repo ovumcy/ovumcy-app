@@ -148,6 +148,10 @@ describeIfLive("a password that stays on the device", () => {
       errorCode: "device_not_found",
     });
 
+    // The server cannot look for the name in a password that it does not see.
+    expect(await phone.changePassword(`I am ${account.login} here`)).toMatchObject({
+      errorCode: "password_has_sign_in_name",
+    });
     const { password } = createAccount();
     expect(await phone.changePassword(password)).toEqual(DONE);
     await expect(tablet.signIn(account)).rejects.toThrow("invalid_credentials");
