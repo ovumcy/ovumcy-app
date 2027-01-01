@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 import { getRandomBytes } from "expo-crypto";
 
@@ -11,16 +10,12 @@ import { scryptBytes } from "../security/platform-scrypt";
 import { ScryptError } from "../security/scrypt-error";
 import { acceptedPassword } from "../test/accepted-password";
 import {
-  answerRegistration,
-  answerSignIn,
-  authenticateNewRecordAnswer,
-  buildCredentialIdentifier,
-  buildOpaqueContext,
-  confirmAction,
-  deriveOpaqueKeyPair,
-  finishRegistration,
-  startRegistration,
-} from "../test/opaque-reference";
+  createOpaqueServer as createServer,
+  PASSWORD,
+  stretchForTest,
+  TICKET,
+  type OpaqueServer,
+} from "../test/opaque-server";
 import {
   type PasswordProofResult,
   type ProofRequest,
@@ -57,92 +52,13 @@ const { proofs } = jest.requireMock<{ proofs: OpenProof[] }>("../security/opaque
 const random = getRandomBytes as jest.Mock;
 const scrypt = scryptBytes as jest.Mock;
 
-const PASSWORD = "seven quiet lanterns";
 const NEW_PASSWORD = acceptedPassword("eight quiet lanterns");
-const TICKET = "dGlja2V0";
 const SERVER_NAME = "sync.example.org";
-
-const stretch = (oprfOutput: Uint8Array) => sha256(utf8ToBytes(bytesToHex(oprfOutput)));
-const { secretKey, publicKey } = deriveOpaqueKeyPair(randomBytes(32));
-const keys = { oprfSeed: randomBytes(32), privateKey: secretKey, publicKey };
-const anna = utf8ToBytes(buildCredentialIdentifier("anna"));
-
-function makeRecord(password: string): Uint8Array {
-  const typed = utf8ToBytes(password);
-  const { blind, request } = startRegistration(typed);
-  const response = answerRegistration(keys, anna, request);
-  const config = { context: new Uint8Array(0), stretch };
-  return finishRegistration(config, typed, blind, response, randomBytes(32)).record;
-}
-const annasRecord = makeRecord(PASSWORD);
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const page = (status: number) => new Response("<html>Hello</html>", { status });
 
-/** A server that keeps what arrives and checks the proof of every action. */
-function createServer() {
-  const requests: ProofRequest[] = [];
-  const accepted: boolean[] = [];
-  let session: { sessionKey: Uint8Array; expectedKe3: Uint8Array; purpose: string } | undefined;
-  const server = {
-    requests,
-    /** Whether the proof of each action was right. */
-    accepted,
-    /** The answers to the actions, in this order; then 200. */
-    actionAnswers: [] as Response[],
-    /** In place of the answer to the first step. */
-    changeFirst: (answer: Record<string, unknown>): Response => json(answer),
-    target: "",
-    paths: () => requests.map(({ path }) => path),
-    async send(request: ProofRequest): Promise<Response> {
-      requests.push(request);
-      if (request.path === "/auth/opaque/start") {
-        const asked = JSON.parse(request.body) as Record<string, string>;
-        const context = buildOpaqueContext("sync", 1, asked.purpose!, asked.server_name!);
-        const answer = answerSignIn(
-          { context: utf8ToBytes(context), stretch },
-          keys,
-          anna,
-          annasRecord,
-          toByteArray(asked.ke1!),
-          { maskingNonce: randomBytes(32), nonce: randomBytes(32), seed: randomBytes(32) },
-        );
-        session = { ...answer, purpose: asked.purpose! };
-        let change = {};
-        if (asked.registration_request !== undefined) {
-          const blinded = toByteArray(asked.registration_request);
-          const response = answerRegistration(keys, anna, blinded);
-          const mac = { profile: 1, request: blinded, response };
-          change = {
-            registration_response: fromByteArray(response),
-            registration_mac: fromByteArray(authenticateNewRecordAnswer(answer.sessionKey, mac)),
-          };
-        }
-        const ke2 = fromByteArray(answer.ke2);
-        return server.changeFirst({ ke2, ksf_profile: 1, ticket: TICKET, ...change });
-      }
-      if (request.path === "/auth/opaque/register") {
-        const asked = JSON.parse(request.body) as Record<string, string>;
-        const response = answerRegistration(keys, anna, toByteArray(asked.registration_request!));
-        return server.changeFirst({
-          registration_response: fromByteArray(response),
-          ksf_profile: 1,
-          ticket: TICKET,
-        });
-      }
-      if (session) {
-        const body = utf8ToBytes(request.body);
-        const { purpose, sessionKey, expectedKe3 } = session;
-        const confirm = confirmAction(sessionKey, { purpose, target: server.target, body });
-        const expected = `${TICKET}.${fromByteArray(expectedKe3)}.${fromByteArray(confirm)}`;
-        accepted.push(request.proof === expected);
-      }
-      return server.actionAnswers.shift() ?? json({ done: true });
-    },
-  };
-  return server;
-}
-type Server = ReturnType<typeof createServer>;
+type Server = OpaqueServer;
 
 type Proof = Parameters<typeof sendWithPasswordProof<"sync">>[1];
 const signIn = (server: Server, change: Partial<Proof> = {}) =>
@@ -195,7 +111,7 @@ beforeEach(() => {
     handedOut.push(bytes);
     return bytes;
   });
-  scrypt.mockReset().mockImplementation(async (input: Uint8Array) => sha256(input));
+  scrypt.mockReset().mockImplementation(stretchForTest);
 });
 const isZero = (bytes: Uint8Array) => bytes.every((byte) => byte === 0);
 
@@ -333,7 +249,7 @@ describe("a request with a new record", () => {
   it.each([undefined, "", 7])("does not go on with the ticket %p", async (ticket) => {
     const server = createServer();
     server.changeFirst = (answer) => json({ ...answer, ticket });
-    expect(await register(server)).toEqual({ ok: false, problem: "server_answer_unusable" });
+    expect(await register(server)).toEqual({ ok: false, problem: "server_answer_unusable", actionSent: false });
     expect(server.requests).toHaveLength(1);
   });
 });
@@ -356,7 +272,7 @@ describe.each(FLOWS)("the first step of a %s", (_, run) => {
   ])("says that the answer is unusable after %s, and sends nothing more", async (__, answer) => {
     const server = createServer();
     server.changeFirst = answer;
-    expect(await run(server)).toEqual({ ok: false, problem: "server_answer_unusable" });
+    expect(await run(server)).toEqual({ ok: false, problem: "server_answer_unusable", actionSent: false });
     expect(server.requests).toHaveLength(1);
   });
 
@@ -377,7 +293,7 @@ describe.each(FLOWS)("the first step of a %s", (_, run) => {
   it("says that the app is too old for an unknown profile", async () => {
     const server = createServer();
     server.changeFirst = (answer) => json({ ...answer, ksf_profile: 2 });
-    expect(await run(server)).toEqual({ ok: false, problem: "app_too_old" });
+    expect(await run(server)).toEqual({ ok: false, problem: "app_too_old", actionSent: false });
   });
 
   it.each(["insufficient-memory", "unavailable"] as const)(
@@ -385,18 +301,18 @@ describe.each(FLOWS)("the first step of a %s", (_, run) => {
     async (code) => {
       scrypt.mockRejectedValue(new ScryptError(code));
       const server = createServer();
-      expect(await run(server)).toEqual({ ok: false, problem: "stretching_unavailable" });
+      expect(await run(server)).toEqual({ ok: false, problem: "stretching_unavailable", actionSent: false });
       expect(server.requests).toHaveLength(1);
     },
   );
 
   it("reports a defect as one", async () => {
     scrypt.mockRejectedValue(new ScryptError("invalid-input"));
-    expect(await run(createServer())).toEqual({ ok: false, problem: "failed" });
+    expect(await run(createServer())).toEqual({ ok: false, problem: "failed", actionSent: false });
     random.mockImplementation(() => {
       throw new Error("no random bytes");
     });
-    expect(await run(createServer())).toEqual({ ok: false, problem: "failed" });
+    expect(await run(createServer())).toEqual({ ok: false, problem: "failed", actionSent: false });
   });
 
   it("deletes its secrets when it is refused, and when the request throws", async () => {
@@ -406,7 +322,7 @@ describe.each(FLOWS)("the first step of a %s", (_, run) => {
     server.changeFirst = () => {
       throw new Error("defect");
     };
-    expect(await run(server)).toEqual({ ok: false, problem: "failed" });
+    expect(await run(server)).toEqual({ ok: false, problem: "failed", actionSent: false });
     // The client's nonce, 32 bytes in front of each proof, is sent and no secret.
     const secrets = run === signIn ? handedOut.filter((___, index) => index % 3) : handedOut;
     expect(secrets.length).toBeGreaterThan(1);
@@ -414,9 +330,34 @@ describe.each(FLOWS)("the first step of a %s", (_, run) => {
   });
 });
 
-describe.each(FLOWS)("the answer to the request of a %s", (_, run) => {
-  it("starts the whole flow once more after proof_expired, and only once", async () => {
-    const expired = () => json({ error: "proof_expired" }, 409);
+/** Each action in its shortest form: the purpose, and whether it starts again after `proof_expired`. */
+const SESSION_PURPOSES = [
+  ["recovery-code", true],
+  ["totp-enroll", true],
+  ["totp-disable", true],
+  ["recovery-key", true],
+  ["remove-device", true],
+  ["state-write", true],
+  ["rekey", true],
+  ["delete-account", false],
+  ["cancel-reset", false],
+] as const;
+const actFor = (purpose: (typeof SESSION_PURPOSES)[number][0]) => (server: Server) =>
+  signIn(server, {
+    purpose,
+    account: { sessionToken: "session" },
+    action: { method: "POST", path: "/action", buildBody: () => ({}) },
+  });
+
+const expired = () => json({ error: "proof_expired" }, 409);
+
+describe("after proof_expired", () => {
+  it.each<[string, (server: Server) => Promise<PasswordProofResult>]>([
+    ["sign-in", signIn],
+    ...SESSION_PURPOSES.filter(([, restarts]) => restarts).map(
+      ([purpose]) => [purpose, actFor(purpose)] as [string, ReturnType<typeof actFor>],
+    ),
+  ])("%s starts once more from its beginning, and only once", async (_, run) => {
     const server = createServer();
     server.actionAnswers = [expired()];
     expect(await bodyOf(await run(server))).toEqual({ status: 200, body: { done: true } });
@@ -432,6 +373,36 @@ describe.each(FLOWS)("the answer to the request of a %s", (_, run) => {
     expect(server.requests).toHaveLength(4);
   });
 
+  it.each<[string, (server: Server) => Promise<PasswordProofResult>]>([
+    ["a new record", register],
+    ["change-password", changePassword],
+    ...SESSION_PURPOSES.filter(([, restarts]) => !restarts).map(
+      ([purpose]) => [purpose, actFor(purpose)] as [string, ReturnType<typeof actFor>],
+    ),
+  ])("%s is not run a second time", async (_, run) => {
+    const server = createServer();
+    server.actionAnswers = [expired()];
+    const result = await run(server);
+    expect(result.actionSent).toBe(true);
+    expect(await bodyOf(result)).toEqual({ status: 409, body: { error: "proof_expired" } });
+    expect(server.requests).toHaveLength(2);
+  });
+
+  it("says that the action was sent when only the second run fails before it", async () => {
+    const server = createServer();
+    server.actionAnswers = [expired()];
+    const answerFirst = server.changeFirst;
+    let starts = 0;
+    server.changeFirst = (answer) => (++starts === 1 ? answerFirst(answer) : page(200));
+    expect(await signIn(server)).toEqual({
+      ok: false,
+      problem: "server_answer_unusable",
+      actionSent: true,
+    });
+  });
+});
+
+describe.each(FLOWS)("the answer to the request of a %s", (_, run) => {
   it.each([
     ["a used proof", () => json({ error: "proof_used" }, 409)],
     ["another conflict", () => json({ error: "registration_failed" }, 409)],
@@ -441,7 +412,11 @@ describe.each(FLOWS)("the answer to the request of a %s", (_, run) => {
   ])("does not repeat anything after %s", async (__, answer) => {
     const server = createServer();
     server.actionAnswers = [answer()];
-    expect(await run(server)).toMatchObject({ ok: true, response: { bodyUsed: false } });
+    expect(await run(server)).toMatchObject({
+      ok: true,
+      actionSent: true,
+      response: { bodyUsed: false },
+    });
     expect(server.requests).toHaveLength(2);
   });
 });
@@ -450,14 +425,14 @@ describe("a proof that is not sent", () => {
   it("says so for a wrong password", async () => {
     const server = createServer();
     const result = await signIn(server, { password: "seven quiet lantern" });
-    expect(result).toEqual({ ok: false, problem: "password_wrong" });
+    expect(result).toEqual({ ok: false, problem: "password_wrong", actionSent: false });
     expect(server.requests).toHaveLength(1);
   });
 
   it("asks nobody about a password that no account can have", async () => {
     const server = createServer();
     const result = await signIn(server, { password: "a".repeat(1025) });
-    expect(result).toEqual({ ok: false, problem: "password_wrong" });
+    expect(result).toEqual({ ok: false, problem: "password_wrong", actionSent: false });
     expect(server.requests).toHaveLength(0);
   });
 
@@ -469,7 +444,7 @@ describe("a proof that is not sent", () => {
         bytes[bytes.length - 1]! ^= 1;
         return json({ ...answer, [field]: fromByteArray(bytes) });
       };
-      expect(await changePassword(server)).toEqual({ ok: false, problem: "server_not_proven" });
+      expect(await changePassword(server)).toEqual({ ok: false, problem: "server_not_proven", actionSent: false });
       expect(server.requests).toHaveLength(1);
     }
   });
@@ -478,7 +453,7 @@ describe("a proof that is not sent", () => {
     for (const change of [{ ke2: "AAAA" }, { ke2: undefined }, { ticket: "a.b" }]) {
       const server = createServer();
       server.changeFirst = (answer) => json({ ...answer, ...change });
-      expect(await signIn(server)).toEqual({ ok: false, problem: "server_answer_unusable" });
+      expect(await signIn(server)).toEqual({ ok: false, problem: "server_answer_unusable", actionSent: false });
       expect(server.requests).toHaveLength(1);
     }
   });
@@ -495,7 +470,7 @@ describe("a proof that is not sent", () => {
         },
       },
     });
-    expect(result).toEqual({ ok: false, problem: "failed" });
+    expect(result).toEqual({ ok: false, problem: "failed", actionSent: false });
     expect(server.requests).toHaveLength(1);
     expect(proofs).toHaveLength(1);
     expect(() =>
@@ -517,8 +492,47 @@ describe("a proof that is not sent", () => {
     ],
   ])("reports %s as a defect", async (_, change) => {
     const server = createServer();
-    expect(await signIn(server, change)).toEqual({ ok: false, problem: "failed" });
+    expect(await signIn(server, change)).toEqual({ ok: false, problem: "failed", actionSent: false });
     expect(server.requests).toHaveLength(0);
+  });
+});
+
+describe("a caller that gives up", () => {
+  const act = (server: Server, signal: AbortSignal) =>
+    signIn(server, {
+      purpose: "delete-account",
+      account: { sessionToken: "session" },
+      signal,
+      action: { method: "DELETE", path: "/account", buildBody: () => ({}) },
+    });
+
+  it("during the first step has nothing sent", async () => {
+    const server = createServer();
+    const closed = new AbortController();
+    const answerFirst = server.changeFirst;
+    server.changeFirst = (answer) => {
+      closed.abort();
+      return answerFirst(answer);
+    };
+    expect(await act(server, closed.signal)).toEqual({
+      ok: false,
+      problem: "cancelled",
+      actionSent: false,
+    });
+    expect(server.paths()).toEqual(["/auth/opaque/start"]);
+  });
+
+  it("after the action went out still gets its answer", async () => {
+    const server = createServer();
+    const closed = new AbortController();
+    const send = server.send.bind(server);
+    server.send = async (request) => {
+      if (request.path === "/account") closed.abort();
+      return send(request);
+    };
+    const result = await act(server, closed.signal);
+    expect(await bodyOf(result)).toEqual({ status: 200, body: { done: true } });
+    expect(result.actionSent).toBe(true);
   });
 });
 

@@ -45,14 +45,21 @@ export type PasswordProofProblem =
   | "stretching_unavailable"
   /** The server names a key-stretching profile that this build does not know. */
   | "app_too_old"
+  /** The caller gave up before the action was sent. */
+  | "cancelled"
   /** A defect of the app. */
   | "failed";
 
 /**
  * `response` is the last answer of the server, a refusal of the first step included.
  * Its status is not read here: `ok` says only that there is an answer to read.
+ * `actionSent` tells whether the action itself ever went out. While it is false,
+ * nothing was done at the server.
  */
-export type PasswordProofResult =
+export type PasswordProofResult = RunEnd & { actionSent: boolean };
+
+/** How one run ends. */
+type RunEnd =
   | { ok: true; response: Response }
   | { ok: false; problem: PasswordProofProblem };
 
@@ -93,7 +100,7 @@ async function isRefusal(response: Response): Promise<boolean> {
 async function askFirst(
   send: SendProofRequest,
   request: { path: string; sessionToken: string | undefined; body: Record<string, unknown> },
-): Promise<{ answer: Answer } | { end: PasswordProofResult }> {
+): Promise<{ answer: Answer } | { end: RunEnd }> {
   const response = await send({
     method: "POST",
     path: request.path,
@@ -138,21 +145,43 @@ function readProblem(error: unknown): PasswordProofProblem {
   return "failed";
 }
 
-/** Runs the flow, and once more from its beginning when the server says that it came too late. */
-async function runWithOneRestart(
-  run: (isRestart: boolean) => Promise<PasswordProofResult>,
+const isExpired = async (response: Response): Promise<boolean> =>
+  response.status === 409 && (await readErrorKey(response)) === "proof_expired";
+
+/**
+ * Runs the flow. With `restarts` it runs once more from its beginning when the server
+ * says that the proof came too late.
+ */
+async function runFlow(
+  flow: { send: SendProofRequest; restarts: boolean },
+  run: (sendAction: SendProofRequest, isRestart: boolean) => Promise<RunEnd>,
 ): Promise<PasswordProofResult> {
+  let actionSent = false;
+  const sendAction: SendProofRequest = (request) => {
+    actionSent = true;
+    return flow.send(request);
+  };
   try {
-    const first = await run(false);
-    const expired =
-      first.ok &&
-      first.response.status === 409 &&
-      (await readErrorKey(first.response)) === "proof_expired";
-    return expired ? await run(true) : first;
+    let end = await run(sendAction, false);
+    if (flow.restarts && end.ok && (await isExpired(end.response))) {
+      end = await run(sendAction, true);
+    }
+    return { ...end, actionSent };
   } catch (error) {
-    return { ok: false, problem: readProblem(error) };
+    return { ok: false, problem: readProblem(error), actionSent };
   }
 }
+
+/**
+ * These do not start again by themselves after `proof_expired`. Somebody inside the
+ * connection can let the action through and answer so all the same. A second run of
+ * these would then fail for a reason that hides what the first one did.
+ */
+const RUNS_ONCE: ReadonlySet<string> = new Set<ProofPurposes[OpaqueServer]>([
+  "change-password",
+  "delete-account",
+  "cancel-reset",
+]);
 
 type ActionRequest = Omit<ProofRequest, "body" | "proof" | "sessionToken"> & {
   // Given by the flow: here it would go out unseen with the rest of the request.
@@ -181,6 +210,8 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
     /** The identifier that the path names. */
     target?: string;
     prepared?: PreparedSignIn;
+    /** Looked at right before the action goes out. One that is out is not taken back. */
+    signal?: AbortSignal;
     action: ActionRequest & {
       /** The body without any password; `registrationRecord` with `change-password` only. */
       buildBody(registrationRecord: string | undefined): Record<string, unknown>;
@@ -189,7 +220,8 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
 ): Promise<PasswordProofResult> {
   const { account, action } = proof;
   const { login, deviceID, sessionToken } = account;
-  return runWithOneRestart(async (isRestart) => {
+  const flow = { send, restarts: !RUNS_ONCE.has(proof.purpose) };
+  return runFlow(flow, async (sendAction, isRestart) => {
     if ((proof.purpose === "sign-in") !== (login !== undefined)) {
       throw new OpaqueError("invalid-input");
     }
@@ -232,7 +264,8 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
           target: proof.target ?? "",
           body: utf8ToBytes(body),
         });
-        const response = await send({
+        if (proof.signal?.aborted) return { ok: false, problem: "cancelled" };
+        const response = await sendAction({
           ...request,
           ...(sessionToken === undefined ? {} : { sessionToken }),
           body,
@@ -250,7 +283,8 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
 
 /**
  * Makes the record of a password that is being set, for a registration, a guest's upgrade
- * or a reset, and sends the request that stores it.
+ * or a reset, and sends the request that stores it. It never starts again by itself, for
+ * the reason given at `RUNS_ONCE`.
  */
 export function sendWithNewRecord(
   send: SendProofRequest,
@@ -265,7 +299,7 @@ export function sendWithNewRecord(
   }>,
 ): Promise<PasswordProofResult> {
   const { sessionToken, action } = record;
-  return runWithOneRestart(async () => {
+  return runFlow({ send, restarts: false }, async (sendAction) => {
     const pending = await startNewRecord(record.newPassword);
     try {
       const first = await askFirst(send, {
@@ -283,7 +317,7 @@ export function sendWithNewRecord(
         ksfProfile: ksf_profile,
       });
       const { buildBody, ...request } = action;
-      const response = await send({
+      const response = await sendAction({
         ...request,
         ...(sessionToken === undefined ? {} : { sessionToken }),
         body: JSON.stringify(buildBody({ ticket, registrationRecord })),
