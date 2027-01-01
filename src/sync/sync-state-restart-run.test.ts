@@ -1314,6 +1314,33 @@ describe("a phone without keys", () => {
     expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
   });
 
+  it.each([
+    ["cannot be read", () => Promise.reject(new Error("disk"))],
+    ["names no entry any more", async () => ({ known: null, attempt: "damaged", follows: null })],
+  ])("asks again about such a start-over when the note of it %s", async (_name, readNote) => {
+    const setup = await setUpForgotten("managed");
+    enterOwnPhrase(setup);
+    const { getRegistry } = setup.client;
+    setup.server.intercept("writeState", async () => {
+      setup.client.getRegistry = async () => LOST;
+      return LOST;
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "network_failed" });
+    setup.client.getRegistry = getRegistry;
+    setup.server.nameEntry(null);
+    keepObstacle(setup.phone.context, null);
+    jest.spyOn(setup.input.storage, "readPhraseNote").mockImplementation(readNote);
+    const written = setup.writes().length;
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "device_list_shortened",
+    });
+    setup.askBeforeRestart.mockClear();
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.writes()).toHaveLength(written);
+  });
+
   it("keeps one phrase, and says so, when the answer to that start-over was lost", async () => {
     const setup = await setUpForgotten("managed");
     enterOwnPhrase(setup);

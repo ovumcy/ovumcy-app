@@ -850,6 +850,46 @@ describe("a stop on the way", () => {
     expect(idsOf(server)).toEqual([phone.context.deviceID, tablet.context.deviceID]);
   });
 
+  it("knows its waiting start-over for one until the joined list is stored", async () => {
+    const { server } = await setUp();
+    const { state } = server;
+    server.state = { ...state, entries: [], blob: null, recoveryPackage: null, deliveries: [] };
+    const tablet = createPhone(server, "tablet");
+    const begin = () =>
+      createFirstState(tablet.context, {
+        label: "Tablet",
+        recovery: phrase,
+        phraseFingerprint: PHRASE_FINGERPRINT,
+        snapshot: diary("own"),
+        maxBlobBytes: MAX_BLOB_BYTES,
+      });
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    expect(await begin()).toMatchObject({ status: "unconfirmed" });
+    const { storage } = tablet.context.stores;
+    const stored = await kept(tablet);
+    const { hash } = (stored as Extract<typeof stored, { anchor: unknown }>).anchor.trust.pending!;
+    // As a start-over over nothing leaves it: only the note says that the person agreed to one.
+    await storage.writePhraseNote({ known: null, attempt: hash, follows: null }, () => true);
+    const gone = server.state;
+    server.state = state;
+
+    const account = await open(tablet);
+    const disk = jest
+      .spyOn(storage, "writeDeviceRegistryEntries")
+      .mockRejectedValue(new Error("disk full"));
+    expect(await trustAccount(tablet.context, account)).not.toMatchObject({ status: "trusted" });
+    disk.mockRestore();
+    server.state = gone;
+    const sent = writes(server).length;
+    expect(await begin()).toEqual({ status: "list_shortened" });
+    expect(writes(server)).toHaveLength(sent);
+
+    server.state = state;
+    await takeDiary(tablet, await open(tablet));
+    expect(await storage.readPhraseNote()).toMatchObject({ attempt: null, follows: null });
+  });
+
   it("knows the diary after a stop between the import and the entry", async () => {
     const { server } = await setUp();
     const tablet = createPhone(server, "tablet");

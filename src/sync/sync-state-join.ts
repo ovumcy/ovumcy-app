@@ -54,7 +54,7 @@ import {
   type SyncStateStop,
   SyncStateStopError,
 } from "./sync-state-read";
-import { keysStopped, type WriteContext } from "./sync-state-write";
+import { keysStopped, mayReplaceState, type WriteContext } from "./sync-state-write";
 
 /**
  * How a new device comes into the list with the recovery phrase
@@ -385,15 +385,25 @@ export function trustAccount(
     }
     // The person has just typed it. Not kept, it is told as a change by another device.
     const { entryHash } = readPhraseOrigin(account.registry);
+    const { waitingAtRead } = account;
     const known = { known: entryHash, attempt: null, follows: null };
+    // Until the list is stored, the note can be all that tells a waiting start-over from a
+    // first backup, which would go out without a question.
+    const waiting = (await mayReplaceState(stores, waitingAtRead)) ? waitingAtRead : null;
     // What else is in the note stays: sessions of a replaced list can still be open.
-    await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, ...known }));
+    await updatePhraseNote(stores, wipeEpoch, (note) => ({
+      ...note,
+      ...known,
+      ...(waiting && { attempt: waiting.hash }),
+    }));
     const saved = await readLocally(
-      saveDeviceRegistry(stores, { device: keys, wipeEpoch }, account.registry, {
-        waitingAtRead: account.waitingAtRead,
-      }),
+      saveDeviceRegistry(stores, { device: keys, wipeEpoch }, account.registry, { waitingAtRead }),
     );
-    return { status: "trusted" as const, device: keys, trust: requireSaved(saved) };
+    const trust = requireSaved(saved);
+    if (waiting) {
+      await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, ...known }));
+    }
+    return { status: "trusted" as const, device: keys, trust };
   });
 }
 
