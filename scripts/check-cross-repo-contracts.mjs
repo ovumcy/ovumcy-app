@@ -318,8 +318,11 @@ function splitGoList(text, open) {
   let start = open + 1;
   for (let at = open; at < text.length; at += 1) {
     const char = text[at];
-    if (char === '"') at = text.indexOf('"', at + 1);
-    else if ("([{".includes(char)) depth += 1;
+    if (char === '"') {
+      const string = /^"(?:[^"\\\n]|\\.)*"/.exec(text.slice(at));
+      if (!string) break;
+      at += string[0].length - 1;
+    } else if ("([{".includes(char)) depth += 1;
     else if (")]}".includes(char)) depth -= 1;
     if (depth === 0 || (depth === 1 && char === ",")) {
       const item = text.slice(start, at).trim();
