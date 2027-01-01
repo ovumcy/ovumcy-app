@@ -2050,8 +2050,31 @@ describe("managed-cloud-api-client", () => {
     if (result.ok) {
       expect(result.auth.sessionToken).toBe("managed-session-after-totp");
       expect(result.auth.login).toBe("a3f9-0c12-77be-4d01");
-      expect(result.auth.entitlement?.syncAllowed).toBe(true);
+      expect(result.auth.entitlement.syncAllowed).toBe(true);
     }
+  });
+
+  it("takes no second challenge as the answer to a code", async () => {
+    const fetch = jest.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          account_id: "account-1",
+          login: "a3f9-0c12-77be-4d01",
+          session_token: "",
+          session_expires_at: "0001-01-01T00:00:00Z",
+          totp_challenge: { challenge_id: "c2", challenge_expires_at: "2026-05-17T10:05:00.000Z" },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const client = createManagedCloudAPIClient(
+      "https://managed.example/",
+      fetch as unknown as typeof globalThis.fetch,
+    );
+    expect(await client.completeTOTPChallenge({ challengeID: "c1", code: "123456" })).toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
   });
 
   it("maps a signed entitlement-token response and POSTs to /account/entitlements/token", async () => {

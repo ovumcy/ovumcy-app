@@ -542,7 +542,7 @@ export type ManagedCloudAPIClient = {
   completeTOTPChallenge(
     input: { challengeID: string; code: string },
   ): Promise<
-    | { ok: true; auth: ManagedCloudAuthResult }
+    | { ok: true; auth: ManagedCloudSignedIn }
     | ManagedCloudAPIFailure
   >;
   // refreshSession exchanges a refresh token for a fresh access session and a
@@ -1148,10 +1148,17 @@ export function createManagedCloudAPIClient(
           },
         },
         isRawManagedCloudAuthResult,
-      ).then((result) =>
-        result.ok
-          ? { ok: true, auth: mapAuthResult(result.payload) }
-          : failureOf(result),
+      ).then(
+        (result): { ok: true; auth: ManagedCloudSignedIn } | ManagedCloudAPIFailure => {
+          if (!result.ok) {
+            return failureOf(result);
+          }
+          const auth = mapAuthResult(result.payload);
+          // A second challenge would bring no session, only an empty token.
+          return auth.totpChallenge === undefined
+            ? { ok: true, auth }
+            : { ok: false, errorCode: "invalid_response" };
+        },
       );
     },
 
