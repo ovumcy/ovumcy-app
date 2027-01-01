@@ -142,6 +142,20 @@ export type CreateFirstStateResult =
   | Exclude<PresentState, ReadyState | NoListState>;
 
 /**
+ * Whether the person agreed to a waiting first entry as what replaces a list or a backup,
+ * and not only as the first backup of an account that holds nothing. An entry that only
+ * goes on a list of others replaces nothing.
+ */
+export function mayReplaceState(pending: PendingEntry): boolean {
+  return (
+    pending.seq === 0 &&
+    (pending.phraseFingerprint === null ||
+      pending.expectedEntry !== null ||
+      pending.highestGeneration > 0)
+  );
+}
+
+/**
  * Sets up an account that holds nothing: this device, the phrase and the first
  * backup, in one write. A call after an attempt that got no answer goes on with
  * the entry of that attempt, for which the phrase is not needed again.
@@ -156,11 +170,16 @@ export function createFirstState(
     phraseFingerprint: string;
     /** The waiting entry that the person sends under its own phrase all the same. */
     agreedEntry?: string;
+    /**
+     * Lets a start-over that waits go on as the first backup. Only for an own server: in
+     * the cloud the lost list may come back, so the person is asked first (`readRestart`).
+     */
+    mayFinishStartOver?: boolean;
     snapshot: Uint8Array;
     maxBlobBytes: number;
   },
 ): Promise<CreateFirstStateResult> {
-  const { recovery, agreedEntry, snapshot, maxBlobBytes } = input;
+  const { recovery, agreedEntry, mayFinishStartOver = false, snapshot, maxBlobBytes } = input;
   // The key store refuses a record it could not read again.
   const phraseFingerprint = isPhraseFingerprint(input.phraseFingerprint)
     ? input.phraseFingerprint
@@ -185,6 +204,9 @@ export function createFirstState(
 
     const waiting = state.own?.pendingEntry ?? null;
     const pending = state.own?.anchor.trust.pending ?? null;
+    if (pending !== null && mayReplaceState(pending) && !mayFinishStartOver) {
+      return { status: "list_shortened" };
+    }
     const waitingFingerprint = pending?.phraseFingerprint ?? null;
     const resumed = pending && waiting && resumePendingEntry(null, pending, waiting);
     if (resumed === null && recovery === null) {

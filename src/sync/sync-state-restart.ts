@@ -60,6 +60,7 @@ import { findPlace, isPlausible, isReadable } from "./sync-state-remove";
 import {
   keysStopped,
   mayBeStored,
+  mayReplaceState,
   opensTo,
   placeAfter,
   sealUpload,
@@ -173,11 +174,15 @@ export function readRestart(
     // The account had a list, as the account service says, and this device holds none.
     const isListForgotten =
       obstacle?.code === "named_entry_missing" && obstacle.entryHash === null;
+    // The same, as the start-over says that this device began over the list.
+    const pending = state.status === "no_list" && state.own?.anchor.trust.pending;
+    const isListLost = isManaged && !!pending && mayReplaceState(pending);
     if (
       state.status === "no_list" &&
       state.leftBehind === null &&
       !hasEarlierPackage &&
-      !isListForgotten
+      !isListForgotten &&
+      !isListLost
     ) {
       return { status: "nothing_there" };
     }
@@ -219,10 +224,12 @@ export function readRestart(
       waiting !== null && own!.anchor.trust.pending!.phraseFingerprint !== null;
     const trusted = own?.anchor.trust.trusted ?? null;
     const isShown = (hash: string) => registry?.entries.some((entry) => entry.hash === hash);
+    // In the cloud a list that the first read still saw can come back just the same.
+    const wasThere = isListForgotten || isListLost || (isManaged && state.status !== "no_list");
     const mayComeBack =
       way === "start_over" &&
       (trusted === null
-        ? isListForgotten && entries.length === 0
+        ? wasThere && entries.length === 0
         : isStuckAt(trusted.hash) || isShown(trusted.hash) !== true);
     const kind = { isFirstBackup, isManaged, mayComeBack };
     return { status: "restart", restart: { way, own, held, waiting, ...kind, server } };

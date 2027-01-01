@@ -565,6 +565,12 @@ describe("a start-over that was interrupted", () => {
     return setup;
   };
   const beginOnForeignCloudList = () => beginOnForeignList("managed");
+  const beginWithoutList = async () => {
+    const setup = await setUpRestart("managed");
+    await loseKeys(setup);
+    setup.server.state = await foreignState();
+    return setup;
+  };
   /** The server refuses every ordinary write to the list that the phone is in. */
   const beginOnOwnList = async () => {
     const setup = await setUpRestart("managed");
@@ -632,6 +638,7 @@ describe("a start-over that was interrupted", () => {
       recovery: null,
       phraseFingerprint: PHRASE_FINGERPRINT,
       agreedEntry: hash,
+      mayFinishStartOver: true,
       snapshot: utf8ToBytes("diary"),
       maxBlobBytes: 1 << 20,
     });
@@ -790,6 +797,8 @@ describe("a start-over that was interrupted", () => {
     ["taken out of its list", beginOnForeignCloudList, "cd".repeat(32)],
     ["taken out of its list, where the cloud names nothing", beginOnForeignCloudList, null],
     ["with a list of its own", beginOnOwnList, "cd".repeat(32)],
+    ["that never had a list", beginWithoutList, "cd".repeat(32)],
+    ["that never had a list, where the cloud names nothing", beginWithoutList, null],
   ])("is asked about again once the cloud holds nothing: a phone %s", async (_name, begin, named) => {
     const { setup } = await interrupt(lostRequest, begin);
     setup.server.state = EMPTY;
@@ -821,13 +830,44 @@ describe("a start-over that was interrupted", () => {
     expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
   });
 
-  it("does not go out unasked where the cloud loses everything between two reads", async () => {
+  it.each([
+    ["with another phrase confirmed", false],
+    ["with its own phrase confirmed", true],
+  ])("does not go up as a first backup once the cloud holds nothing, %s", async (_name, isOwn) => {
+    const { setup } = await interrupt(lostRequest, beginWithoutList);
+    setup.server.state = EMPTY;
+    await confirmRecoveryPhrase(
+      setup.input.secretStore,
+      isOwn ? setup.shown[0]! : own.recoveryPhrase,
+    );
+    const written = setup.writes().length;
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "device_list_shortened",
+    });
+    expect(setup.writes()).toHaveLength(written);
+    expect(setup.server.state).toBe(EMPTY);
+
+    expect(await setup.restart()).toMatchObject({ ok: true, status: "start_over" });
+    expect(setup.question()).toMatchObject({ finishesEarlier: true, otherDeviceMayHelp: true });
+    expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
+  });
+
+  it("goes up as a first backup to an own server that holds nothing any more", async () => {
     const { setup } = await interrupt(lostRequest, async () => {
-      const begun = await setUpRestart("managed");
+      const begun = await setUpRestart();
       await loseKeys(begun);
       begun.server.state = await foreignState();
       return begun;
     });
+    setup.server.state = EMPTY;
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "nothing_to_replace" });
+    expect(await setup.upload()).toMatchObject({ ok: true });
+    expect(await openWith(setup, setup.shown[0]!)).toContain("2026-03-01");
+  });
+
+  it("does not go out unasked where the cloud loses everything between two reads", async () => {
+    const { setup } = await interrupt(lostRequest, beginWithoutList);
     const written = setup.writes().length;
     setup.server.intercept("getRegistry", (send) => send());
     setup.server.intercept("getRegistry", (send) => {
@@ -837,7 +877,12 @@ describe("a start-over that was interrupted", () => {
     setup.askForCredentials.mockClear();
     setup.askBeforeRestart.mockResolvedValue(false);
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
-    expect(setup.question()).toMatchObject({ finishesEarlier: true, list: "none", backup: null });
+    expect(setup.question()).toMatchObject({
+      finishesEarlier: true,
+      list: "none",
+      backup: null,
+      otherDeviceMayHelp: true,
+    });
     expect(setup.askForCredentials).not.toHaveBeenCalled();
     expect(setup.writes()).toHaveLength(written);
   });
@@ -1204,6 +1249,31 @@ describe("a phone without keys", () => {
 
     expect(await setup.restart()).toMatchObject({ ok: true, isFirstBackup: false });
     expect(await openWith(setup, shown)).toContain("2026-03-01");
+  });
+
+  it("does not send a first backup on that was agreed to over a list, once the cloud is empty", async () => {
+    const setup = await setUpForgotten("managed");
+    enterOwnPhrase(setup);
+    setup.server.state = await foreignState();
+    const { getRegistry } = setup.client;
+    setup.server.intercept("writeState", async () => {
+      setup.client.getRegistry = async () => LOST;
+      return LOST;
+    });
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "network_failed" });
+    expect(setup.question()).toMatchObject({ list: "other", isFirstBackup: true });
+    setup.client.getRegistry = getRegistry;
+
+    setup.server.state = EMPTY;
+    setup.server.nameEntry(null);
+    const written = setup.writes().length;
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "device_list_shortened",
+    });
+    expect(setup.writes()).toHaveLength(written);
+    expect(await setup.restart()).toMatchObject({ ok: true, isFirstBackup: true });
+    expect(setup.question()).toMatchObject({ list: "none", otherDeviceMayHelp: true });
   });
 
   it("keeps one phrase, and says so, when the answer to that start-over was lost", async () => {

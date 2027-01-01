@@ -57,12 +57,14 @@ const create = (
   recovery: typeof phrase | null = phrase,
   phraseFingerprint = recovery === otherPhrase ? OTHER_PHRASE_FINGERPRINT : PHRASE_FINGERPRINT,
   agreedEntry?: string,
+  mayFinishStartOver = true,
 ) =>
   createFirstState(phone.context, {
     label: "Phone",
     recovery,
     phraseFingerprint,
     ...(agreedEntry === undefined ? {} : { agreedEntry }),
+    ...(mayFinishStartOver ? { mayFinishStartOver } : {}),
     snapshot: diary(text),
     maxBlobBytes: MAX_BLOB_BYTES,
   });
@@ -300,6 +302,12 @@ describe("the first state of an account", () => {
       }),
     ).toMatchObject({ status: "saved" });
 
+    // In the cloud, where that can come back, this is not the way to send it.
+    const sent = writes(server).length;
+    const inCloud = create(phone, "later", phrase, PHRASE_FINGERPRINT, anchor.trust.pending!.hash, false);
+    expect(await inCloud).toEqual({ status: "list_shortened" });
+    expect(writes(server)).toHaveLength(sent);
+
     // The repeat names in the request what the record holds for it, not what came before.
     const recorded: unknown[] = [];
     const recordAndLose = async () => {
@@ -331,7 +339,9 @@ describe("the first state of an account", () => {
     server.state = createSyncStateServer().state;
 
     expect(await create(tablet, "tablet", null)).toEqual({ status: "phrase_needed" });
-    expect(await create(tablet, "tablet")).toMatchObject({ status: "created" });
+    // An entry for a list of others is no start-over, so the cloud takes this list too.
+    const inCloud = create(tablet, "tablet", phrase, PHRASE_FINGERPRINT, undefined, false);
+    expect(await inCloud).toMatchObject({ status: "created" });
     await expectBackup(tablet, "tablet");
     expect(await readReady(tablet)).toMatchObject({ trust: { pending: null } });
   });
