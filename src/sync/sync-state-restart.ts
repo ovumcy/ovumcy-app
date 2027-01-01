@@ -346,7 +346,7 @@ export function isDiaryNewest({ own }: Pick<Restart, "own">): boolean {
  * takes it only while it is still empty. Not where the account service remembers a list.
  */
 export function needsNoAnswer(restart: Restart): boolean {
-  const { way, held, waiting, isListForgotten, server } = restart;
+  const { way, held, waiting, isFirstBackup, isListForgotten, server } = restart;
   const { entryHash, blob, isEarlierVersion } = server;
   if (way === "put_back") {
     return (
@@ -355,7 +355,7 @@ export function needsNoAnswer(restart: Restart): boolean {
     );
   }
   const isEmpty = entryHash === null && blob === null && !isEarlierVersion;
-  return waiting !== null && isEmpty && !isListForgotten;
+  return waiting !== null && !isFirstBackup && isEmpty && !isListForgotten;
 }
 
 /** The entries that the write brings. */

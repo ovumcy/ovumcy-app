@@ -1168,6 +1168,27 @@ describe("a phone without keys", () => {
     expect(await openWith(setup, own.recoveryPhrase)).toContain("2026-03-01");
   });
 
+  it("asks before a first backup starts over, also where the server changes its answers", async () => {
+    const setup = await setUpRestart();
+    await loseKeys(setup);
+    setup.server.state = EMPTY;
+    await confirmRecoveryPhrase(setup.input.secretStore, own.recoveryPhrase);
+    setup.server.intercept("writeState", async () => LOST);
+    setup.server.intercept("writeState", async () => LOST);
+    expect(await setup.upload()).toMatchObject({ ok: false });
+
+    setup.server.state = await foreignState();
+    setup.server.intercept("getRegistry", async (send) => {
+      const answer = await send();
+      setup.server.state = EMPTY;
+      return answer;
+    });
+    const written = setup.writes().length;
+    setup.askBeforeRestart.mockResolvedValue(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.writes()).toHaveLength(written);
+  });
+
   it("does not start over because an own server names an entry", async () => {
     const setup = await setUpForgotten("self_hosted");
     expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "nothing_to_replace" });
