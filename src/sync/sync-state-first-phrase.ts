@@ -73,7 +73,7 @@ async function requireNothingStored(run: Run): Promise<void> {
     throw refuse("other_recovery_phrase_valid");
   }
   if (connection.managedPhraseFingerprintHex) {
-    // The cloud knows this account's phrase already, and takes no first backup under another.
+    // The cloud holds the fingerprint of a phrase, and takes no first backup under another.
     throw refuse("recovery_phrase_needed");
   }
 }

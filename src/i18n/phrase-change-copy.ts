@@ -101,7 +101,7 @@ export type PhraseChangeCopy = {
     stored: string;
     declined: string;
     failed: string;
-    // Ovumcy Cloud has the phrase that an earlier version of the app registered.
+    // Ovumcy Cloud holds the fingerprint of a phrase that was registered before any backup.
     registered: string;
   };
   // A signed-out device that makes keys of its own.

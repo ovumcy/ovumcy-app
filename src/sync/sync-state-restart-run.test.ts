@@ -1119,6 +1119,36 @@ describe("a phone without keys", () => {
     expect(await setup.upload()).toMatchObject({ ok: true });
   });
 
+  it("asks before an earlier start-over replaces a list that only the account service knows", async () => {
+    const setup = await setUpRestart("managed");
+    await loseKeys(setup);
+    setup.server.state = await foreignState();
+    setup.server.intercept("writeState", async () => LOST);
+    setup.server.intercept("writeState", async () => LOST);
+    expect(await setup.restart()).toMatchObject({ ok: false });
+    const shown = setup.shown[0]!;
+
+    setup.server.state = EMPTY;
+    setup.server.nameEntry("cd".repeat(32));
+    expect(await setup.upload()).toMatchObject({
+      ok: false,
+      errorCode: "device_list_shortened",
+    });
+    const written = setup.writes().length;
+    setup.askBeforeRestart.mockClear();
+    setup.askBeforeRestart.mockResolvedValueOnce(false);
+    expect(await setup.restart()).toMatchObject({ ok: false, errorCode: "restart_declined" });
+    expect(setup.question()).toMatchObject({
+      finishesEarlier: true,
+      isFirstBackup: false,
+      otherDeviceMayHelp: true,
+    });
+    expect(setup.writes()).toHaveLength(written);
+
+    expect(await setup.restart()).toMatchObject({ ok: true, isFirstBackup: false });
+    expect(await openWith(setup, shown)).toContain("2026-03-01");
+  });
+
   it("keeps one phrase, and says so, when the answer to that start-over was lost", async () => {
     const setup = await setUpForgotten("managed");
     enterOwnPhrase(setup);
