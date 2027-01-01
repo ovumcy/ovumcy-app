@@ -191,6 +191,49 @@ describe("a device of the tests", () => {
     expect(await tablet.readDays()).toEqual([A]);
   });
 
+  it("asks for a new password with the recovery code, and cancels one that waits", async () => {
+    const { phone } = await setUp();
+    const pending = { effectiveAt: "2027-01-04T00:00:00.000Z" };
+    phone.putBetween("getSession", async () => ({
+      ok: true,
+      session: { twoFactorEnabled: true, pendingPasswordReset: pending },
+    }));
+    expect(await phone.readTwoFactor()).toMatchObject({
+      twoFactorEnabled: true,
+      pendingPasswordReset: pending,
+    });
+
+    phone.putBetween("forgotPassword", async () => ({ ok: false, errorCode: "invalid_credentials" }));
+    expect(await phone.resetPassword("wrong", "the new one 1!A")).toMatchObject({ ok: false });
+    expect(phone.requests.at(-1)).toMatchObject({ method: "forgotPassword" });
+    phone.putBetween("forgotPassword", async () => ({
+      ok: true,
+      result: { resetToken: "token", resetTokenExpiresAt: "", totpRequiredForImmediateReset: true },
+    }));
+    phone.putBetween("resetPassword", async () => ({
+      ok: true,
+      result: { recoveryCode: "next code", pending },
+    }));
+    expect(await phone.resetPassword("code", "the new one 1!A")).toMatchObject({
+      ok: true,
+      recoveryCode: "next code",
+      pending,
+      signedOut: false,
+    });
+
+    phone.person.readCode = async () => "123456";
+    const cancel = jest.fn(async () => ({ ok: true, recoveryCode: "last code" }));
+    phone.putBetween("cancelPendingPasswordReset", cancel);
+    expect(await phone.cancelPasswordReset()).toMatchObject({
+      ok: true,
+      recoveryCode: "last code",
+      signedOut: true,
+    });
+    expect(phone.requests.find(({ method }) => method === "cancelPendingPasswordReset")).toMatchObject({
+      input: { currentPassword: ACCOUNT.password, code: "123456" },
+    });
+  });
+
   it("reads its capabilities, and has nothing left once its account is deleted", async () => {
     const { phone } = await setUp();
     expect(await phone.readCapabilities()).toMatchObject({
@@ -209,17 +252,27 @@ describe("a device of the tests", () => {
     expect(await phone.deviceKeyStore.readDeviceKeySeeds()).toMatchObject({ status: "absent" });
   });
 
-  it("has the network that it is given", async () => {
+  it.each([
+    ["an own server", {}, "http://127.0.0.1:1/auth/login"],
+    ["the cloud", { cloudURL: "http://127.0.0.1:2" }, "http://127.0.0.1:2/auth/login"],
+  ])("has the network that it is given, for %s", async (_name, options, address) => {
+    // As in a suite with a client of its own, which loads the network before any device.
+    expect(jest.requireMock("expo/fetch")).toBeDefined();
     const asked: string[] = [];
-    const phone = createAppDevice("http://127.0.0.1:1", "Phone", {
-      fetch: async (url) => {
-        asked.push(url);
-        throw new Error("no network");
-      },
-    });
-    await phone.prepare();
-    await expect(phone.signIn(ACCOUNT)).rejects.toThrow("network_failed");
-    expect(asked).toEqual(["http://127.0.0.1:1/auth/login"]);
+    const create = (label: string) =>
+      createAppDevice("http://127.0.0.1:1", label, {
+        ...options,
+        fetch: async (url) => {
+          asked.push(`${label} ${url}`);
+          throw new Error("no network");
+        },
+      });
+    const devices = [create("Phone"), create("Tablet")];
+    for (const device of devices) {
+      await device.prepare();
+      await expect(device.signIn({ ...ACCOUNT, login: "1234567890123456" })).rejects.toThrow();
+    }
+    expect(asked).toEqual([`Phone ${address}`, `Tablet ${address}`]);
   });
 
   it("makes another phrase before the first backup", async () => {

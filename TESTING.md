@@ -63,8 +63,10 @@ variables, so a normal `npm test` never depends on external services:
 OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 npm run test:live:sync
 
 # Protocol v2 against the same server, which has to know it (v0.4.0 does not).
-# The server's program is needed too: one suite starts it by itself and puts an
-# older copy of its database back. Without the variable that suite is skipped.
+# The server's program is needed too: three suites start it by themselves, to put an
+# older copy of its database back, to count what an account leaves in it, and to look
+# for made-up records, names and keys in its files and in the traffic. Without the
+# variable those three are skipped.
 OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 \
 OVUMCY_SYNC_LIVE_SERVER_BIN=/tmp/ovumcy-sync-community \
   npm run test:live:sync-v2

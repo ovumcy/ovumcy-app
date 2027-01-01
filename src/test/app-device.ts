@@ -50,13 +50,21 @@ type Modules = {
   fetch: typeof import("../sync/redirect-refusing-fetch");
   twoFactor: typeof import("../sync/sync-totp-service");
   deletion: typeof import("../sync/account-deletion-service");
+  recovery: typeof import("../sync/sync-account-recovery-service");
+  session: typeof import("../sync/sync-account-session-service");
 };
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 function loadApp(deviceKeyStore: object, fetch: FetchLike | undefined, hasProtocolV2 = true): Modules {
   let modules: Modules | undefined;
   jest.isolateModules(() => {
-    jest.doMock("expo/fetch", () => ({ fetch: fetch ?? jest.requireActual("node-fetch") }));
+    // Not expo/fetch itself: where a test loaded that one before, jest keeps to its mock.
+    const network = "../sync/redirect-refusing-fetch";
+    const send = fetch ?? (jest.requireActual("node-fetch") as FetchLike);
+    jest.doMock(network, () => ({ ...jest.requireActual(network), redirectRefusingFetch: send }));
+    if (jest.requireMock(network).redirectRefusingFetch !== send) {
+      throw new Error("this device would use the network of another one");
+    }
     jest.doMock("../sync/protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: hasProtocolV2 }));
     // No test signs in with a plan token, so there is none to clear.
     const entitlementTokenStore = { clearEntitlementToken: async () => undefined };
@@ -81,9 +89,11 @@ function loadApp(deviceKeyStore: object, fetch: FetchLike | undefined, hasProtoc
       phrase: jest.requireActual("../sync/sync-state-phrase"),
       client: jest.requireActual("../sync/sync-api-client"),
       cloud: jest.requireActual("../sync/managed-cloud-api-client"),
-      fetch: jest.requireActual("../sync/redirect-refusing-fetch"),
+      fetch: jest.requireMock(network),
       twoFactor: jest.requireActual("../sync/sync-totp-service"),
       deletion: jest.requireActual("../sync/account-deletion-service"),
+      recovery: jest.requireActual("../sync/sync-account-recovery-service"),
+      session: jest.requireActual("../sync/sync-account-session-service"),
     };
   });
   return modules!;
@@ -482,6 +492,43 @@ export function createAppDevice(
         recoveryCode: (turnedOn as Extract<typeof turnedOn, { ok: true }>).recoveryCode,
       };
     },
+    /** What the account says about its second factor, and about a reset that waits. */
+    readTwoFactor: async () =>
+      app.session.describeSyncAccountTwoFactor(
+        secretStore,
+        await readPreferences(),
+        factory,
+        createCloudClient,
+      ),
+    /** With the recovery code of the account, by someone who has no code of the second factor. */
+    async resetPassword(recoveryCode: string, newPassword: string) {
+      const preferences = await readPreferences();
+      const asked = await app.recovery.requestSyncPasswordReset(
+        preferences,
+        { login: account!.login, recoveryCode },
+        factory,
+        createCloudClient,
+      );
+      return asked.ok
+        ? app.recovery.resetSyncAccountPassword(
+            storage,
+            secretStore,
+            preferences,
+            { resetToken: asked.resetToken, newPassword },
+            factory,
+            createCloudClient,
+          )
+        : asked;
+    },
+    cancelPasswordReset: async () =>
+      app.recovery.cancelPendingPasswordReset(
+        storage,
+        secretStore,
+        await readPreferences(),
+        await giveStepUp(),
+        factory,
+        createCloudClient,
+      ),
     readCapabilities: async () =>
       app.service.loadConnectedSyncCapabilities(
         secretStore,
