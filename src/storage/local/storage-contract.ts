@@ -515,7 +515,8 @@ export interface LocalAppStorage {
     isCurrent: () => boolean,
   ): Promise<boolean>;
   // Which change of the recovery phrase the person knows of, never a phrase. Null
-  // when there is none, or it does not open.
+  // when there is none. Rejects where it is there and does not open: it can be all
+  // that says that a waiting first list replaces another one.
   readPhraseNote(): Promise<PhraseNote | null>;
   // Replaces it, null removes it. `isCurrent` and the result as above.
   writePhraseNote(note: PhraseNote | null, isCurrent: () => boolean): Promise<boolean>;

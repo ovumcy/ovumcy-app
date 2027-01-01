@@ -1312,7 +1312,11 @@ export function createSQLiteAppStorage(
   }
 
   /** One of the rows beside the chain. */
-  async function readRegistryRowInternal<T>(label: string, id: number): Promise<T | null> {
+  async function readRegistryRowInternal<T>(
+    label: string,
+    id: number,
+    { isLostWhereDamaged = true } = {},
+  ): Promise<T | null> {
     const database = await getHydratedDatabase();
     const localDataKey = await getLocalDataKey(database);
     const row = await withStorageOperationLabel(`sqlite/${label}/select`, () =>
@@ -1321,7 +1325,11 @@ export function createSQLiteAppStorage(
         id,
       ),
     );
-    return row && openDeviceRegistryRow<T>(localDataKey, id, row.encrypted_payload);
+    const value = row && openDeviceRegistryRow<T>(localDataKey, id, row.encrypted_payload);
+    if (row && value === null && !isLostWhereDamaged) {
+      throw new Error("a stored row does not open");
+    }
+    return value;
   }
 
   async function writeRegistryRowInternal(
@@ -1624,7 +1632,9 @@ export function createSQLiteAppStorage(
     },
     readPhraseNote() {
       return enqueueStorageOperation(() =>
-        readRegistryRowInternal<PhraseNote>("readPhraseNote", PHRASE_NOTE_ROW_ID),
+        readRegistryRowInternal<PhraseNote>("readPhraseNote", PHRASE_NOTE_ROW_ID, {
+          isLostWhereDamaged: false,
+        }),
       );
     },
     writePhraseNote(note, isCurrent) {
