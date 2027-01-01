@@ -146,8 +146,9 @@ jobs:
 
       # Protocol v2, which no build has switched on yet. Pin leg only: the
       # oldest supported server does not know it. Last, so that the privacy
-      # harness scans a database without these accounts. The suite that puts an
-      # older database back starts servers of its own from the same program.
+      # harness scans a database without these accounts. Three of the five suites
+      # start servers of their own from the same program: to put an older
+      # database back, to count its rows, and to scan what it wrote.
       - name: Live protocol v2 suites
         if: ${{ matrix.leg == 'pin' }}
         env:
@@ -157,7 +158,7 @@ jobs:
           npm run test:live:sync-v2 -- --json --outputFile="$RUNNER_TEMP/sync-live-v2.json"
           node -e '
             const r = require(process.env.RUNNER_TEMP + "/sync-live-v2.json");
-            if (r.numPassedTestSuites !== 3 || r.numPendingTests > 0) {
+            if (r.numPassedTestSuites !== 5 || r.numPendingTests > 0) {
               console.error(`protocol v2 suites did not run: passed=${r.numPassedTestSuites} pending=${r.numPendingTests}`);
               process.exit(1);
             }'

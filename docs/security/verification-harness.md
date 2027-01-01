@@ -78,6 +78,25 @@ are in [the trust model](../sync-trust-model.md), "Signed Device List".
 | Has lost everything | the device brings back list, phrase and diary | `gets list, phrase and diary back when it has lost everything` in `sync-state-restored-server.live.test.ts` |
 | Is cut off at any request of a removal or a phrase change | the change is there whole or not at all, and the app then says which phrase opens the backup | `sync-state-devices.live.test.ts` |
 | Does not know the protocol | the app asks for an update of the server and stores nothing there | `sync-state-old-server.live.test.ts` |
+| Changes one byte of the backup, shows it under another generation, or shows the backup of another account | refused by a listed device and by a new one, and not replaced by an upload; both diaries stay as they are, and the phrase is not blamed | `cannot pass off a backup …` in `privacy-verification-v2.live.test.ts` |
+| Changes one byte of the recovery package, or shows that of another account | a new device stores nothing and is not in the list; a listed device goes on with its backups | `cannot pass off a recovery package …`, same file |
+| Redirects to another host, or answers from one | the request does not reach that host, and the answer is refused | `cannot send a request on to another host`, `cannot answer from another host`, same file |
+
+The last case of that file is the canary scan for this protocol: made-up notes, a temperature, a weight
+and device names, the phrases, the keys of phrase, devices and backup, and the key of today's protocol
+are in no traffic and no console output, and in no file of the server's database. The log scan leaves
+out the two numbers, as above. The passwords, which the server gets at each sign-in, are in none of
+its files either.
+
+The account on a server of one's own, in `sync-state-account.live.test.ts`:
+
+| The case | Expected behaviour | Checked by |
+|---|---|---|
+| A backup with every kind of record | arrives whole on another device, and comes back | `carries every kind of record to another device` |
+| The password without the code of the second factor | no session and no diary | `gives no session for the password alone once it wants a code` |
+| A password reset with the recovery code alone | waits; list, backup and old password stay; its cancel signs the device out and gives a new recovery code, and the new password never signs in | `holds a password reset without a code, and takes its cancel` |
+| Five wrong codes | the sixth is refused with a time to wait, also where it is right; nothing is changed | `looks at no more than five wrong codes, and changes nothing` |
+| The account is deleted | the number of rows in every table is as before the account, another account syncs on, and the other device keeps its diary | `is gone from the database after its deletion, and no other one is touched` |
 
 For an account of Ovumcy Cloud the account service remembers the newest entry of the list, and gives
 a permission for each start-over, phrase change and removal with a new phrase. These cases run the
@@ -94,6 +113,11 @@ app against both servers at their pinned commits, in `sync-state.managed.live.te
 | The plan ends and comes back | nothing is stored meanwhile, and diary, list and backup are as before | `keeps the diary, the list and the backup as they were`, `finishes a phrase change that the end of the plan stopped` |
 | The account wants a code at sign-in | no device is taken in, removed or given a new phrase without a code; a wrong or used code changes nothing, and one code is enough for a change whose answer was lost | `takes a device in only with the code`, `removes a device together with a new phrase once, after a wrong code and a used one`, `changes the phrase once, after a wrong code and a used one`, `changes nothing where the person stops after a wrong code`, `makes one change of a request whose answer was lost, for one code` |
 | The sync server has nothing left and the account service names no list, and a device finishes a start-over from before | asked again first | `takes a start-over from before only after a new yes, also where nobody names a list` |
+| The same, and the first backup of a device, whose answer was lost, goes out again | **not asked about**; the device with the newer list keeps its diary and puts list and backup back | `loses no diary where a first backup without an answer goes out again, and nobody knows of a list` |
+| A backup with every kind of record | arrives whole on another device, and comes back | `carries every kind of record to another device` |
+| The account is new, its plan ends, and comes back | it begins with a trial; the app and the account service say the same each time about whether it may sync | `begins with a trial, and says each time whether it may sync` |
+| The account is deleted | the number of rows in every table of both databases is as before the account, but for one note of the sync server that the sessions of this id have ended; another account syncs on | `is gone from both servers after its deletion, and no other one is touched` |
+| Someone reads the traffic, the databases and the logs of both servers | no made-up record, device name, phrase, key or password in the files, and none but the password in the traffic | `leaves no record, device name, phrase or key where an operator can read it` |
 
 Not covered by them: the hosted service as it is deployed, and an account service that works together
 with a dishonest sync server.

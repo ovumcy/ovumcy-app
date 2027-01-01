@@ -1,5 +1,6 @@
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import { type AppDevice, createAccount, createAppDevice, dayOf } from "../test/app-device";
+import { FULL_DIARY, readFullDiary, writeFullDiary } from "../test/full-diary";
 import {
   createRunKey,
   findFreeAddress,
@@ -8,6 +9,9 @@ import {
   startOwnSyncServer,
 } from "../test/own-live-server";
 import { createPhone, LOST } from "../test/sync-state-server";
+import { createCanaryScanner, makeCanaryToken } from "../test/verification/canary";
+import { createSecretCollector, scanExchanges } from "../test/verification/device-secrets";
+import { createTrafficHarness, type TrafficHarness } from "../test/verification/traffic-harness";
 import { createManagedCloudAPIClient, type ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { createSyncAPIClient, type SyncStateWrite } from "./sync-api-client";
 import { decodeSyncSnapshot } from "./sync-snapshot-service";
@@ -78,10 +82,11 @@ describeIfLive("a cloud account under protocol v2", () => {
     await sync?.stop();
   });
 
-  function createDevice(label: string, isEarlierBuild = false) {
+  function createDevice(label: string, isEarlierBuild = false, fetch?: TrafficHarness["fetch"]) {
     const device = createAppDevice(sync.baseURL, label, {
       cloudURL: cloud.baseURL,
       isEarlierBuild,
+      ...(fetch && { fetch }),
     });
     device.putBetween("createSyncSession", (send) => waitOutLimit(send as () => Promise<Answer>));
     return device;
@@ -167,29 +172,35 @@ describeIfLive("a cloud account under protocol v2", () => {
   }
   const idsOf = (...devices: AppDevice[]) => Promise.all(devices.map((one) => one.readID()));
 
-  /** The way a real end of the plan goes: the account service derives the rest from it. */
-  async function setPlan(device: AppDevice, status: "active" | "expired") {
-    const ends = Date.now() + (status === "active" ? 30 : -1) * DAY_MS;
-    const path = `/admin/accounts/${await device.readAccountID()}/billing/subscription`;
-    const answer = await jest.requireActual("node-fetch")(`${adminURL}${path}`, {
-      method: "PUT",
+  /** What the operator of the account service reads of an account, or sets with `body`. */
+  async function askAdmin(device: AppDevice, path: string, body?: object): Promise<unknown> {
+    const url = `${adminURL}/admin/accounts/${await device.readAccountID()}${path}`;
+    const answer = await jest.requireActual("node-fetch")(url, {
+      method: body ? "PUT" : "GET",
       headers: {
         Authorization: `Bearer ${adminToken}`,
         "Content-Type": "application/json",
         "X-Admin-Actor": "live-test",
       },
-      body: JSON.stringify({
-        billing_interval: "month",
-        source: "manual_admin",
-        status,
-        currency: "EUR",
-        amount_minor: 499,
-        current_period_starts_at: new Date(ends - 30 * DAY_MS).toISOString(),
-        current_period_ends_at: new Date(ends).toISOString(),
-        reason: "Live test of the device list.",
-      }),
+      ...(body && { body: JSON.stringify(body) }),
     });
     expect(answer.status).toBe(200);
+    return answer.json();
+  }
+
+  /** The way a real end of the plan goes: the account service derives the rest from it. */
+  async function setPlan(device: AppDevice, status: "active" | "expired") {
+    const ends = Date.now() + (status === "active" ? 30 : -1) * DAY_MS;
+    await askAdmin(device, "/billing/subscription", {
+      billing_interval: "month",
+      source: "manual_admin",
+      status,
+      currency: "EUR",
+      amount_minor: 499,
+      current_period_starts_at: new Date(ends - 30 * DAY_MS).toISOString(),
+      current_period_ends_at: new Date(ends).toISOString(),
+      reason: "Live test of the device list.",
+    });
   }
 
   describe("that is new", () => {
@@ -241,6 +252,131 @@ describeIfLive("a cloud account under protocol v2", () => {
         expect(await listed(phone)).toEqual(await idsOf(phone));
       },
     );
+  });
+
+  it("carries every kind of record to another device", async () => {
+    const phone = createDevice("Phone");
+    const { account, phrase } = await register(phone);
+    await phone.confirmPhrase();
+    await writeFullDiary(phone.storage, "a note");
+    expect(await phone.upload()).toEqual(DONE);
+
+    const tablet = createDevice("Tablet");
+    tablet.typed.keepCodes.push(await phone.readCode());
+    expect(await tablet.recover(account, phrase)).toEqual(DONE);
+    expect(await readFullDiary(tablet.storage)).toMatchObject(FULL_DIARY);
+    expect(await readFullDiary(tablet.storage)).toEqual(await readFullDiary(phone.storage));
+
+    await tablet.writeDay(B);
+    expect(await tablet.upload()).toEqual(DONE);
+    expect(await phone.restore()).toEqual(expect.objectContaining({ ok: true, entriesLeftOut: 0 }));
+    expect(await readFullDiary(phone.storage)).toEqual(await readFullDiary(tablet.storage));
+    expect(await readFullDiary(phone.storage)).toMatchObject({
+      ...FULL_DIARY,
+      days: [{ date: "2026-03-02" }, ...FULL_DIARY.days],
+    });
+  });
+
+  it("is gone from both servers after its deletion, and no other one is touched", async () => {
+    const other = await setUp();
+    const before = { sync: sync.countRows(), cloud: cloud.countRows() };
+
+    const { account, phone, others } = await setUp("Tablet");
+    const [tablet] = others as [AppDevice];
+    await phone.turnOnTwoFactor();
+    expect(await phone.changePhrase()).toEqual(DONE);
+    expect(await phone.upload()).toEqual(DONE);
+    expect(sync.countRows().device_registry_entries).toBeGreaterThan(
+      before.sync.device_registry_entries!,
+    );
+    expect(cloud.countRows().accounts).toBe(before.cloud.accounts! + 1);
+
+    expect(await phone.deleteAccount()).toEqual({ ok: true });
+    expect(cloud.countRows()).toEqual(before.cloud);
+    // The sync server notes that the sessions of this id have ended, and nothing else.
+    expect(sync.countRows()).toEqual({
+      ...before.sync,
+      managed_revoke_tombstones: before.sync.managed_revoke_tombstones! + 1,
+    });
+    expect(await phone.readDays()).toEqual([]);
+    expect(await phone.secretStore.readSyncSecrets()).toBeNull();
+    expect(await phone.deviceKeyStore.readDeviceKeySeeds()).toMatchObject({ status: "absent" });
+
+    // The other device keeps its diary, and reaches nothing any more.
+    expect(await tablet.restore()).toEqual({ ok: false, errorCode: "unauthorized" });
+    expect(await tablet.readDays()).toEqual([A]);
+    await expect(tablet.signIn(account)).rejects.toThrow("invalid_credentials");
+
+    await other.phone.writeDay(D);
+    expect(await other.phone.upload()).toEqual(DONE);
+    expect(await openWith(other.phone, other.phrase)).toEqual([A, D]);
+  });
+
+  it("leaves no record, device name, phrase or key where an operator can read it", async () => {
+    const consoleOutput: string[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      jest.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        consoleOutput.push(args.map(String).join(" "));
+      }),
+    );
+    const note = makeCanaryToken("NOTE");
+    const name = makeCanaryToken("NAME");
+    const day = { ...dayOf("2026-03-05", note), bbt: 36.79, weightKg: 63.43 };
+    const harness = createTrafficHarness({
+      upstream: jest.requireActual("node-fetch"),
+      allowedOrigins: [sync.baseURL, cloud.baseURL],
+    });
+    const secrets = createSecretCollector();
+
+    const phone = createDevice(`Phone ${name}`, false, harness.fetch);
+    const { account, phrase } = await register(phone);
+    await phone.confirmPhrase();
+    await phone.writeDay(day);
+    expect(await phone.upload()).toEqual(DONE);
+    const tablet = createDevice(`Tablet ${name}`, false, harness.fetch);
+    tablet.typed.keepCodes.push(await phone.readCode());
+    expect(await tablet.recover(account, phrase)).toEqual(DONE);
+    // The records and the name were in what the app sent: another device reads them.
+    expect(await tablet.readDays()).toEqual([day]);
+    expect(JSON.stringify(await tablet.readList())).toContain(`Phone ${name}`);
+    await secrets.keep([phone, tablet]);
+    await phone.turnOnTwoFactor();
+    expect(await phone.changePhrase()).toEqual(DONE);
+    await secrets.keep([phone]);
+    expect(await phone.remove(await tablet.readID())).toEqual(DONE);
+    expect(await phone.upload()).toEqual(DONE);
+    await secrets.keep([phone]);
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
+
+    const hidden = [
+      { label: "note", value: note },
+      { label: "device name", value: name },
+      ...secrets.read(),
+    ];
+    const numbers = [
+      { label: "temperature", value: String(day.bbt) },
+      { label: "weight", value: String(day.weightKg) },
+    ];
+    const password = { label: "password", value: account.password };
+    const written = [sync, cloud].flatMap((server) => server.readWritten());
+    expect(written.filter(({ name: file }) => file === "server.sqlite")).toHaveLength(2);
+    // What is sent on purpose is found.
+    expect(scanExchanges(createCanaryScanner([password]), harness.exchanges)).not.toEqual([]);
+
+    const scanner = createCanaryScanner([...hidden, ...numbers]);
+    const files = createCanaryScanner([...hidden, ...numbers, password]);
+    // The lines of a log hold other short numbers.
+    const logs = createCanaryScanner([...hidden, password]);
+    expect([
+      ...scanExchanges(scanner, harness.exchanges),
+      ...scanner.scan("console", consoleOutput.join("\n")),
+      ...written.flatMap(({ name: file, bytes }) =>
+        (file === "log" ? logs : files).scan(file, bytes),
+      ),
+    ]).toEqual([]);
+    expect(harness.refusedOrigins).toEqual([]);
   });
 
   describe("with two-factor sign-in", () => {
@@ -569,6 +705,38 @@ describeIfLive("a cloud account under protocol v2", () => {
       expect(await listed(phone)).toEqual(await idsOf(phone));
     });
 
+    it("loses no diary where a first backup without an answer goes out again, and nobody knows of a list", async () => {
+      const phone = createDevice("Phone");
+      const { account, phrase } = await register(phone);
+      await phone.confirmPhrase();
+      await phone.writeDay(A);
+      await cloud.copyDatabase("before the list");
+      expect(await phone.killDuring(phone.upload, "writeState", "after")).toBe(true);
+      // No code was typed, so the phone is taken out of the list.
+      const tablet = createDevice("Tablet");
+      expect(await tablet.recover(account, phrase)).toEqual(DONE);
+      await tablet.writeDay(B);
+      expect(await tablet.upload()).toEqual(DONE);
+
+      await sync.putDatabaseBack(null);
+      await cloud.putDatabaseBack("before the list");
+      expect(await phone.upload()).toEqual(DONE);
+      expect(phone.asked.restarts).toEqual([]);
+      expect(await openWith(phone, phrase)).toEqual([A]);
+
+      // The tablet has the newer list and the longer diary, and brings both back.
+      await tablet.signIn(account);
+      expect(await tablet.upload()).toEqual({ ok: false, errorCode: "device_list_shortened" });
+      expect(await tablet.readDays()).toEqual([A, B]);
+      expect(await tablet.restart()).toEqual(
+        expect.objectContaining({ ok: true, status: "put_back" }),
+      );
+      expect(await openWith(tablet, phrase)).toEqual([A, B]);
+      expect(await listed(tablet)).toEqual(await idsOf(tablet));
+      expect(await phone.restore()).toEqual({ ok: false, errorCode: "device_removed" });
+      expect(await phone.readDays()).toEqual([A]);
+    });
+
     it("gets no start-over from before as the first backup of a device without a list", async () => {
       const { account, phone, phrase } = await setUp();
       const next = await signInWithoutPhrase(account, "New phone");
@@ -596,6 +764,34 @@ describeIfLive("a cloud account under protocol v2", () => {
   });
 
   describe("whose plan ends and comes back", () => {
+    it("begins with a trial, and says each time whether it may sync", async () => {
+      const phone = createDevice("Phone");
+      await register(phone);
+      await phone.confirmPhrase();
+      const expectPlan = async (isAllowed: boolean, source: string) => {
+        expect(await phone.readCapabilities()).toMatchObject({
+          ok: true,
+          capabilities: { mode: "managed", syncEnabled: isAllowed },
+        });
+        const plan = await askAdmin(phone, "");
+        expect(plan).toMatchObject({ sync_entitlement: { sync_allowed: isAllowed, source } });
+        return plan;
+      };
+      expect(await expectPlan(true, "billing_subscription")).toMatchObject({
+        active_subscription: { source: "trial", status: "trialing" },
+      });
+      await phone.writeDay(A);
+      expect(await phone.upload()).toEqual(DONE);
+
+      await setPlan(phone, "expired");
+      await expectPlan(false, "billing_subscription_inactive");
+      expect(await phone.upload()).toEqual({ ok: false, errorCode: "sync_not_allowed" });
+
+      await setPlan(phone, "active");
+      await expectPlan(true, "billing_subscription");
+      expect(await phone.upload()).toEqual(DONE);
+    });
+
     it("keeps the diary, the list and the backup as they were", async () => {
       const { phone, phrase, others } = await setUp("Tablet");
       const [tablet] = others as [AppDevice];
