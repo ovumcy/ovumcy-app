@@ -154,7 +154,7 @@ export function SettingsImportSection({
 /**
  * Joins the preview lines into one spoken summary.
  *
- * The lines mix sentence fragments ("New days to add: 2") with lines that are
+ * The lines mix sentence fragments ("Days to restore: 2") with lines that are
  * already full sentences ("Your current settings stay unchanged."), so a blunt
  * `join(". ")` would read one of them out with a doubled full stop. Each line
  * gets a terminator only when it does not already have one.

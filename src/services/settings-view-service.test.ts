@@ -594,7 +594,7 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     expect(preview.detailLines).toEqual([
       "Backup range: 2026-03-01 to 2026-03-01",
       "Entries in backup: 1",
-      "New days to add: 1",
+      "Days to restore: 1",
       "New pregnancy records: 1",
       "New kick-count sessions: 2",
       "New contraction sessions: 3",
@@ -622,7 +622,7 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     expect(preview.detailLines).toEqual([
       "Backup range: 2026-03-01 to 2026-03-02",
       "Entries in backup: 2",
-      "New days to add: 1",
+      "Days to restore: 1",
       "Days already on this device (kept unchanged): 1",
     ]);
     expect(preview.canConfirm).toBe(true);
@@ -673,7 +673,7 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     expect(preview.detailLines).toEqual([
       "Backup range: 2026-03-01 to 2026-03-01",
       "Entries in backup: 1",
-      "New days to add: 1",
+      "Days to restore: 1",
       "New postpartum records: 1",
       "New check-ins: 2",
     ]);
@@ -698,7 +698,7 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     expect(preview.detailLines).toEqual([
       "Backup range: 2026-03-01 to 2026-03-01",
       "Entries in backup: 1",
-      "New days to add: 1",
+      "Days to restore: 1",
       "New pregnancy records: 1",
     ]);
     expect(preview.canConfirm).toBe(true);
