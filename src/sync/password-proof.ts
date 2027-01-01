@@ -12,7 +12,7 @@ import {
 import { ScryptError } from "../security/scrypt-error";
 
 /**
- * The one way a password is used towards a server: section 2.6.1 of
+ * A password proven to a server without being sent: section 2.6.1 of
  * docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md over the network.
  * The password goes into `opaque-sign-in` and into nothing else.
  */
@@ -154,7 +154,11 @@ async function runWithOneRestart(
   }
 }
 
-type ActionRequest = Omit<ProofRequest, "body" | "proof" | "sessionToken">;
+type ActionRequest = Omit<ProofRequest, "body" | "proof" | "sessionToken"> & {
+  // Given by the flow: here it would go out unseen with the rest of the request.
+  proof?: never;
+  sessionToken?: never;
+};
 
 /**
  * Proves the password for one request and sends it. The result is the answer to that
@@ -171,7 +175,9 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
     /** With `change-password` only. */
     newPassword?: AcceptedPassword;
     /** The name for a sign-in, the session for everything else. */
-    account: { login: string; deviceID?: string } | { sessionToken: string };
+    account:
+      | { login: string; deviceID?: string; sessionToken?: never }
+      | { sessionToken: string; login?: never; deviceID?: never };
     /** The identifier that the path names. */
     target?: string;
     prepared?: PreparedSignIn;
@@ -182,8 +188,11 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
   }>,
 ): Promise<PasswordProofResult> {
   const { account, action } = proof;
-  const sessionToken = "sessionToken" in account ? account.sessionToken : undefined;
+  const { login, deviceID, sessionToken } = account;
   return runWithOneRestart(async (isRestart) => {
+    if ((proof.purpose === "sign-in") !== (login !== undefined)) {
+      throw new OpaqueError("invalid-input");
+    }
     const pending = await startProof({
       server: proof.server,
       serverUrl: proof.serverUrl,
@@ -197,8 +206,8 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
         path: "/auth/opaque/start",
         sessionToken,
         body: {
-          ...("login" in account ? { login: account.login } : {}),
-          ...("deviceID" in account && account.deviceID ? { device_id: account.deviceID } : {}),
+          ...(login === undefined ? {} : { login }),
+          ...(deviceID ? { device_id: deviceID } : {}),
           purpose: proof.purpose,
           server_name: pending.serverName,
           ke1: pending.ke1,

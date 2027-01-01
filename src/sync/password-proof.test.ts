@@ -503,10 +503,21 @@ describe("a proof that is not sent", () => {
     ).toThrow(expect.objectContaining({ code: "already-used" }));
   });
 
-  it("reports a new password beside another purpose as a defect", async () => {
+  it.each<[string, Partial<Proof>]>([
+    ["a new password beside another purpose", { newPassword: NEW_PASSWORD }],
+    ["a session for a sign-in", { account: { sessionToken: "session" } }],
+    ["a name for another purpose", { purpose: "remove-device" }],
+    [
+      "a change to the same password",
+      {
+        purpose: "change-password",
+        newPassword: acceptedPassword(PASSWORD),
+        account: { sessionToken: "session" },
+      },
+    ],
+  ])("reports %s as a defect", async (_, change) => {
     const server = createServer();
-    const result = await signIn(server, { newPassword: NEW_PASSWORD });
-    expect(result).toEqual({ ok: false, problem: "failed" });
+    expect(await signIn(server, change)).toEqual({ ok: false, problem: "failed" });
     expect(server.requests).toHaveLength(0);
   });
 });

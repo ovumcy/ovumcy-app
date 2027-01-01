@@ -275,6 +275,10 @@ export async function startProof<Server extends OpaqueServer>(
   if ((purpose === "change-password") !== (newPassword !== undefined)) {
     throw new OpaqueError("invalid-input");
   }
+  // The server sees neither password, so it cannot refuse this.
+  if (newPassword?.normalize("NFC") === password.normalize("NFC")) {
+    throw new OpaqueError("invalid-input");
+  }
   const serverName = readServerName(request.serverUrl);
   await pause();
   const share = prepared?.take() ?? createKeyShare();
