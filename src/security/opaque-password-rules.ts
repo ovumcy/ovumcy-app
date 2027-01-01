@@ -1,5 +1,6 @@
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 
+import commonPasswords from "./common-passwords.json";
 import { OpaqueError } from "./opaque-error";
 
 // The password rules of section 2.6.1 of
@@ -20,6 +21,14 @@ export type NewPasswordProblem =
   | "contains-sign-in-name"
   | "same-as-current";
 
+declare const accepted: unique symbol;
+/** A new password that passed the rules below. Only `checkNewPassword` gives one. */
+export type AcceptedPassword = string & { readonly [accepted]: true };
+
+export type NewPasswordCheck =
+  | { ok: true; password: AcceptedPassword }
+  | { ok: false; problem: NewPasswordProblem };
+
 /** The bytes that go into OPAQUE: as typed after NFC, white space at the ends included. */
 export function encodePassword(typed: string): Uint8Array {
   const bytes = utf8ToBytes(typed.normalize("NFC"));
@@ -30,17 +39,16 @@ export function encodePassword(typed: string): Uint8Array {
 
 const codePoints = (text: string): number => [...text].length;
 
-/** Checks a password that is being set, never one that is typed to sign in. */
-export function findNewPasswordProblem(
-  typed: string,
-  rules: Readonly<{
-    signInName: string;
-    /** The servers' list, in lower case. */
-    commonPasswords: ReadonlySet<string>;
-    /** For a change. After a reset nobody can compare. */
-    currentPassword?: string;
-  }>,
-): NewPasswordProblem | null {
+/** In lower case, with one form of the Greek sigma: a name can end inside the password. */
+const fold = (text: string): string => text.toLowerCase().replaceAll("ς", "σ");
+
+type NewPasswordContext = Readonly<{
+  signInName: string;
+  /** For a change. After a reset nobody can compare. */
+  currentPassword?: string;
+}>;
+
+function findProblem(typed: string, rules: NewPasswordContext): NewPasswordProblem | null {
   const password = typed.normalize("NFC");
   // With the u flag only a surrogate without its partner matches.
   if (/[\uD800-\uDFFF]/u.test(password)) return "unpaired-surrogate";
@@ -49,14 +57,22 @@ export function findNewPasswordProblem(
   const bytes = utf8ToBytes(password);
   bytes.fill(0);
   if (bytes.length > MAX_BYTES) return "too-long";
-  if (rules.commonPasswords.has(trimmed.toLowerCase())) return "too-common";
+  if (commonPasswords.includes(trimmed.toLowerCase())) return "too-common";
 
-  const lowered = password.toLowerCase();
+  const lowered = fold(password);
   const compact = lowered.replace(/[\s_-]/g, "");
   const contains = (word: string) => lowered.includes(word) || compact.includes(word);
   if (contains(PRODUCT_NAME)) return "contains-product-name";
-  const name = rules.signInName.normalize("NFC").trim().toLowerCase();
+  const name = fold(rules.signInName.normalize("NFC").trim());
   if (codePoints(name) >= MIN_NAME_CODE_POINTS && contains(name)) return "contains-sign-in-name";
   if (password === rules.currentPassword?.normalize("NFC")) return "same-as-current";
   return null;
+}
+
+/** Checks a password that is being set, never one that is typed to sign in. */
+export function checkNewPassword(typed: string, rules: NewPasswordContext): NewPasswordCheck {
+  const problem = findProblem(typed, rules);
+  return problem === null
+    ? { ok: true, password: typed as AcceptedPassword }
+    : { ok: false, problem };
 }

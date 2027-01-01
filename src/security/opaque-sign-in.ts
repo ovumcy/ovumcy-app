@@ -6,7 +6,7 @@ import { fromByteArray, toByteArray } from "base64-js";
 
 import { OpaqueError } from "./opaque-error";
 import { selectStretchProfile, stretchOprfOutput } from "./opaque-key-stretching";
-import { encodePassword } from "./opaque-password-rules";
+import { type AcceptedPassword, encodePassword } from "./opaque-password-rules";
 import {
   buildCurveTable,
   createKeyShare,
@@ -148,11 +148,8 @@ async function makeRecord(step: RegistrationStep, profile: number, response: Byt
   return text;
 }
 
-/**
- * The record of a new account or of a reset. The caller has checked the password
- * with `findNewPasswordProblem`.
- */
-export async function startNewRecord(password: string): Promise<PendingNewRecord> {
+/** The record of a new account or of a reset. */
+export async function startNewRecord(password: AcceptedPassword): Promise<PendingNewRecord> {
   await pause();
   const step = withPassword(password, startRegistration);
   const discard = () => discardStep(step);
@@ -261,15 +258,14 @@ function readServerName(serverUrl: string): string {
 
 /**
  * Starts the proof that the person knows the password. `newPassword` belongs to
- * `change-password` and to no other purpose; the caller has checked it with
- * `findNewPasswordProblem`.
+ * `change-password` and to no other purpose.
  */
 export async function startProof<Server extends OpaqueServer>(
   request: Readonly<{
     server: Server;
     purpose: ProofPurposes[Server];
     password: string;
-    newPassword?: string;
+    newPassword?: AcceptedPassword;
     /** The address that both requests go to. */
     serverUrl: string;
     prepared?: PreparedSignIn;

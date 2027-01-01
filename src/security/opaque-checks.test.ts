@@ -8,6 +8,7 @@ import { getRandomBytes } from "expo-crypto";
 import ts from "typescript";
 
 import vectors from "../../docs/security/test-vectors/opaque-vectors.v1.json";
+import { acceptedPassword } from "../test/accepted-password";
 import {
   answerRegistration,
   answerSignIn,
@@ -266,7 +267,7 @@ async function beginChange(client: Client) {
     ...SERVER,
     purpose,
     password: PASSWORD,
-    newPassword: NEW_PASSWORD,
+    newPassword: acceptedPassword(NEW_PASSWORD),
   });
   const request = decode(pending.registrationRequest!);
   const { ke2, sessionKey } = answerProof(bytesToHex(decode(pending.ke1)), purpose);
@@ -289,7 +290,7 @@ async function beginChange(client: Client) {
 }
 
 async function beginRecord(client: Client) {
-  const pending = await client.startNewRecord(PASSWORD);
+  const pending = await client.startNewRecord(acceptedPassword(PASSWORD));
   const response = answerNewRecord(bytesToHex(decode(pending.registrationRequest)));
   return {
     response,
@@ -594,7 +595,7 @@ const CHECKS: Record<string, (client: Client) => Promise<void>> = {
         ...SERVER,
         purpose,
         password: PASSWORD,
-        ...(purpose === "sign-in" ? {} : { newPassword: NEW_PASSWORD }),
+        ...(purpose === "sign-in" ? {} : { newPassword: acceptedPassword(NEW_PASSWORD) }),
       });
       const { ke2, sessionKey } = answerProof(bytesToHex(decode(pending.ke1)), purpose);
       const request = decode(pending.registrationRequest ?? "");

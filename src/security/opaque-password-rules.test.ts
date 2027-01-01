@@ -1,18 +1,20 @@
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import vectors from "../../docs/security/test-vectors/opaque-vectors.v1.json";
-import { encodePassword, findNewPasswordProblem } from "./opaque-password-rules";
+import commonPasswords from "./common-passwords.json";
+import { checkNewPassword, encodePassword } from "./opaque-password-rules";
 
-const rules = {
-  signInName: "anna@example.org",
-  commonPasswords: new Set(["correct horse battery", "straße der pfade"]),
-};
-const problem = (typed: string, change: Partial<typeof rules & { currentPassword: string }> = {}) =>
-  findNewPasswordProblem(typed, { ...rules, ...change });
+function problem(typed: string, change: { signInName?: string; currentPassword?: string } = {}) {
+  const check = checkNewPassword(typed, { signInName: "anna@example.org", ...change });
+  if (!check.ok) return check.problem;
+  // What goes on is what was typed.
+  expect(check.password).toBe(typed);
+  return null;
+}
 
 describe("rules for a new password", () => {
   it.each([
-    ["twelve code points", "abcdefghijkl"],
+    ["twelve code points", "abcdefghijkm"],
     ["twelve code points outside the basic plane", "🌕".repeat(12)],
     ["1,024 bytes", "ä".repeat(512)],
     ["white space inside", "seven quiet lanterns"],
@@ -26,8 +28,8 @@ describe("rules for a new password", () => {
     ["eleven code points of two units each", "🌕".repeat(11), "too-short"],
     ["1,025 bytes", `${"ä".repeat(512)}a`, "too-long"],
     ["1,025 bytes with white space at the ends", `abcdefghijkl${" ".repeat(1013)}`, "too-long"],
-    ["a common one in capitals and with spaces", "  Correct Horse Battery ", "too-common"],
-    ["a common one typed in capitals beyond ASCII", "STRAßE DER PFADE", "too-common"],
+    ["a common one", "winniethepooh", "too-common"],
+    ["a common one in capitals and with spaces", "  WinnieThePooh ", "too-common"],
     ["the product name", "my OVUMCY diary", "contains-product-name"],
     ["the product name in pieces", "my O-v_u m\u00a0Cy diary", "contains-product-name"],
     ["the sign-in name", "x Anna@Example.org x", "contains-sign-in-name"],
@@ -44,6 +46,15 @@ describe("rules for a new password", () => {
     );
     expect(problem("quiet eva lanterns", { signInName: "eva" })).toBeNull();
     expect(problem("quiet 🌕🌕🌕 lanterns", { signInName: "🌕🌕🌕" })).toBeNull();
+  });
+
+  // In lower case the sigma at the end of a word is another letter than inside one.
+  it.each([
+    ["ΝΙΚΟΣ", "quiet ΝΙΚΟΣΑΒ lanterns"],
+    ["νικος", "quiet ΝΙΚΟΣΑΒ lanterns"],
+    ["νικοσαβ", "quiet ΝΙΚΟΣ-ΑΒ lanterns"],
+  ])("finds the Greek sign-in name %s in %s", (signInName, typed) => {
+    expect(problem(typed, { signInName })).toBe("contains-sign-in-name");
   });
 
   it("finds a sign-in name that is passed as it was typed", () => {
@@ -64,6 +75,17 @@ describe("rules for a new password", () => {
     expect(problem(currentPassword, { currentPassword })).toBe("same-as-current");
     expect(problem("drei ka\u0308fer im fluss", { currentPassword })).toBe("same-as-current");
     expect(problem(`${currentPassword} `, { currentPassword })).toBeNull();
+  });
+});
+
+describe("the list of common passwords", () => {
+  it("holds only what the other rules let through and the check can find", () => {
+    expect(commonPasswords).toHaveLength(6106);
+    expect(new Set(commonPasswords).size).toBe(6106);
+    const unfit = commonPasswords.filter(
+      (entry) => entry !== entry.trim().toLowerCase() || entry.length < 12,
+    );
+    expect(unfit).toEqual([]);
   });
 });
 

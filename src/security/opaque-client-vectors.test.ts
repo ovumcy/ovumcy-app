@@ -5,6 +5,7 @@ import { getRandomBytes } from "expo-crypto";
 
 import published from "../../docs/security/test-vectors/opaque-published.json";
 import vectors from "../../docs/security/test-vectors/opaque-vectors.v1.json";
+import { acceptedPassword } from "../test/accepted-password";
 import { answerRandomBytes, randomForBlind } from "../test/opaque-random";
 import {
   finishRegistration,
@@ -83,7 +84,7 @@ describe("our own vectors through the client half", () => {
         randomForBlind(hexToBytes(vector.blindHex)),
         hexToBytes(vector.envelopeNonceHex),
       ]);
-      const pending = await startNewRecord(vector.typedPassphrase);
+      const pending = await startNewRecord(acceptedPassword(vector.typedPassphrase));
       expect(pending.registrationRequest).toBe(base64(vector.requestHex));
       const record = await pending.finish({
         registrationResponse: base64(vector.responseHex),
@@ -171,7 +172,7 @@ describe("our own vectors through the client half", () => {
       purpose: "change-password",
       serverUrl: `https://${vector.serverName}/`,
       password: vector.typedPassphrase,
-      newPassword: registration.typedPassphrase,
+      newPassword: acceptedPassword(registration.typedPassphrase),
     });
     expect(pending.ke1).toBe(base64(vector.ke1Hex));
     expect(pending.registrationRequest).toBe(base64(registration.requestHex));

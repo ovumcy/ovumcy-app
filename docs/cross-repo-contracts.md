@@ -182,7 +182,17 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   must be byte-identical to `ovumcy-managed` `docs/vectors/entitlement-token-mldsa65-ed25519.json`, so the
   verifier's tests run the issuer's own signatures. The RFC 10073 fixture has no managed copy and is not compared.
 
-### 8. API surface — app clients vs peer openapi and route tables
+### 8. Common passwords — app list vs both servers
+
+- **Authoritative sources:** `internal/security/common_passwords.txt` of `ovumcy-sync-community` and of
+  `ovumcy-managed`, one entry a line.
+- **Local copy:** `ovumcy-app` → `src/security/common-passwords.json`, the same entries as a JSON list. Its origin
+  is in [`NOTICE.md`](../NOTICE.md).
+- **How compared:** the list, written out one entry a line, must equal each server's file byte for byte.
+- **Impact of drift:** with a sign-in that never sends the password only the app can check a new one. A shorter
+  list would accept a password that the servers refuse in every other place.
+
+### 9. API surface — app clients vs peer openapi and route tables
 
 Code: `scripts/cross-repo-api-contracts.mjs` (contracts), `scripts/cross-repo-openapi.mjs` (readers), proven by
 `scripts/cross-repo-api-contracts.test.mjs`, where every contract is seeded with a mismatch that must read as drift.

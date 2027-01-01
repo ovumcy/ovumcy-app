@@ -5,6 +5,7 @@ import test from "node:test";
 
 import {
   collectGoErrorKeys,
+  CONTRACTS,
   extractAppManagedRoutes,
   extractGoFuncErrorSinks,
 } from "./check-cross-repo-contracts.mjs";
@@ -98,4 +99,21 @@ func writeRateLimited(writer http.ResponseWriter) {
   const { keys, unread } = collectGoErrorKeys([handler, server], "handleDeleteAccount");
   assert.deepEqual([...keys], ["rate_limited"]);
   assert.deepEqual([...unread], ["mapTOTPError"]);
+});
+
+test("the app's common passwords have to be those of both servers", async () => {
+  const contract = CONTRACTS.find(({ id }) => id === "common-passwords");
+  const evaluate = (app, managed, sync) =>
+    contract.evaluate(async ({ repo }) => {
+      const texts = { "ovumcy-app": app, "ovumcy-managed": managed, "ovumcy-sync-community": sync };
+      return { text: texts[repo], buffer: Buffer.from(texts[repo]) };
+    });
+  const app = JSON.stringify(["first-entry", "second-entry"]);
+  const same = "first-entry\nsecond-entry\n";
+  assert.equal((await evaluate(app, same, same)).status, "in-sync");
+  for (const other of ["first-entry\n", "second-entry\nfirst-entry\n", `${same}third\n`]) {
+    assert.equal((await evaluate(app, other, same)).status, "drift");
+    assert.equal((await evaluate(app, same, other)).status, "drift");
+  }
+  await assert.rejects(evaluate("[]", "", ""), /no common passwords/);
 });

@@ -2,6 +2,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
+import { acceptedPassword } from "../test/accepted-password";
 import {
   answerRegistration,
   answerSignIn,
@@ -83,7 +84,7 @@ const start = (
     purpose,
     serverUrl,
     password: PASSWORD,
-    ...(purpose === "change-password" ? { newPassword: "eight quiet lanterns" } : {}),
+    ...(purpose === "change-password" ? { newPassword: acceptedPassword("eight quiet lanterns") } : {}),
   });
 const outcomeOf = (finished: Promise<unknown>): Promise<string> =>
   finished.then(

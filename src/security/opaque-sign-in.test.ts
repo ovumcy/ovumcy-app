@@ -3,8 +3,9 @@ import { fromByteArray } from "base64-js";
 import { getRandomBytes } from "expo-crypto";
 
 import vectors from "../../docs/security/test-vectors/opaque-vectors.v1.json";
+import { acceptedPassword } from "../test/accepted-password";
 import { answerRandomBytes, randomForBlind } from "../test/opaque-random";
-import { findNewPasswordProblem } from "./opaque-password-rules";
+import { checkNewPassword } from "./opaque-password-rules";
 import { prepareSignIn, startNewRecord, startProof } from "./opaque-sign-in";
 import { scryptBytes } from "./platform-scrypt";
 import { ScryptError } from "./scrypt-error";
@@ -49,6 +50,7 @@ const answer = { ke2: base64(signIn.ke2Hex), ksfProfile: signIn.ksfProfile };
 const nonce = hexToBytes(signIn.clientNonceHex);
 const seed = hexToBytes(signIn.clientSeedHex);
 const blind = randomForBlind(hexToBytes(signIn.blindHex));
+const NEW_PASSWORD = acceptedPassword("eight quiet lanterns");
 
 const begin = (change: Partial<Parameters<typeof startProof<"sync">>[0]> = {}) =>
   startProof({
@@ -147,7 +149,7 @@ describe("the steps of a proof", () => {
       answerRandomBytes(random, [nonce, seed, blind]);
       await expect((await begin()).finish(answer)).rejects.toEqual(new ScryptError(code));
       answerRandomBytes(random, [randomForBlind(hexToBytes(registration.blindHex))]);
-      const newRecord = await startNewRecord(registration.typedPassphrase);
+      const newRecord = await startNewRecord(acceptedPassword(registration.typedPassphrase));
       await expect(
         newRecord.finish({
           registrationResponse: base64(registration.responseHex),
@@ -177,7 +179,7 @@ describe("the steps of a proof", () => {
   });
 
   it("takes a new password for a password change and for nothing else", async () => {
-    await expect(begin({ newPassword: "eight quiet lanterns" })).rejects.toMatchObject({
+    await expect(begin({ newPassword: NEW_PASSWORD })).rejects.toMatchObject({
       code: "invalid-input",
     });
     await expect(begin({ purpose: "change-password" })).rejects.toMatchObject({
@@ -188,15 +190,18 @@ describe("the steps of a proof", () => {
 
   it.each([
     ["present", { password: "a".repeat(1025) }],
-    ["new", { purpose: "change-password", newPassword: "a".repeat(1025) }],
+    ["new", { purpose: "change-password", newPassword: acceptedPassword("a".repeat(1025)) }],
     ["present, beside a new one,", {
       purpose: "change-password",
       password: "a".repeat(1025),
-      newPassword: "eight quiet lanterns",
+      newPassword: NEW_PASSWORD,
     }],
   ] as const)("deletes its secrets when the %s password is too long", async (_, change) => {
     const handedOut = watchRandomBytes();
+    made.length = 0;
     await expect(begin(change)).rejects.toMatchObject({ code: "password-too-long" });
+    const tooLong = made.filter(({ text }) => text === "a".repeat(1025));
+    expect(tooLong.map(({ bytes }) => isZero(bytes))).toEqual([true]);
     const [, ...secrets] = handedOut;
     expect(secrets.length).toBeGreaterThan(0);
     expect(secrets.every(isZero)).toBe(true);
@@ -206,9 +211,9 @@ describe("the steps of a proof", () => {
     const handedOut = watchRandomBytes();
     const pending = await begin({
       purpose: "change-password",
-      newPassword: "eight quiet lanterns",
+      newPassword: NEW_PASSWORD,
     });
-    const newRecord = await startNewRecord("eight quiet lanterns");
+    const newRecord = await startNewRecord(NEW_PASSWORD);
     const [, ...secrets] = handedOut;
     expect(secrets).toHaveLength(4);
     expect(secrets.some(isZero)).toBe(false);
@@ -231,11 +236,10 @@ describe("the steps of a proof", () => {
     watchRandomBytes();
     made.length = 0;
     const typed = "eight quiet lanterns";
-    expect(
-      findNewPasswordProblem(typed, { signInName: "anna", commonPasswords: new Set() }),
-    ).toBeNull();
-    await begin({ purpose: "change-password", newPassword: typed });
-    const newRecord = await startNewRecord(typed);
+    const check = checkNewPassword(typed, { signInName: "anna" });
+    if (!check.ok) throw new Error(check.problem);
+    await begin({ purpose: "change-password", newPassword: check.password });
+    const newRecord = await startNewRecord(check.password);
     const record = await newRecord.finish({
       registrationResponse: base64(registration.responseHex),
       ksfProfile: 1,
@@ -260,7 +264,7 @@ describe("the steps of a proof", () => {
     ] as const) {
       const handedOut = watchRandomBytes();
       const pending = await begin();
-      const newRecord = await startNewRecord("eight quiet lanterns");
+      const newRecord = await startNewRecord(NEW_PASSWORD);
       const [, ...secrets] = handedOut;
       expect(secrets).toHaveLength(3);
       await expect(pending.finish(refused as typeof answer)).rejects.toMatchObject({ code });
