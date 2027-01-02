@@ -1,6 +1,7 @@
 import {
   __resetConfirmationListenerForTesting,
   type ConfirmationOutcome,
+  NEXT_DIALOG_PAUSE_MS,
   registerConfirmationListener,
   requestConfirmation,
   requestNotice,
@@ -94,7 +95,9 @@ describe("confirmation-bridge", () => {
       });
       return delivered;
     }
-    const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const nextTurn = () => jest.advanceTimersByTimeAsync(NEXT_DIALOG_PAUSE_MS);
 
     it("has one button and ends with it", async () => {
       const delivered = listen();
@@ -142,6 +145,9 @@ describe("confirmation-bridge", () => {
 
       delivered[0]!.resolve("accept");
       await notice;
+      // The second tap of a double tap finds nothing.
+      await jest.advanceTimersByTimeAsync(NEXT_DIALOG_PAUSE_MS - 1);
+      expect(delivered).toHaveLength(1);
       await nextTurn();
       expect(delivered.map(({ message }) => message)).toEqual(["one", "sure?"]);
       delivered[1]!.resolve("accept");

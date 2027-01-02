@@ -1,3 +1,4 @@
+import { acceptedPassword } from "../test/accepted-password";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -177,7 +178,7 @@ const callSites: CallSite[] = [
         createLocalAppStorageMock(),
         secretStore,
         managedPreferences,
-        { password: "correct horse battery staple" },
+        { password: acceptedPassword("correct horse battery staple") },
         cloud.managedClientFactory,
       ),
   },

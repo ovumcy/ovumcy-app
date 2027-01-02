@@ -214,7 +214,7 @@ export async function changeSyncAccountPassword(
     const errorCode = mapCommunityChangePasswordError(session.errorCode);
     return { ok: false, errorCode, notSent: true };
   }
-  const { login } = session.session;
+  const login = session.session.login?.trim();
   if (!login) {
     return { ok: false, errorCode: "server_update_required", notSent: true };
   }

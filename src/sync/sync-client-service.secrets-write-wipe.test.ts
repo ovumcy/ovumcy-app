@@ -1,3 +1,4 @@
+import { acceptedPassword } from "../test/accepted-password";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { clearWipeScopeSecrets } from "../security/wipe-scope-secrets";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -273,7 +274,7 @@ describe("a wipe landing during a sign-in's secrets write", () => {
       storage,
       secretStore,
       preferences,
-      { password: "correct horse battery" },
+      { password: acceptedPassword("correct horse battery") },
       () => managed,
       NOW,
       acceptKeyReplacement,

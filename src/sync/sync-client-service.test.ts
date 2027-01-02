@@ -1,3 +1,4 @@
+import { acceptedPassword } from "../test/accepted-password";
 import { readFileSync } from "fs";
 import { join } from "path";
 
@@ -2766,7 +2767,7 @@ describe("upgradeGuestPartnerAccount", () => {
       storage,
       secretStore,
       guestPreferences,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       managedClientFactory,
     );
 
@@ -2805,7 +2806,7 @@ describe("upgradeGuestPartnerAccount", () => {
       storage,
       secretStore,
       guestPreferences,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       managedClientFactory,
     );
 
@@ -2869,7 +2870,7 @@ describe("upgradeGuestPartnerAccount", () => {
         storage,
         secretStore,
         guestPreferences,
-        { password: "very secure password 12345" },
+        { password: acceptedPassword("very secure password 12345") },
         managedClientFactory,
       );
 
@@ -2917,7 +2918,7 @@ describe("upgradeGuestPartnerAccount", () => {
       storage,
       secretStore,
       guestPreferences,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       managedClientFactory,
     );
 
@@ -2960,7 +2961,7 @@ describe("upgradeGuestPartnerAccount", () => {
         storage,
         secretStore,
         guestPreferences,
-        { password: "very secure password 12345" },
+        { password: acceptedPassword("very secure password 12345") },
         managedClientFactory,
       );
 

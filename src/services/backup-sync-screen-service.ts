@@ -1,3 +1,4 @@
+import type { AcceptedPassword } from "../security/opaque-password-rules";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { readManagedEstablishCount } from "../sync/managed-session-refresh-service";
@@ -486,7 +487,7 @@ export async function upgradeBackupSyncGuestAccount(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
-  input: { password: string },
+  input: { password: AcceptedPassword },
   now: Date,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<

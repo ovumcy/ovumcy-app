@@ -1,3 +1,4 @@
+import { acceptedPassword } from "../test/accepted-password";
 import { createDefaultProfileRecord } from "../models/profile";
 import { fromByteArray } from "base64-js";
 
@@ -567,7 +568,7 @@ describe("guest upgrade binds the key to the upgraded account", () => {
           storage,
           secretStore,
           preferences,
-          { password: "correct horse battery" },
+          { password: acceptedPassword("correct horse battery") },
           () => managed,
           NOW,
           options.guard ?? acceptKeyReplacement,
@@ -652,7 +653,7 @@ describe("guest upgrade binds the key to the upgraded account", () => {
       harness.storage,
       harness.secretStore,
       { ...createDefaultSyncPreferencesRecord(), mode: "managed", accountId: "acct-previous-owner" },
-      { password: "correct horse battery" },
+      { password: acceptedPassword("correct horse battery") },
       () => managed,
       NOW,
       acceptKeyReplacement,
@@ -897,7 +898,7 @@ describe("guest upgrade superseded by a local wipe after the request", () => {
         storage,
         secretStore,
         preferences,
-        { password: "correct horse battery" },
+        { password: acceptedPassword("correct horse battery") },
         () => managed,
         NOW,
         acceptKeyReplacement,
