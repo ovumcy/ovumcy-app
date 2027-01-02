@@ -23,6 +23,7 @@ jest.mock("expo-router", () => {
 
 const store = createSyncSecretStoreMock();
 const PENDING = { effectiveAt: "2027-01-05T10:00:00Z" };
+const RESET_ONLY = { pendingReset: PENDING, pendingDeletion: null };
 
 describe("useBackupSyncPendingReset", () => {
   it.each(["managed", "self_hosted"] as const)(
@@ -41,12 +42,35 @@ describe("useBackupSyncPendingReset", () => {
         useBackupSyncPendingReset(store, preferences),
       );
       await act(async () => {});
-      expect(result.current).toEqual(PENDING);
+      expect(result.current).toEqual(RESET_ONLY);
 
       await act(async () => refocus());
       expect(result.current).toBeNull();
     },
   );
+
+  it("reports a waiting deletion, and drops it once another phone cancelled it", async () => {
+    const preferences = createDefaultSyncPreferencesRecord();
+    jest
+      .spyOn(sessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValueOnce({
+        twoFactorEnabled: true,
+        accountLogin: null,
+        pendingAccountDeletion: PENDING,
+      })
+      .mockResolvedValueOnce({ twoFactorEnabled: true, accountLogin: null });
+    const { result } = await renderHook(() =>
+      useBackupSyncPendingReset(store, preferences),
+    );
+    await act(async () => {});
+    expect(result.current).toEqual({
+      pendingReset: null,
+      pendingDeletion: PENDING,
+    });
+
+    await act(async () => refocus());
+    expect(result.current).toBeNull();
+  });
 
   it("keeps a known warning when the next answer cannot be read, and drops it on sign-out", async () => {
     const preferences = createDefaultSyncPreferencesRecord();
@@ -65,7 +89,7 @@ describe("useBackupSyncPendingReset", () => {
     );
     await act(async () => {});
     await act(async () => refocus());
-    expect(result.current).toEqual(PENDING);
+    expect(result.current).toEqual(RESET_ONLY);
 
     await rerender({ saved: null });
     await act(async () => {});

@@ -11,11 +11,16 @@ import {
   type RecoveryKeyStepUpCopy,
 } from "../../i18n/recovery-key-stepup-copy";
 import {
-  pendingResetWarning,
   selectPendingResetCopy,
+  selectWaitingCopy,
+  waitingKind,
+  waitingWarning,
 } from "../../i18n/pending-reset-copy";
 import { selectTOTPCopy } from "../../i18n/totp-copy";
-import type { PendingPasswordReset } from "../../sync/pending-password-reset";
+import type {
+  PendingAccountDeletion,
+  PendingPasswordReset,
+} from "../../sync/pending-password-reset";
 import type { SyncRecoveryKeyStepUp } from "../../sync/sync-api-client";
 import type { SettingsViewData } from "../../services/settings-view-service";
 import type {
@@ -206,6 +211,7 @@ export type BackupSyncFlowScreenProps = {
   ) => void | Promise<void>;
   onCancelDeviceRemovalStepUp: () => void;
   pendingReset: PendingPasswordReset | null;
+  pendingDeletion: PendingAccountDeletion | null;
   viewData: SettingsViewData["account"];
   backIcon?: "arrow-left" | "edit-3" | undefined;
   backLabel?: string;
@@ -327,6 +333,7 @@ export function BackupSyncFlowScreen({
   onSubmitDeviceRemovalStepUp,
   onCancelDeviceRemovalStepUp,
   pendingReset,
+  pendingDeletion,
   viewData,
   backIcon,
   backLabel,
@@ -337,6 +344,7 @@ export function BackupSyncFlowScreen({
   const { language } = useAppPreferences();
   const accountSecurityCopy = selectAccountSecurityCopy(language);
   const pendingResetCopy = selectPendingResetCopy(language);
+  const waiting = waitingKind(pendingReset, pendingDeletion);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const totpCopy = selectTOTPCopy(language);
   const deviceCopy = getDeviceCopy(language);
@@ -419,19 +427,23 @@ export function BackupSyncFlowScreen({
       }
       title={viewData.title}
     >
-      {pendingReset ? (
+      {waiting ? (
         <>
           <StatusBanner
-            message={pendingResetWarning(
+            message={waitingWarning(
               pendingResetCopy,
-              pendingReset.effectiveAt,
+              pendingReset,
+              pendingDeletion,
               language,
             )}
             testID="backup-sync-pending-reset-banner"
             tone="error"
           />
           <AppButton
-            label={pendingResetCopy.openSecurityLabel}
+            label={
+              selectWaitingCopy(pendingResetCopy, language, waiting)
+                .openSecurityLabel
+            }
             onPress={() => router.push("/sync-account-security")}
             testID="backup-sync-pending-reset-link"
           />

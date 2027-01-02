@@ -88,8 +88,11 @@ export function SyncAccountSecurityScreen({
         onCancelReset={controller.handleCancelPendingReset}
         onCodeChange={controller.setCancelResetCode}
         onPasswordChange={controller.setCancelResetPassword}
+        onLookAgain={controller.handleLookAgain}
         outcome={controller.cancelResetOutcome}
+        outcomeKind={controller.cancelResetOutcomeKind}
         password={controller.cancelResetPassword}
+        pendingDeletion={controller.pendingDeletion}
         pendingReset={controller.pendingReset}
         securityCopy={copy}
         submitting={controller.cancelResetSubmitting}

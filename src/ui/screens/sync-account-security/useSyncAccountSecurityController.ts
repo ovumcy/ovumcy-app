@@ -8,7 +8,11 @@ import {
 } from "react";
 
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
-import type { PendingPasswordReset } from "../../../sync/pending-password-reset";
+import { waitingKind, type WaitingKind } from "../../../i18n/pending-reset-copy";
+import type {
+  PendingAccountDeletion,
+  PendingPasswordReset,
+} from "../../../sync/pending-password-reset";
 import {
   cancelPendingPasswordReset,
   changeSyncAccountPassword,
@@ -165,6 +169,12 @@ export function useSyncAccountSecurityController({
   // A delayed reset the live session read reported on this account.
   const [pendingReset, setPendingReset] =
     useState<PendingPasswordReset | null>(null);
+  // A deletion of the Cloud account waiting beside it; one cancel ends both.
+  const [pendingDeletion, setPendingDeletion] =
+    useState<PendingAccountDeletion | null>(null);
+  // What the outcome speaks of, kept after it stopped waiting.
+  const [cancelResetOutcomeKind, setCancelResetOutcomeKind] =
+    useState<WaitingKind>("reset");
   const [cancelResetPassword, setCancelResetPassword] = useState("");
   const [cancelResetCode, setCancelResetCode] = useState("");
   const [cancelResetSubmitting, setCancelResetSubmitting] = useState(false);
@@ -270,6 +280,15 @@ export function useSyncAccountSecurityController({
     | null
   >(null);
 
+  // What the latest session read says waits; null or an older server's answer
+  // clears it.
+  const showWaiting = useCallback(
+    (status: Awaited<ReturnType<typeof describeSyncAccountTwoFactor>>) => {
+      setPendingReset(status?.pendingPasswordReset ?? null);
+      setPendingDeletion(status?.pendingAccountDeletion ?? null);
+    },
+    [],
+  );
   const loadAccount = useCallback(async () => {
     loadSequence.current += 1;
     const sequence = loadSequence.current;
@@ -304,7 +323,7 @@ export function useSyncAccountSecurityController({
       // shown only once and always stays.
       setTwoFactorEnabled(null);
       setAccountLogin(null);
-      setPendingReset(null);
+      showWaiting(null);
       setCancelResetPassword("");
       setCancelResetCode("");
       setCancelResetErrorCode(null);
@@ -340,13 +359,14 @@ export function useSyncAccountSecurityController({
       return;
     }
     // An unreadable answer for a connected session changes nothing: it is no
-    // evidence that a held reset is gone.
+    // evidence that a held reset or deletion is gone.
     if (status || loaded.setupStatus !== "connected") {
       setTwoFactorEnabled(status ? status.twoFactorEnabled : null);
       setAccountLogin(status ? status.accountLogin : null);
-      setPendingReset(status?.pendingPasswordReset ?? null);
+      showWaiting(status);
     }
-  }, [storage, syncSecretStore]);
+    return status;
+  }, [storage, syncSecretStore, showWaiting]);
 
   // A link can open another screen on top of this one, where another account
   // signs in, and come back to it.
@@ -546,7 +566,7 @@ export function useSyncAccountSecurityController({
       setForgotNewPassword("");
       setForgotLogin("");
       if (result.signedOut || result.sessionRevoked) {
-        setPendingReset(null);
+        showWaiting(null);
       } else if (readManagedEstablishCount() === sessionEpoch) {
         // The form may have named this account: its held reset was replaced.
         // A session stored since is not read: its token may be another server's.
@@ -555,7 +575,7 @@ export function useSyncAccountSecurityController({
           result.preferences,
         ).catch(() => null);
         if (status) {
-          setPendingReset(status.pendingPasswordReset ?? null);
+          showWaiting(status);
         }
       }
     } else {
@@ -588,17 +608,20 @@ export function useSyncAccountSecurityController({
     setForgotSignedOut(false);
   }
 
-  // The signed-in account's held reset is gone. The forgot card follows only if
-  // it shows that same reset: the form may have named another account. Unless
-  // the recovery code was replaced too, whoever holds it can ask again.
+  // The signed-in account's held reset and deletion are gone: any credential
+  // change ends both. The forgot card follows only if it shows that same reset:
+  // the form may have named another account. Unless the recovery code was
+  // replaced too, whoever holds it can ask again.
   function dropPendingReset(recoveryCodeReplaced: boolean) {
-    setPendingReset(null);
+    const waited = waitingKind(pendingReset, pendingDeletion);
+    showWaiting(null);
     setCancelResetPassword("");
     setCancelResetCode("");
     setCancelResetErrorCode(null);
     if (recoveryCodeReplaced) {
       setCancelResetOutcome(null);
-    } else if (pendingReset) {
+    } else if (waited) {
+      setCancelResetOutcomeKind(waited);
       setCancelResetOutcome("voided_old_code");
     }
     if (
@@ -616,6 +639,7 @@ export function useSyncAccountSecurityController({
     }
     setCancelResetErrorCode(null);
     setCancelResetSubmitting(true);
+    const waited = waitingKind(pendingReset, pendingDeletion) ?? "reset";
     const result = await cancelPendingPasswordReset(
       storage,
       syncSecretStore,
@@ -634,6 +658,7 @@ export function useSyncAccountSecurityController({
         setRevealedRecoveryCodeFromPasswordChange(false);
         setRevealedRecoveryCodeHeld(false);
       }
+      setCancelResetOutcomeKind(waited);
       setCancelResetOutcome(
         result.recoveryCode !== null
           ? "cancelled_new_code"
@@ -650,6 +675,7 @@ export function useSyncAccountSecurityController({
     }
     if (result.errorCode === "no_pending_password_reset") {
       dropPendingReset(false);
+      setCancelResetOutcomeKind(waited);
       setCancelResetOutcome("nothing_pending");
       return;
     }
@@ -660,6 +686,26 @@ export function useSyncAccountSecurityController({
       setCancelResetCode("");
     }
     setCancelResetErrorCode(result.errorCode);
+  }
+
+  // After an answer that was lost: read the account again. A read that fails
+  // leaves the warning and its "not known" message as they are.
+  async function handleLookAgain() {
+    if (cancelResetSubmitting) {
+      return;
+    }
+    const waited = waitingKind(pendingReset, pendingDeletion) ?? "reset";
+    setCancelResetSubmitting(true);
+    const status = await loadAccount().catch(() => null);
+    setCancelResetSubmitting(false);
+    if (!status) {
+      return;
+    }
+    setCancelResetErrorCode(null);
+    if (!status.pendingPasswordReset && !status.pendingAccountDeletion) {
+      setCancelResetOutcomeKind(waited);
+      setCancelResetOutcome("nothing_pending");
+    }
   }
 
   const regenerateCodeVisible =
@@ -882,7 +928,7 @@ export function useSyncAccountSecurityController({
       ).catch(() => null);
       standingTwoFactor = status ? status.twoFactorEnabled : null;
       setAccountLogin(status ? status.accountLogin : null);
-      setPendingReset(status?.pendingPasswordReset ?? null);
+      showWaiting(status);
     }
     setTotpStage("completed");
     setTotpStatus("success");
@@ -934,6 +980,9 @@ export function useSyncAccountSecurityController({
     cancelResetSubmitting,
     cancelResetErrorCode,
     cancelResetOutcome,
+    cancelResetOutcomeKind,
+    pendingDeletion,
+    handleLookAgain,
     handleCancelPendingReset,
 
     forgotCodeVisible,
