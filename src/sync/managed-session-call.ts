@@ -10,7 +10,7 @@ import {
   type ManagedCloudAPIClientFactory,
 } from "./managed-session-refresh-service";
 import type { NewPasswordErrorCode } from "./new-password-check";
-import type { NotSent } from "./sync-proof-error";
+import type { NotSent, ProofFailure } from "./sync-proof-error";
 
 type ManagedCallResult =
   | { ok: true }
@@ -28,6 +28,12 @@ export type ManagedSessionCallFailure = NotSent &
 export type ManagedSessionCallResult<R extends ManagedCallResult> =
   | R
   | ManagedSessionCallFailure;
+
+const NEVER_SENT: ProofFailure<"unauthorized"> = {
+  ok: false,
+  errorCode: "unauthorized",
+  notSent: true,
+};
 
 /**
  * callWithManagedSession runs one authorized managed-cloud call with a fresh
@@ -71,14 +77,14 @@ export async function callWithManagedSession<R extends ManagedCallResult>(
       readManagedSessionEpoch() !== epoch &&
       (await secretStore.readSyncSecrets())?.managedAuthSessionToken
     ) {
-      return { ok: false, errorCode: "unauthorized" } as R;
+      return NEVER_SENT as unknown as R;
     }
     return { ok: false, errorCode: session.errorCode };
   }
   // A refresh superseded by another session's establish hands back that
   // session's token: the call is never sent with it.
   if (readManagedSessionEpoch() !== epoch) {
-    return { ok: false, errorCode: "unauthorized" } as R;
+    return NEVER_SENT as unknown as R;
   }
 
   const first = await call(session.sessionToken);

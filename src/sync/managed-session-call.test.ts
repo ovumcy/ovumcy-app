@@ -360,7 +360,7 @@ describe("callWithManagedSession", () => {
 
     await expect(
       callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
-    ).resolves.toEqual(UNAUTHORIZED);
+    ).resolves.toEqual({ ...UNAUTHORIZED, notSent: true });
     expect(call).not.toHaveBeenCalled();
     expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("access-other");
   });
@@ -389,7 +389,7 @@ describe("callWithManagedSession", () => {
 
     await expect(
       callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
-    ).resolves.toEqual(UNAUTHORIZED);
+    ).resolves.toEqual({ ...UNAUTHORIZED, notSent: true });
     expect(call).not.toHaveBeenCalled();
     expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("access-other");
   });

@@ -40,6 +40,13 @@ import { useScreenSignal } from "./useScreenSignal";
  * secrets/local-data teardown is delegated to `deleteOvumcyAccount`, which
  * aborts before touching local state if the server delete fails.
  */
+/** Codes that the screen tells as "nothing was changed", which a sent deletion cannot say. */
+const UNTOLD_OUTCOME_CODES: ReadonlySet<string> = new Set([
+  "server_busy",
+  "invalid_response",
+  "generic",
+]);
+
 export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   const {
     certPinStore,
@@ -339,7 +346,11 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
       return;
     }
     if (!result.ok) {
-      const code = result.serverDeleted ? "server_erased_local_incomplete" : result.errorCode;
+      const code = result.serverDeleted
+        ? "server_erased_local_incomplete"
+        : isDeleteOutcomeUnknown(result) && UNTOLD_OUTCOME_CODES.has(result.errorCode)
+          ? "proof_used"
+          : result.errorCode;
       if (signal?.aborted) {
         const { deleteAccountMessage } = resolveBackupSyncErrorPresentation(
           code,

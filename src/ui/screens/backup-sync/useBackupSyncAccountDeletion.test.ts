@@ -952,6 +952,28 @@ describe("useBackupSyncAccountDeletion", () => {
       expect(result.current.isDeletingAccount).toBe(false);
     });
 
+    it.each(["server_busy", "invalid_response", "generic"] as const)(
+      "never says that nothing was changed after a sent one (%s)",
+      async (errorCode) => {
+        const core = createCore();
+        mockOpenConfirmation.mockResolvedValue(true);
+        const { result } = await renderHook(() => useBackupSyncAccountDeletion(core));
+
+        await attempt(result, { ok: false, errorCode, deleteSent: true });
+        expect(core.setErrorState).toHaveBeenLastCalledWith({
+          code: "proof_used",
+          scope: "delete_account",
+        });
+
+        // The same answer to the step before it says nothing about a deletion.
+        await attempt(result, { ok: false, errorCode });
+        expect(core.setErrorState).toHaveBeenLastCalledWith({
+          code: errorCode,
+          scope: "delete_account",
+        });
+      },
+    );
+
     it("keeps the data and reports unauthorized when that question is dismissed", async () => {
       const core = createCore();
       mockOpenConfirmation.mockResolvedValue(true);
