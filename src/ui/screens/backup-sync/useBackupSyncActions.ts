@@ -4,6 +4,7 @@ import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../../i18n/curren
 import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { getPhraseChangeCopy } from "../../../i18n/phrase-change-copy";
 import { getRestartCopy } from "../../../i18n/restart-copy";
+import type { SyncProofErrorCode } from "../../../sync/sync-proof-error";
 import {
   adoptBackupSyncRecoveryPhrase,
   clearUnauthorizedBackupSyncSession,
@@ -44,7 +45,7 @@ export type RecoveryKeyStepUpPrompt = {
     // Managed recovery-phrase rotation only.
     | "totp_not_configured"
     | "sync_not_configured"
-    | "server_update_required"
+    | SyncProofErrorCode
     | "totp_fresh_code_required"
     | "rotation_unconfirmed"
     | "generic"

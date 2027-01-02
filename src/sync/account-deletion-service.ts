@@ -233,7 +233,7 @@ export async function deleteOvumcyAccount(
      * path with the server account still alive.
      */
     expectsServerSession?: boolean;
-    /** Self-hosted: an abort before the DELETE is sent keeps it from going out. */
+    /** An abort before a DELETE with a password proof is sent keeps it from going out. */
     signal?: AbortSignal | undefined;
   } = {},
 ): Promise<DeleteOvumcyAccountResult> {
@@ -267,9 +267,11 @@ export async function deleteOvumcyAccount(
     const result = await managedClient.deleteAccount(
       session.sessionToken,
       stepUp,
+      { signal: options.signal },
     );
     if (!result.ok) {
-      return { ok: false, errorCode: result.errorCode, deleteSent: true };
+      const { errorCode } = result;
+      return { ok: false, errorCode, ...(result.notSent ? {} : { deleteSent: true }) };
     }
   } else if (preferences.mode === "self_hosted" && hadServerAccount) {
     // Another server's session: the password typed for this one goes nowhere,

@@ -29,6 +29,7 @@ import {
   sessionAddressOf,
 } from "./sync-session-token";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
+import { isSyncProofErrorCode, type NotSent, type SyncProofErrorCode } from "./sync-proof-error";
 
 type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
 
@@ -42,9 +43,10 @@ export type ManagedRecoveryRotationErrorCode =
   | "totp_not_configured"
   // 503: Ovumcy Cloud has no sync bridge, so nothing was replaced.
   | "sync_not_configured"
-  // 400 invalid_json: the service predates a field this request carries, so
-  // nothing was replaced and a retry fails until it is updated.
-  | "server_update_required"
+  // Its `server_update_required` is also a 400 invalid_json: the service predates
+  // a field this request carries, so nothing was replaced and a retry fails
+  // until it is updated.
+  | Exclude<SyncProofErrorCode, "proof_used">
   // The code was spent on a refusal that replaced nothing (a 404 that
   // provisioned the sync account); a resend needs a new code.
   | "totp_fresh_code_required"
@@ -264,7 +266,7 @@ export async function rotateManagedRecoveryPhrase(
     ) {
       pendingRotation = null;
     }
-    return { ok: false, errorCode: mapRotationError(result.errorCode) };
+    return { ok: false, errorCode: mapRotationError(result.errorCode, result) };
   }
 
   try {
@@ -328,7 +330,11 @@ function masterKeyTag(masterKeyHex: string): string {
 
 function mapRotationError(
   errorCode: ManagedCloudAPIErrorCode,
+  { notSent }: NotSent = {},
 ): ManagedRecoveryRotationErrorCode {
+  // The service has seen this request before, so it may hold the new package.
+  if (errorCode === "proof_used") return "rotation_unconfirmed";
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
     case "invalid_current_password":
     case "totp_invalid_code":
@@ -337,13 +343,12 @@ function mapRotationError(
     case "totp_not_configured":
     case "unauthorized":
     case "sync_not_configured":
-    case "server_update_required":
     case "recovery_key_conflict":
       return errorCode;
     case "sync_bridge_unavailable":
     case "network_failed":
     case "invalid_response":
-      return "rotation_unconfirmed";
+      return notSent ? "generic" : "rotation_unconfirmed";
     default:
       return "generic";
   }

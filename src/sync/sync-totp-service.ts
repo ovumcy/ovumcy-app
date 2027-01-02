@@ -403,6 +403,7 @@ type ManagedSessionCallErrorCode =
 function mapManagedStartEnrollmentError(
   code: ManagedSessionCallErrorCode,
 ): StartTOTPEnrollmentErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "no_session":
       return "not_connected";
@@ -486,6 +487,7 @@ function mapCommunityVerifyEnrollmentError(
 function mapManagedDisableError(
   code: ManagedSessionCallErrorCode,
 ): DisableTOTPErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "no_session":
       return "not_connected";
