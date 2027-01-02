@@ -1554,6 +1554,7 @@ describe("sync-account-recovery-service", () => {
         recoveryCode: "fresh1234fresh1234fresh1234fresh",
         preferences: selfHostedPreferences(),
         signedOut: false,
+        endRevokedSession: expect.any(Function),
       });
       expect(regenerateRecoveryCode).toHaveBeenCalledWith(
         "community-session-1",
@@ -1952,31 +1953,141 @@ describe("sync-account-recovery-service", () => {
         },
       );
 
-      it("leaves the session untouched after a self-hosted 200", async () => {
-        const secrets = connectedSecrets();
-        const secretStore = createSyncSecretStoreMock(secrets);
-        const storage = createLocalAppStorageMock();
-        const apiFactory = jest.fn().mockReturnValue(
-          communityClientMock({
-            regenerateRecoveryCode: jest.fn().mockResolvedValue({
-              ok: true,
-              result: { recoveryCode: NEW_CODE },
+      describe("on a self-hosted server", () => {
+        const REVOKED = { ok: false as const, errorCode: "unauthorized" as const };
+
+        async function regenerateOnOwnServer(getSession: jest.Mock) {
+          const secrets = connectedSecrets();
+          const secretStore = createSyncSecretStoreMock(secrets);
+          const storage = createLocalAppStorageMock();
+          const stored = selfHostedPreferences({ lastRemoteGeneration: 42 });
+          (storage.readSyncPreferencesRecord as jest.Mock).mockResolvedValue(stored);
+          const apiFactory = jest.fn().mockReturnValue(
+            communityClientMock({
+              getSession,
+              regenerateRecoveryCode: jest.fn().mockResolvedValue({
+                ok: true,
+                result: { recoveryCode: NEW_CODE },
+              }),
             }),
-          }),
-        );
+          );
+          const result = await regenerateSyncAccountRecoveryCode(
+            storage,
+            secretStore,
+            selfHostedPreferences({ lastRemoteGeneration: 7 }),
+            { currentPassword: "current password 12345" },
+            apiFactory,
+            jest.fn(),
+          );
+          if (!result.ok || !result.endRevokedSession) {
+            throw new Error("no new code");
+          }
+          return {
+            result,
+            endRevokedSession: result.endRevokedSession,
+            secrets,
+            secretStore,
+            storage,
+            stored,
+          };
+        }
 
-        const result = await regenerateSyncAccountRecoveryCode(
-          storage,
-          secretStore,
-          selfHostedPreferences(),
-          { currentPassword: "current password 12345" },
-          apiFactory,
-          jest.fn(),
-        );
+        it("returns the code before it asks whether the session still holds", async () => {
+          const getSession = jest.fn();
+          const { result, secrets, secretStore, storage } =
+            await regenerateOnOwnServer(getSession);
 
-        expect(result).toMatchObject({ ok: true, signedOut: false });
-        await expect(secretStore.readSyncSecrets()).resolves.toEqual(secrets);
-        expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+          expect(result).toMatchObject({ recoveryCode: NEW_CODE, signedOut: false });
+          expect(getSession).not.toHaveBeenCalled();
+          await expect(secretStore.readSyncSecrets()).resolves.toEqual(secrets);
+          expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+        });
+
+        it("clears the self-hosted session the server revoked, and nothing else", async () => {
+          const getSession = jest.fn().mockResolvedValue(REVOKED);
+          const { endRevokedSession, secrets, secretStore, stored } =
+            await regenerateOnOwnServer(getSession);
+
+          await expect(endRevokedSession()).resolves.toEqual({
+            preferences: { ...stored, setupStatus: "local_ready" },
+            signedOut: true,
+          });
+          expect(getSession).toHaveBeenCalledWith("community-session-1");
+          const left = await secretStore.readSyncSecrets();
+          expect(left?.authSessionToken).toBeFalsy();
+          expect(left).toMatchObject({
+            device: secrets.device,
+            masterKeyHex: secrets.masterKeyHex,
+            managedAuthSessionToken: "managed-session-1",
+          });
+        });
+
+        it.each([
+          ["an older server still honours it", { ok: true, session: { login: "anna" } }],
+          ["the server cannot be asked", { ok: false, errorCode: "network_failed" }],
+          ["the server is busy", { ok: false, errorCode: "rate_limited" }],
+        ])("keeps the self-hosted session when %s", async (_label, answer) => {
+          const { endRevokedSession, secrets, secretStore, storage } =
+            await regenerateOnOwnServer(jest.fn().mockResolvedValue(answer));
+
+          await expect(endRevokedSession()).resolves.toBeNull();
+          await expect(secretStore.readSyncSecrets()).resolves.toEqual(secrets);
+          expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+        });
+
+        it("keeps a self-hosted session established while the server was asked", async () => {
+          const held: { signInAgain: () => Promise<unknown> } = {
+            signInAgain: async () => undefined,
+          };
+          const { endRevokedSession, secrets, secretStore, storage } =
+            await regenerateOnOwnServer(
+              jest.fn(async () => {
+                await held.signInAgain();
+                return REVOKED;
+              }),
+            );
+          held.signInAgain = () =>
+            writeNewSelfHostedSession(
+              secretStore,
+              { ...secrets, authSessionToken: "community-session-2" },
+              readSyncWipeEpoch(),
+            );
+
+          await expect(endRevokedSession()).resolves.toMatchObject({ signedOut: false });
+          expect((await secretStore.readSyncSecrets())?.authSessionToken).toBe(
+            "community-session-2",
+          );
+          expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+        });
+
+        it("writes nothing when a wipe lands while the server is asked", async () => {
+          const { endRevokedSession, storage, stored } = await regenerateOnOwnServer(
+            jest.fn(async () => {
+              advanceSyncWipeEpoch();
+              return REVOKED;
+            }),
+          );
+
+          await expect(endRevokedSession()).resolves.toEqual({
+            preferences: stored,
+            signedOut: false,
+          });
+          expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+        });
+
+        it("reports a self-hosted session it could not clear", async () => {
+          const { endRevokedSession, storage } = await regenerateOnOwnServer(
+            jest.fn().mockResolvedValue(REVOKED),
+          );
+          (storage.writeSyncPreferencesRecord as jest.Mock).mockRejectedValue(
+            new Error("disk full"),
+          );
+
+          await expect(endRevokedSession()).resolves.toMatchObject({
+            signedOut: false,
+            sessionRevoked: true,
+          });
+        });
       });
     });
 
@@ -2026,6 +2137,7 @@ describe("sync-account-recovery-service", () => {
         recoveryCode: "fresh1234fresh1234fresh1234fresh",
         preferences: selfHostedPreferences(),
         signedOut: false,
+        endRevokedSession: expect.any(Function),
       });
       expect(regenerateRecoveryCode).toHaveBeenCalledWith(
         "community-session-1",

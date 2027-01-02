@@ -742,6 +742,36 @@ describe("J account-security copy — signed-out + rate-limited keys present in 
   });
 });
 
+describe("J account-security copy — a new recovery code signs out every device", () => {
+  const ALL_DEVICES_THIS_TOO = {
+    en: "on all devices, this one too",
+    de: "auf allen Geräten ab, auch auf diesem",
+    fr: "de tous vos appareils, y compris celui-ci",
+    ru: "на всех устройствах, включая это",
+    es: "en todos los dispositivos, incluido este",
+    it: "da tutti i dispositivi, incluso questo",
+    da: "på alle enheder, også denne",
+    ms: "pada semua peranti, termasuk yang ini",
+  } as const;
+  const cases = Object.entries(ALL_DEVICES_THIS_TOO) as [
+    keyof typeof ALL_DEVICES_THIS_TOO,
+    string,
+  ][];
+
+  it.each(cases)("%s says so in the hint before the button", (lang, text) => {
+    expect(selectAccountSecurityCopy(lang).regenerate.hint).toContain(text);
+  });
+
+  it("de and fr keep the formal register", () => {
+    for (const lang of ["de", "fr"] as const) {
+      const { regenerate, errors } = selectAccountSecurityCopy(lang);
+      for (const text of [regenerate.hint, errors.regenerateResponseLost]) {
+        expect(text).not.toMatch(/\b(du|dich|dein|deine|tu|toi|ton|tes)\b/i);
+      }
+    }
+  });
+});
+
 describe("J account-security copy — formal register (de Sie / fr vous / ru Вы)", () => {
   it("de signedOutMessage uses formal Sie, no informal du/dich", () => {
     const de = selectAccountSecurityCopy("de");

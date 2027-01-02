@@ -27,7 +27,7 @@ With two-factor on, *Regenerate recovery code* asks for a current 6-digit code n
 
 With or without two-factor, the server replaces the recovery code before it answers a regeneration. If that answer never reaches the app (a network drop or an unreadable reply), the app warns that the old code may no longer work and asks you to regenerate again; a refusal the server did answer, such as a wrong password, keeps its own message.
 
-On Ovumcy Cloud a regeneration also ends every session of the account, on every device, this one included. The app shows the new code first and clears the local session once the server has answered; after you confirm the code is saved it says to sign in again. A self-hosted (community) server keeps its sessions, so nothing is signed out there.
+A regeneration also ends every session of the account, on every device, this one included: on Ovumcy Cloud, and on a self-hosted (community) server unless it runs a version too old to do so. The text beside the button says this beforehand. The app shows the new code first; after you confirm the code is saved it says to sign in again. Your data stays on the device. A self-hosted server does not say in its answer whether it ended the sessions, so the app asks it once the code is on the screen; if that question gets no answer, the app finds out at its next request and then asks for a sign-in.
 
 ## Changing The Password On A Self-Hosted Server
 

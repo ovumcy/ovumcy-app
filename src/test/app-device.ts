@@ -537,15 +537,18 @@ export function createAppDevice(
       if (changed.ok) account = { ...account!, password: newPassword };
       return changed;
     },
-    makeRecoveryCode: async () =>
-      app.recovery.regenerateSyncAccountRecoveryCode(
+    /** With the question to an own server that the screen asks once it shows the code. */
+    async makeRecoveryCode() {
+      const made = await app.recovery.regenerateSyncAccountRecoveryCode(
         storage,
         secretStore,
         await readPreferences(),
         await giveStepUp(),
         factory,
         createCloudClient,
-      ),
+      );
+      return made.ok ? { ...made, ...(await made.endRevokedSession?.()) } : made;
+    },
     async turnOffTwoFactor() {
       const turnedOff = await app.twoFactor.disableTOTP(
         secretStore,

@@ -215,9 +215,10 @@ export function useSyncAccountSecurityController({
   // not_connected.
   const [forgotSignedOut, setForgotSignedOut] = useState(false);
 
-  // Ovumcy Cloud revokes every session on a recovery-code regeneration, this
-  // device's included. Set when the local managed session was cleared, so the
-  // screen asks for a new sign-in once the code is acknowledged.
+  // A recovery-code regeneration revokes every session, this device's included
+  // (an older self-hosted server keeps them). Set when the local session was
+  // cleared, so the screen asks for a new sign-in once the code is
+  // acknowledged.
   const [regenerateSignedOut, setRegenerateSignedOut] = useState(false);
 
   // Regenerate recovery code
@@ -699,6 +700,15 @@ export function useSyncAccountSecurityController({
       setRegenerateStatus("success");
       setRegeneratePassword("");
       setRegenerateCode("");
+      // Only now that the code is on the screen: this asks the server.
+      const ended = await result.endRevokedSession?.();
+      if (ended) {
+        adoptPreferences(preferences, ended.preferences);
+        setRegenerateSignedOut(ended.signedOut);
+        if (ended.signedOut || ended.sessionRevoked) {
+          clearManagedPartnerInviteToken();
+        }
+      }
     } else {
       if (
         result.errorCode === "totp_invalid_code" ||

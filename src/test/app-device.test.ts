@@ -247,8 +247,15 @@ describe("a device of the tests", () => {
       ok: true,
       result: { recoveryCode: "code 2" },
     }));
-    expect(await phone.makeRecoveryCode()).toMatchObject({ ok: true, recoveryCode: "code 2" });
-    expect(given()).toEqual({ method: "regenerateRecoveryCode", input: proof });
+    const givenForCode = () =>
+      phone.requests.filter(({ method }) => method === "regenerateRecoveryCode").at(-1);
+    // This server keeps the session, so the phone stays signed in.
+    expect(await phone.makeRecoveryCode()).toMatchObject({
+      ok: true,
+      recoveryCode: "code 2",
+      signedOut: false,
+    });
+    expect(givenForCode()).toEqual({ method: "regenerateRecoveryCode", input: proof });
 
     const removed = await tablet.readID();
     expect(await phone.endAccess(removed)).toMatchObject({ ok: true });
@@ -282,7 +289,28 @@ describe("a device of the tests", () => {
       input: { currentPassword: ACCOUNT.password, newPassword },
     });
     await phone.makeRecoveryCode();
-    expect(given()).toMatchObject({ input: { currentPassword: newPassword } });
+    expect(givenForCode()).toMatchObject({ input: { currentPassword: newPassword } });
+  });
+
+  it("is signed out by its new recovery code, and keeps its diary", async () => {
+    const { phone } = await setUp();
+    await phone.writeDay(C);
+    const days = await phone.readDays();
+    phone.putBetween("regenerateRecoveryCode", async () => ({
+      ok: true,
+      result: { recoveryCode: "code 2" },
+    }));
+    phone.putBetween("getSession", async () => ({ ok: false, errorCode: "unauthorized" }));
+    expect(await phone.makeRecoveryCode()).toMatchObject({
+      ok: true,
+      recoveryCode: "code 2",
+      signedOut: true,
+    });
+    expect(await phone.readSession()).toBeFalsy();
+    expect(await phone.readDays()).toEqual(days);
+
+    await phone.signIn(ACCOUNT);
+    expect(await phone.upload({ withPassword: true })).toMatchObject({ ok: true });
   });
 
   it("reads its capabilities, and has nothing left once its account is deleted", async () => {

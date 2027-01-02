@@ -485,6 +485,24 @@ describe("SyncAccountSecuritySection", () => {
     ).toBeNull();
   });
 
+  it.each([
+    ["Ovumcy Cloud", true],
+    ["an own server", false],
+  ])(
+    "says before the button that a new recovery code signs out every device of %s",
+    async (_label, isManaged) => {
+      await render(
+        <AppPreferencesTestProvider>
+          <SyncAccountSecuritySection {...baseProps()} isManaged={isManaged} />
+        </AppPreferencesTestProvider>,
+      );
+
+      expect(
+        screen.getByText(/signs you out on all devices, this one too/),
+      ).toBeTruthy();
+    },
+  );
+
   it("shows the regenerate sign-out notice only once the code is acknowledged", async () => {
     const view = await render(
       <AppPreferencesTestProvider>
