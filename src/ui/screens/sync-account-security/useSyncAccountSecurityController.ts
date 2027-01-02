@@ -446,7 +446,7 @@ export function useSyncAccountSecurityController({
       }
       return;
     }
-    if (result.errorCode === "proof_expired") {
+    if (result.errorCode === "proof_expired" && !result.notSent) {
       mayChangeBeDone.current = true;
     }
     if (

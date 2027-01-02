@@ -1,3 +1,4 @@
+import { acceptedPassword } from "../test/accepted-password";
 import { fromByteArray } from "base64-js";
 
 import { createEmptyDayLogRecord } from "../models/day-log";
@@ -829,7 +830,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
       storage,
       secretStore,
       state,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       new Date(2026, 3, 5),
     );
 
@@ -859,7 +860,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
       storage,
       secretStore,
       state,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       new Date(2026, 3, 5),
     );
 
@@ -906,7 +907,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
         storage,
         secretStore,
         state,
-        { password: "very secure password 12345" },
+        { password: acceptedPassword("very secure password 12345") },
         screenNow,
       );
 
@@ -936,7 +937,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
         storage,
         secretStore,
         state,
-        { password: "very secure password 12345" },
+        { password: acceptedPassword("very secure password 12345") },
         new Date("2026-04-05T09:30:00.000Z"),
       );
 
@@ -979,7 +980,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
       storage,
       secretStore,
       state,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       new Date(2026, 3, 5),
     );
 
@@ -1007,7 +1008,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
       storage,
       secretStore,
       state,
-      { password: "very secure password 12345" },
+      { password: acceptedPassword("very secure password 12345") },
       new Date(2026, 3, 5),
     );
 
@@ -1034,7 +1035,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
       storage,
       secretStore,
       state,
-      { password: "short" },
+      { password: acceptedPassword("short") },
       new Date(2026, 3, 5),
     );
 

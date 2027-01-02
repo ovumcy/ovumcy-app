@@ -1646,7 +1646,7 @@ export async function upgradeGuestPartnerAccount(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   preferences: SyncPreferencesRecord,
-  input: { password: string },
+  input: { password: AcceptedPassword },
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
   now: Date = new Date(),
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,

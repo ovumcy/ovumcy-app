@@ -312,6 +312,11 @@ describe("sync-account-recovery-service", () => {
         { ok: true, session: { twoFactorEnabled: false } },
         "server_update_required",
       ],
+      [
+        "a blank name",
+        { ok: true, session: { login: "  ", twoFactorEnabled: false } },
+        "server_update_required",
+      ],
     ])("changes nothing after %s to the question for that name", async (_what, answer, errorCode) => {
       const client = communityClientMock({ getSession: jest.fn().mockResolvedValue(answer) });
       await expect(

@@ -612,7 +612,7 @@ What has to be counted is every evaluation of an element under the key of a name
 - A backup consists of the database and the key together.
 - The keys are not changed on a schedule. Each record names its key id. After a change, unknown names answer with the newest key, so an account that still has a record under an older one can be told apart from them.
 
-**Password rules** are checked in the app when a password is set, since the server cannot see it. They follow the rules of the servers today and are one set for both, applied after NFC:
+**Password rules** are checked in the app when a password is set, since the server cannot see it. For a password change the app asks a self-hosted server for the sign-in name and changes nothing without it. That answer is protected by TLS alone: a party inside the connection can name another text and learn, one guess for each try of the person, whether the new password holds it. This is accepted; the server itself learns nothing that its record does not already let it guess. They follow the rules of the servers today and are one set for both, applied after NFC:
 
 - at least 12 code points, not counting white space at both ends, and at most 1,024 bytes of UTF-8 in all;
 - trimmed and in lower case not on the servers' list of common passwords;

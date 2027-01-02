@@ -14,6 +14,8 @@ type ConfirmationListener = (request: ConfirmationRequest) => void;
 let listener: ConfirmationListener | null = null;
 let isPending = false;
 let isNoticeOpen = false;
+// The next dialog has its button in the same place, so a double tap must not reach it.
+export const NEXT_DIALOG_PAUSE_MS = 500;
 let waiting: (() => void)[] = [];
 
 export function registerConfirmationListener(next: ConfirmationListener): () => void {
@@ -73,8 +75,8 @@ function show(to: ConfirmationListener, request: ConfirmationRequest) {
     resolve: (outcome) => {
       isPending = false;
       request.resolve(outcome);
-      // After whoever asked has gone on: a second question of theirs comes first.
-      setTimeout(showNext, 0);
+      // A second question of whoever asked comes first.
+      setTimeout(showNext, NEXT_DIALOG_PAUSE_MS);
     },
   });
 }
