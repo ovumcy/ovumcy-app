@@ -13,6 +13,7 @@ import { FeatureCard } from "../../components/FeatureCard";
 import { InlineBackButton } from "../../components/InlineBackButton";
 import { recoveryPhraseInputProps } from "../../components/private-input-props";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
+import { useSpokenMessages } from "../../components/speak";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
@@ -346,6 +347,7 @@ function OpenPhrase({ concern }: { concern: BackupSyncSignedDevicesConcern }) {
   const styles = useThemedStyles(createStyles);
   const { copy, handleChangePhraseForm, isBusy, phraseForm } = concern;
   const { setItMyself, typedPhrase, message } = phraseForm;
+  useSpokenMessages(setItMyself === false ? copy.result.openPhrase : "");
 
   return (
     <FeatureCard testID="signed-devices-open-phrase" title={copy.openPhrase.title}>
@@ -364,7 +366,7 @@ function OpenPhrase({ concern }: { concern: BackupSyncSignedDevicesConcern }) {
       />
       {setItMyself === false ? (
         <Text
-          accessibilityLiveRegion="polite"
+          role="status"
           style={styles.warning}
           testID="signed-devices-open-phrase-not-own"
         >

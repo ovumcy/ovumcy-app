@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Keyboard, Platform, View } from "react-native";
+import { AccessibilityInfo, Keyboard, Platform, View } from "react-native";
 
 import { getDeviceCopy } from "../../i18n/device-copy";
 import { getPartnerCopy } from "../../i18n/partner-copy";
@@ -14,6 +14,7 @@ import { clearPendingManagedRecoveryRotation } from "../../sync/managed-recovery
 import { clearManagedPartnerInviteToken } from "../../security/managed-partner-invite-token-buffer";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
 import * as backupSyncScreenService from "../../services/backup-sync-screen-service";
+import { DATA_SHARING_CONSENT_REVISION } from "../../services/data-sharing-consent-service";
 import { formatBackupSyncLastSeen } from "../../services/backup-sync-view-service";
 import {
   createEmptySettingsManagedPremiumAccess,
@@ -2308,9 +2309,11 @@ describe("BackupSyncScreen", () => {
       accountId: null,
     };
 
-    async function renderRegisterScreen() {
+    async function renderRegisterScreen(
+      preferences: SyncPreferencesRecord = registerPreferences,
+    ) {
       const storage = createSettingsStorageMock({
-        readSyncPreferencesRecord: jest.fn().mockResolvedValue(registerPreferences),
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
       });
       const syncSecretStore = createSyncSecretStoreMock();
       await syncSecretStore.writeSyncSecrets({
@@ -2478,6 +2481,59 @@ describe("BackupSyncScreen", () => {
         connectSpy.mockRestore();
       }
     });
+
+    it.each([
+      ["before anything is sent", "", "passwordRequired"],
+      ["by the server", "typed-secret", "accountIdInvalid"],
+    ] as const)(
+      "speaks a sign-in refused %s, and the same refusal again",
+      async (_name, password, message) => {
+        const refusal = getSettingsCopy("en").account.errors[message];
+        const connectSpy = jest.spyOn(backupSyncScreenService, "connectBackupSyncAccount");
+        if (password) {
+          connectSpy.mockResolvedValue({ ok: false, errorCode: "account_id_invalid" });
+        }
+        const announce = jest
+          .spyOn(AccessibilityInfo, "announceForAccessibility")
+          .mockImplementation(() => undefined);
+        announce.mockClear();
+        const timesSpoken = () =>
+          announce.mock.calls.filter(([text]) => text === refusal).length;
+
+        try {
+          // The consent is given, so nothing stands between the press and the refusal.
+          const consent = {
+            revision: DATA_SHARING_CONSENT_REVISION,
+            givenAt: "2026-05-17T08:00:00.000Z",
+          };
+          await renderRegisterScreen({
+            ...registerPreferences,
+            dataSharingConsent: { managed_sync: consent },
+          });
+          await fireEvent.changeText(
+            screen.getByTestId("settings-sync-login-input"),
+            "a3f9-0c12-77be-4d01",
+          );
+          await fireEvent.changeText(
+            screen.getByTestId("settings-sync-password-input"),
+            password,
+          );
+          await fireEvent.press(screen.getByTestId("settings-sync-login-button"));
+          expect(await screen.findByText(refusal)).toBeTruthy();
+          expect(timesSpoken()).toBe(1);
+
+          await fireEvent.press(screen.getByTestId("settings-sync-login-button"));
+          await waitFor(() => expect(timesSpoken()).toBe(2));
+
+          const all = JSON.stringify(announce.mock.calls);
+          expect(all).not.toContain("typed-secret");
+          expect(all).not.toContain("a3f9");
+        } finally {
+          announce.mockRestore();
+          connectSpy.mockRestore();
+        }
+      },
+    );
   });
 
   it("drives a managed login through the TOTP challenge and finalises the connection", async () => {

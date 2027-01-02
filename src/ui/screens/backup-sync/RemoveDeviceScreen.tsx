@@ -14,6 +14,7 @@ import { FeatureCard } from "../../components/FeatureCard";
 import { InlineBackButton } from "../../components/InlineBackButton";
 import { recoveryPhraseInputProps } from "../../components/private-input-props";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
+import { useSpokenMessages } from "../../components/speak";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
@@ -112,6 +113,10 @@ function RemovalQuestionScreen({
   const { choice, handleChangeChoice, isConfirming, phraseCopy, questionNews } = concern;
   const { question: copy } = concern.copy;
   const { removal } = phraseCopy;
+  useSpokenMessages(
+    phrase?.when === "now" || alsoNewPhrase ? removal.nowHint : "",
+    phrase?.consequence ?? "",
+  );
 
   return (
     <ScreenScaffold
@@ -216,7 +221,7 @@ function RemovalQuestionScreen({
               />
               {phrase.when === "now" ? (
                 <Text
-                  accessibilityLiveRegion="polite"
+                  role="status"
                   style={styles.body}
                   testID="removal-phrase-now-hint"
                 >
@@ -227,7 +232,7 @@ function RemovalQuestionScreen({
           ) : null}
           {phrase.consequence ? (
             <Text
-              accessibilityLiveRegion="polite"
+              role="status"
               style={styles.warning}
               testID="removal-phrase-consequence"
             >
@@ -246,7 +251,11 @@ function RemovalQuestionScreen({
             testID="removal-also-phrase-toggle"
             value={alsoNewPhrase}
           />
-          {alsoNewPhrase ? <Text style={styles.body}>{removal.nowHint}</Text> : null}
+          {alsoNewPhrase ? (
+            <Text role="status" style={styles.body}>
+              {removal.nowHint}
+            </Text>
+          ) : null}
         </FeatureCard>
       )}
 

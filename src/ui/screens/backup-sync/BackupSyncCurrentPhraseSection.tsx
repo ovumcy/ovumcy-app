@@ -5,6 +5,7 @@ import type { CurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
 import { recoveryPhraseInputProps } from "../../components/private-input-props";
+import { useSpokenMessages } from "../../components/speak";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
@@ -35,6 +36,7 @@ export function BackupSyncCurrentPhraseSection({
 }: BackupSyncCurrentPhraseSectionProps) {
   const styles = useThemedStyles(createStyles);
   const [phrase, setPhrase] = useState("");
+  useSpokenMessages(errorMessage);
 
   return (
     <View style={styles.card} testID="sync-current-phrase">
@@ -52,7 +54,7 @@ export function BackupSyncCurrentPhraseSection({
       />
       {errorMessage ? (
         <Text
-          accessibilityLiveRegion="polite"
+          role="alert"
           style={styles.errorText}
           testID="sync-current-phrase-error"
         >

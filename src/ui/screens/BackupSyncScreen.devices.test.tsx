@@ -1,5 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 
 import { getJoinAccountCopy } from "../../i18n/join-account-copy";
 import { getPhraseChangeCopy } from "../../i18n/phrase-change-copy";
@@ -465,6 +466,34 @@ describe("the question before a removal", () => {
     await waitFor(() => expect(answers).toEqual([{ stays: {}, phrase: null }]));
     expect(mockConfirm).toHaveBeenCalledTimes(1);
     expect(mockChallenge).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks what an answer about the phrase brings", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    announce.mockClear();
+    const timesSpoken = (message: string) =>
+      announce.mock.calls.filter(([text]) => text === message).length;
+    const { phraseLater } = copy.question;
+    try {
+      removalAsks();
+      await openList();
+      await press("signed-device-remove-id-tablet");
+      await screen.findByTestId("removal-phrase-not_own");
+      expect(timesSpoken(phraseLater)).toBe(0);
+
+      await press("removal-phrase-not_own");
+      expect(timesSpoken(phraseLater)).toBe(1);
+      expect(byID("removal-phrase-consequence")).toHaveProp("role", "status");
+      await press("removal-phrase-own_now");
+      await type("removal-phrase-input", PHRASE);
+      await press("removal-phrase-not_own");
+      expect(timesSpoken(phraseLater)).toBe(2);
+      expect(JSON.stringify(announce.mock.calls)).not.toContain(PHRASE);
+    } finally {
+      announce.mockRestore();
+    }
   });
 
   it("asks for the phrase only from the person who says it is theirs", async () => {
@@ -976,8 +1005,14 @@ describe("a phrase that a removed device had set", () => {
     expect(byID("signed-devices-open-phrase-yes")).not.toBeChecked();
     expect(byID("signed-devices-open-phrase-no")).not.toBeChecked();
     expect(screen.queryByTestId("signed-devices-open-phrase-input")).toBeNull();
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
     await press("signed-devices-open-phrase-no");
     expect(byID("signed-devices-open-phrase-not-own")).toHaveTextContent(copy.result.openPhrase);
+    expect(byID("signed-devices-open-phrase-not-own")).toHaveProp("role", "status");
+    expect(announce).toHaveBeenLastCalledWith(copy.result.openPhrase);
+    announce.mockRestore();
     expect(screen.queryByTestId("signed-devices-open-phrase-submit")).toBeNull();
 
     await press("signed-devices-open-phrase-yes");
