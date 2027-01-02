@@ -136,11 +136,11 @@ describe("confirmation-bridge", () => {
       await Promise.all(notices);
     });
 
-    it("keeps back a question until it is closed, and never answers it", async () => {
+    it("answers a question beside it with no, and leaves time before the next one", async () => {
       const delivered = listen();
       const notice = requestNotice("one", "Done");
       const later = requestNotice("two", "Done");
-      const asking = requestConfirmation("sure?", "Yes", "No");
+      await expect(requestConfirmation("sure?", "Yes", "No")).resolves.toBe(false);
       expect(delivered.map(({ message }) => message)).toEqual(["one"]);
 
       delivered[0]!.resolve("accept");
@@ -149,11 +149,8 @@ describe("confirmation-bridge", () => {
       await jest.advanceTimersByTimeAsync(NEXT_DIALOG_PAUSE_MS - 1);
       expect(delivered).toHaveLength(1);
       await nextTurn();
-      expect(delivered.map(({ message }) => message)).toEqual(["one", "sure?"]);
+      expect(delivered.map(({ message }) => message)).toEqual(["one", "two"]);
       delivered[1]!.resolve("accept");
-      await expect(asking).resolves.toBe(true);
-      await nextTurn();
-      delivered[2]!.resolve("accept");
       await later;
     });
 

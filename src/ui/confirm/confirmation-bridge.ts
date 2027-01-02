@@ -13,10 +13,9 @@ type ConfirmationListener = (request: ConfirmationRequest) => void;
 
 let listener: ConfirmationListener | null = null;
 let isPending = false;
-let isNoticeOpen = false;
 // The next dialog has its button in the same place, so a double tap must not reach it.
 export const NEXT_DIALOG_PAUSE_MS = 500;
-let waiting: (() => void)[] = [];
+let waitingNotices: (() => void)[] = [];
 
 export function registerConfirmationListener(next: ConfirmationListener): () => void {
   listener = next;
@@ -36,15 +35,6 @@ export function requestConfirmationOutcome(
   return new Promise<ConfirmationOutcome>((resolve) => {
     if (!listener) {
       resolve("dismiss");
-      return;
-    }
-    if (isPending && isNoticeOpen) {
-      // Nobody has been asked anything yet, so the question comes right after.
-      waiting.unshift(() => {
-        void requestConfirmationOutcome(message, acceptLabel, cancelLabel, neutralLabel).then(
-          resolve,
-        );
-      });
       return;
     }
     if (isPending) {
@@ -69,20 +59,19 @@ export function requestConfirmationOutcome(
 
 function show(to: ConfirmationListener, request: ConfirmationRequest) {
   isPending = true;
-  isNoticeOpen = request.cancelLabel === null;
   to({
     ...request,
     resolve: (outcome) => {
       isPending = false;
       request.resolve(outcome);
       // A second question of whoever asked comes first.
-      setTimeout(showNext, NEXT_DIALOG_PAUSE_MS);
+      setTimeout(showNextNotice, NEXT_DIALOG_PAUSE_MS);
     },
   });
 }
 
-function showNext() {
-  if (!isPending) waiting.shift()?.();
+function showNextNotice() {
+  if (!isPending) waitingNotices.shift()?.();
 }
 
 /**
@@ -91,7 +80,7 @@ function showNext() {
  */
 export function requestNotice(message: string, closeLabel: string): Promise<void> {
   return new Promise((resolve) => {
-    waiting.push(() => {
+    waitingNotices.push(() => {
       if (!listener) {
         resolve();
         return;
@@ -103,7 +92,7 @@ export function requestNotice(message: string, closeLabel: string): Promise<void
         resolve: () => resolve(),
       });
     });
-    showNext();
+    showNextNotice();
   });
 }
 
@@ -121,6 +110,6 @@ export function __resetConfirmationListenerForTesting(): void {
   if (__DEV__) {
     listener = null;
     isPending = false;
-    waiting = [];
+    waitingNotices = [];
   }
 }
