@@ -26,6 +26,8 @@ import { prepareSyncSetup } from "./sync-setup-service";
 // The suite-wide expo/fetch stub forwards to globalThis.fetch, which jest-expo
 // points back at expo/fetch; a live run needs a fetch that reaches the network.
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+// The phone's module for it is not there under jest.
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
 
 const managedBaseURL = process.env.OVUMCY_MANAGED_LIVE_BASE_URL ?? "";
 const syncBaseURL = process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "";

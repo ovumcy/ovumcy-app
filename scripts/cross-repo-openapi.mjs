@@ -517,6 +517,124 @@ export function extractClientCalls(source) {
       `${literalCalls - calls.length} request*(fetchImpl, baseURL, "<path>", ...) call(s) have a shape the call reader cannot read`,
     );
   }
+  return [...calls, ...extractStatedCalls(text)];
+}
+
+/** A function up to the brace under its first line, or a const up to its semicolon. */
+function declarationOf(text, name) {
+  const m = new RegExp(`\\b(?:function|const)\\s+${name}\\b`).exec(text);
+  if (!m) {
+    return null;
+  }
+  if (m[0].startsWith("const")) {
+    return text.slice(m.index, text.indexOf(";\n", m.index));
+  }
+  const indent = /(?:^|\n)( *)[^\n]*$/.exec(text.slice(0, m.index))[1];
+  return text.slice(m.index, text.indexOf(`\n${indent}}`, m.index));
+}
+
+/** The value of `key: value` among the parts of an object literal. */
+function valueOf(parts, key) {
+  const part = parts.find((candidate) => new RegExp(`^${key}\\s*:`).test(candidate));
+  return part?.slice(part.indexOf(":") + 1).trim();
+}
+
+/** The keys of a body, also where a const or a builder of the same file holds them. */
+function statedBodyKeys(text, expr) {
+  const literalOf = (name) => {
+    const declaration = declarationOf(text, name);
+    const at = declaration ? /(?:=|\breturn)\s*(?=\{)/.exec(declaration) : null;
+    return at ? expressionAt(declaration, at.index + at[0].length) : null;
+  };
+  const named = /^([A-Za-z_]\w*)\s*(?:\([\s\S]*\))?$/.exec(expr);
+  if (named) {
+    const literal = literalOf(named[1]);
+    return literal === null ? null : objectLiteralKeys(literal);
+  }
+  return objectLiteralKeys(
+    expr.replace(/\.\.\.([A-Z][A-Z_]*)\b/g, (spread, name) => {
+      const literal = literalOf(name);
+      return literal === null ? spread : `...(${literal})`;
+    }),
+  );
+}
+
+/** What a helper puts into the body beside the body it is given. */
+function addedByHelper(helper) {
+  const at = helper?.search(/\bbuildBody\s*:/) ?? -1;
+  if (at < 0) {
+    return { always: [], sometimes: [] };
+  }
+  const built = expressionAt(helper, helper.indexOf("=>", at) + 2).trim();
+  const parts = topLevelParts(built.slice(2, -2)).filter((part) => part !== "...body");
+  const keysOf = (part) => [...(objectLiteralKeys(`{${part}}`) ?? [])];
+  return {
+    always: parts.filter((part) => !part.startsWith("...")).flatMap(keysOf),
+    sometimes: parts.filter((part) => part.startsWith("...")).flatMap(keysOf),
+  };
+}
+
+/** The `Raw*` type `after` names for the payload, or that its first reader or guard accepts. */
+function acceptedType(text, after) {
+  const named = /\bpayload\s*:\s*(Raw\w+)/.exec(after);
+  if (named) {
+    return named[1];
+  }
+  for (const [name] of after.matchAll(/\b(?:isRaw|read(?!ProvenAnswer\b|As\b))[A-Z]?\w*/g)) {
+    const declaration = declarationOf(text, name);
+    const accepted =
+      /\bvalue is (Raw\w+)/.exec(declaration ?? "") ??
+      (name.startsWith("read") ? /\bis(Raw\w+)/.exec(declaration ?? "") : null);
+    if (accepted) {
+      return accepted[1];
+    }
+  }
+  return null;
+}
+
+/**
+ * Every request stated as an object with a literal `path`, which is how the requests that
+ * prove a password go out. The method and a part of the body may stand in the helper that
+ * gets the object. `optionalKeys`: what the helper adds for some of its callers only.
+ */
+export function extractStatedCalls(source) {
+  const text = stripComments(source);
+  const calls = [];
+  for (const m of text.matchAll(/\bpath\s*:\s*(`\/[^`]*`|"\/[^"]*")/g)) {
+    const route = normalizePath(m[1].slice(1, -1));
+    let open = text.lastIndexOf("{", m.index);
+    while (open >= 0 && closingIndex(text, open) <= m.index) {
+      open = text.lastIndexOf("{", open - 1);
+    }
+    const end = closingIndex(text, open);
+    const parts = topLevelParts(text.slice(open + 1, end - 1));
+    const callee = /\b(\w+)\s*\(\s*(?:send\s*,\s*)?$/.exec(text.slice(0, open))?.[1];
+    const helper = callee ? declarationOf(text, callee) : null;
+    const method = /^"(GET|POST|PUT|DELETE)"$/.exec(
+      valueOf(parts, "method") ?? /\bmethod\s*:\s*("\w+")/.exec(helper ?? "")?.[1] ?? "",
+    )?.[1];
+    if (!method) {
+      throw new Error(`the request to ${route} has no literal method the call reader can read`);
+    }
+    const built = valueOf(parts, "buildBody");
+    const body = valueOf(parts, "body") ?? built?.slice(built.indexOf("=>") + 2).trim();
+    const isUnread = body === undefined && parts.some((part) => /\b(?:body|buildBody)\b/.test(part));
+    const keys = isUnread ? null : body === undefined ? new Set() : statedBodyKeys(text, body);
+    const added = addedByHelper(helper);
+    // The answer is read before the method of the client ends.
+    const next = text.slice(end).search(/\n {0,4}\S/);
+    calls.push({
+      route: `${method} ${route}`,
+      rawType: acceptedType(
+        text,
+        (/\b\w+\(await $/.exec(text.slice(0, open).replace(/send\(\s*$/, ""))?.[0] ?? "") +
+          text.slice(end, next < 0 ? undefined : end + next),
+      ),
+      bodyKeys: keys && new Set([...keys, ...added.always]),
+      optionalKeys: new Set(added.sometimes),
+      expectsPayload: false,
+    });
+  }
   return calls;
 }
 

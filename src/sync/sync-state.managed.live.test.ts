@@ -25,6 +25,8 @@ import { openAccount } from "./sync-state-join";
  */
 
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
+// The phone's module for it is not there under jest.
+jest.mock("../security/platform-scrypt", () => jest.requireActual("../test/node-scrypt"));
 
 const syncBinary = process.env.OVUMCY_SYNC_LIVE_SERVER_BIN ?? "";
 const managedBinary = process.env.OVUMCY_MANAGED_LIVE_SERVER_BIN ?? "";
@@ -292,7 +294,11 @@ describeIfLive("a cloud account under protocol v2", () => {
     expect(cloud.countRows().accounts).toBe(before.cloud.accounts! + 1);
 
     expect(await phone.deleteAccount()).toEqual({ ok: true });
-    expect(cloud.countRows()).toEqual(before.cloud);
+    expect(cloud.countRows()).toEqual({
+      ...before.cloud,
+      // Random numbers of used proofs, which name no account and are swept once they expire.
+      opaque_used_tickets: expect.any(Number),
+    });
     // The sync server notes that the sessions of this id have ended, and nothing else.
     expect(sync.countRows()).toEqual({
       ...before.sync,
