@@ -386,11 +386,117 @@ describe("a device of the tests", () => {
       expect(await phone.disconnect()).toMatchObject({ ok: true });
     },
   );
+
+  describe("in the cloud, with protocol v2 switched off", () => {
+    const until = "2099-01-01T00:00:00.000Z";
+    const refused = async () => ({ ok: false, errorCode: "rate_limited" });
+    const createCloudDevice = (label: string) =>
+      createAppDevice("http://127.0.0.1:1", label, {
+        cloudURL: "http://127.0.0.1:1",
+        isEarlierBuild: true,
+      });
+
+    async function setUpPhone() {
+      const phone = createCloudDevice("Phone");
+      const phrase = await phone.prepare();
+      phone.putBetween("register", async () => ({
+        ok: true,
+        auth: {
+          accountID: "cloud-account",
+          login: "ABCD-EFGH",
+          sessionToken: "cloud-session",
+          sessionExpiresAt: until,
+          entitlement: { syncAllowed: true },
+          recoveryCode: "code",
+        },
+      }));
+      await phone.signIn(ACCOUNT, "register");
+      return { phone, phrase };
+    }
+
+    it("shows another phrase only when the service has taken it", async () => {
+      const { phone, phrase } = await setUpPhone();
+      const before = phone.shown.length;
+      phone.putBetween("replaceRecoveryKey", refused);
+      expect(await phone.rotatePhrase()).toMatchObject({ ok: false });
+      expect(phone.shown).toHaveLength(before);
+
+      phone.putBetween("replaceRecoveryKey", async () => ({ ok: true }));
+      const rotated = await phone.rotatePhrase();
+      expect(rotated).toMatchObject({ ok: true });
+      expect(phone.shown.slice(before)).toEqual([
+        (rotated as { recoveryPhrase: string }).recoveryPhrase,
+      ]);
+      expect(phone.shown.at(-1)).not.toBe(phrase);
+    });
+
+    it("invites a guest, whose account then gets a password", async () => {
+      const { phone } = await setUpPhone();
+      phone.putBetween("issuePartnerInvite", refused);
+      await expect(phone.invitePartner()).rejects.toThrow("rate_limited");
+      phone.putBetween("issuePartnerInvite", async () => ({
+        ok: true,
+        result: { invite: {}, inviteURL: "ovumcy://backup-sync?invite_token=a%2Bb#k=secret" },
+      }));
+      const invite = await phone.invitePartner();
+      expect(invite).toBe("a+b");
+
+      const guest = createCloudDevice("Guest");
+      guest.putBetween("acceptPartnerInviteAsGuest", refused);
+      await expect(guest.joinAsGuest(invite)).rejects.toThrow("rate_limited");
+      guest.putBetween("acceptPartnerInviteAsGuest", async () => ({
+        ok: true,
+        result: {
+          accountID: "guest-account",
+          sessionToken: "guest-session",
+          sessionExpiresAt: until,
+          grant: {},
+          invite: {},
+        },
+      }));
+      await guest.joinAsGuest(invite);
+
+      guest.putBetween("upgradeGuestAccount", refused);
+      expect(await guest.upgradeGuest("nine slow rivers")).toMatchObject({
+        ok: false,
+        errorCode: "rate_limited",
+      });
+      guest.putBetween("upgradeGuestAccount", async () => ({
+        ok: true,
+        result: { accountID: "guest-account", login: "IJKL-MNOP", recoveryCode: "code" },
+      }));
+      expect(await guest.upgradeGuest("nine slow rivers")).toMatchObject({
+        ok: true,
+        login: "IJKL-MNOP",
+      });
+      expect(await guest.readAccountID()).toBe("guest-account");
+
+      // From here on the device proves the password that the guest has chosen.
+      let proven: unknown;
+      guest.putBetween("regenerateRecoveryCode", async () => {
+        proven = guest.requests.at(-1)!.input;
+        return { ok: true, result: { recoveryCode: "another code" } };
+      });
+      expect(await guest.makeRecoveryCode()).toMatchObject({ recoveryCode: "another code" });
+      expect(proven).toMatchObject({ currentPassword: "nine slow rivers" });
+    });
+  });
 });
 
 it("a call that the double does not have fails by its name", () => {
   const { client } = createAccountServer();
   expect(() => client["noSuchCall" as keyof SyncAPIClient]).toThrow("the double has no noSuchCall");
+});
+
+it("a request without a proof goes past the double of the first steps as it is", async () => {
+  const asked: string[] = [];
+  const fetch = answerFirstSteps(async (url) => {
+    asked.push(url);
+    return new Response("healthy", { status: 202 });
+  });
+  const answer = await fetch("http://127.0.0.1:1/healthz");
+  expect([answer.status, await answer.text()]).toEqual([202, "healthy"]);
+  expect(asked).toEqual(["http://127.0.0.1:1/healthz"]);
 });
 
 it("no device begins with a network that the test has loaded for itself", () => {

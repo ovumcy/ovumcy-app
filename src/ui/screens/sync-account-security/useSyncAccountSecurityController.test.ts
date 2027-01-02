@@ -13,6 +13,7 @@ import {
 } from "../../../sync/sync-contract";
 import { writeNewSelfHostedSession } from "../../../sync/managed-session-refresh-service";
 import { readSyncWipeEpoch } from "../../../sync/sync-wipe-epoch";
+import * as managedCloudAPIClient from "../../../sync/managed-cloud-api-client";
 import * as syncAPIClient from "../../../sync/sync-api-client";
 import * as syncTOTPService from "../../../sync/sync-totp-service";
 import * as syncAccountSessionService from "../../../sync/sync-account-session-service";
@@ -148,6 +149,7 @@ describe("useSyncAccountSecurityController", () => {
       .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
       .mockResolvedValue({ twoFactorEnabled: true, accountLogin: null });
     const createClient = jest.spyOn(syncAPIClient, "createSyncAPIClient");
+    const createCloudClient = jest.spyOn(managedCloudAPIClient, "createManagedCloudAPIClient");
     const storage = createLocalAppStorageMock({
       readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
     });
@@ -159,11 +161,14 @@ describe("useSyncAccountSecurityController", () => {
     await act(async () => {
       await result.current[action]();
     });
-    (send.mock.calls[0]![at] as (baseURL: string) => unknown)("https://192.168.1.20:8080");
-    const signal = createClient.mock.calls[0]![2]!;
-    expect(signal.aborted).toBe(false);
+    const factories = send.mock.calls[0]!.slice(at) as ((baseURL: string) => unknown)[];
+    expect(factories).toHaveLength(2);
+    factories[0]!("https://192.168.1.20:8080");
+    factories[1]!("https://managed.example.test");
+    const signals = [createClient.mock.calls[0]![2]!, createCloudClient.mock.calls[0]![2]!];
+    expect(signals.map(({ aborted }) => aborted)).toEqual([false, false]);
     await unmount();
-    expect(signal.aborted).toBe(true);
+    expect(signals.map(({ aborted }) => aborted)).toEqual([true, true]);
   });
 
   describe("a session stored since the account was read", () => {
