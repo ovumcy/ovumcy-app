@@ -313,6 +313,19 @@ describe("a device of the tests", () => {
     expect(await phone.upload({ withPassword: true })).toMatchObject({ ok: true });
   });
 
+  it("stays signed in when it gets no new recovery code", async () => {
+    const { phone } = await setUp();
+    phone.putBetween("regenerateRecoveryCode", async () => ({
+      ok: false,
+      errorCode: "invalid_current_password",
+    }));
+    expect(await phone.makeRecoveryCode()).toMatchObject({
+      ok: false,
+      errorCode: "invalid_current_password",
+    });
+    expect(await phone.readSession()).toBeTruthy();
+  });
+
   it("reads its capabilities, and has nothing left once its account is deleted", async () => {
     const { phone } = await setUp();
     expect(await phone.readCapabilities()).toMatchObject({
