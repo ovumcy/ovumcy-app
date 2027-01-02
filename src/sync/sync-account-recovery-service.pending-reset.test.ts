@@ -4,6 +4,7 @@ import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import {
   cancelPendingPasswordReset,
+  isSyncSessionOver,
   requestSyncPasswordReset,
   resetSyncAccountPassword,
 } from "./sync-account-recovery-service";
@@ -319,6 +320,41 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
       cancel(call, {}, createLocalAppStorageMock(), createSyncSecretStoreMock()),
     ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
     expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("whether a session is over after a failed read", () => {
+  const read = (mode: Mode, secrets: object, answer?: object) => {
+    const getSession = jest.fn().mockResolvedValue(answer);
+    const over = isSyncSessionOver(
+      createSyncSecretStoreMock({ ...connectedSecrets(), ...secrets }),
+      preferencesFor(mode),
+      factories(mode, { getSession })[0],
+    );
+    return { over, getSession };
+  };
+
+  it.each([
+    ["its credentials were cleared", null, true],
+    ["its credentials still stand", "managed-session-1", false],
+  ])("Ovumcy Cloud: %s", async (_name, managedAuthSessionToken, expected) => {
+    await expect(read("managed", { managedAuthSessionToken }).over).resolves.toBe(
+      expected,
+    );
+  });
+
+  it.each([
+    ["refused", { ok: false, errorCode: "unauthorized" }, true],
+    ["not reached", { ok: false, errorCode: "network_failed" }, false],
+    ["accepted", { ok: true, session: {} }, false],
+  ])("a self-hosted server: %s", async (_name, answer, expected) => {
+    await expect(read("self_hosted", {}, answer).over).resolves.toBe(expected);
+  });
+
+  it("a self-hosted session that is not stored is over, with no call", async () => {
+    const { over, getSession } = read("self_hosted", { authSessionToken: null });
+    await expect(over).resolves.toBe(true);
+    expect(getSession).not.toHaveBeenCalled();
   });
 });
 

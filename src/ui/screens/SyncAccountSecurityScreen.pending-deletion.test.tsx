@@ -6,6 +6,8 @@ import {
   selectWaitingCopy,
   waitingWarning,
 } from "../../i18n/pending-reset-copy";
+import { createSyncSecretsRecord } from "../../security/sync-crypto";
+import * as managedSession from "../../sync/managed-session-refresh-service";
 import * as recoveryService from "../../sync/sync-account-recovery-service";
 import * as sessionService from "../../sync/sync-account-session-service";
 import * as totpService from "../../sync/sync-totp-service";
@@ -35,6 +37,7 @@ const copy = selectPendingResetCopy("en");
 const deletionCopy = selectWaitingCopy(copy, "en", "deletion");
 const bothCopy = selectWaitingCopy(copy, "en", "both");
 const DELETION = { effectiveAt: "2099-01-05T10:00:00Z" };
+const OTHER_DELETION = { effectiveAt: "2099-03-09T10:00:00Z" };
 const RESET = { effectiveAt: "2099-01-04T10:00:00Z" };
 
 const preferences: SyncPreferencesRecord = {
@@ -54,17 +57,24 @@ const status = (waiting: "deletion" | "both" | "nothing"): Status => ({
   ...(waiting === "both" ? { pendingPasswordReset: RESET } : {}),
 });
 
-async function open(waiting: "deletion" | "both") {
+const signedIn = () => ({
+  ...createSyncSecretsRecord("Pixel 7", new Date("2027-01-02T00:00:00Z")).record,
+  managedAuthSessionToken: "session-1",
+});
+
+async function open(
+  waiting: "deletion" | "both",
+  store = createSyncSecretStoreMock(signedIn()),
+  readSyncPreferencesRecord = jest.fn().mockResolvedValue(preferences),
+) {
   const read = jest
     .spyOn(sessionService, "describeSyncAccountTwoFactor")
     .mockResolvedValue(status(waiting));
   await render(
     <AppPreferencesTestProvider>
       <SyncAccountSecurityScreen
-        storage={createLocalAppStorageMock({
-          readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
-        })}
-        syncSecretStore={createSyncSecretStoreMock()}
+        storage={createLocalAppStorageMock({ readSyncPreferencesRecord })}
+        syncSecretStore={store}
       />
     </AppPreferencesTestProvider>,
   );
@@ -166,6 +176,83 @@ describe.each([
     expect(screen.queryByTestId("pending-reset-warning-banner") !== null).toBe(waits);
     expect(screen.queryByText(text.nothingPendingMessage) !== null).toBe(!waits);
   });
+
+  it.each([
+    ["a cancel", { ok: true, recoveryCode: null, preferences, signedOut: false }],
+    ["nothing to cancel", { ok: false, errorCode: "no_pending_password_reset" }],
+    ["a refusal", { ok: false, errorCode: "invalid_current_password" }],
+  ] as const)(
+    "keeps the next account's warning when the answer, %s, is the earlier one's",
+    async (_name, answer) => {
+      const read = await open(waiting);
+      jest
+        .spyOn(recoveryService, "cancelPendingPasswordReset")
+        .mockImplementation(async () => {
+          jest
+            .spyOn(managedSession, "readManagedEstablishCount")
+            .mockReturnValue(7777);
+          read.mockResolvedValue({
+            twoFactorEnabled: true,
+            accountLogin: null,
+            pendingAccountDeletion: OTHER_DELETION,
+          });
+          return answer;
+        });
+      await cancel();
+
+      expect(
+        screen.getByText(waitingWarning(copy, null, OTHER_DELETION, "en")),
+      ).toBeTruthy();
+      expect(screen.queryByTestId("pending-reset-outcome-banner")).toBeNull();
+      expect(screen.queryByTestId("pending-reset-error-banner")).toBeNull();
+    },
+  );
+
+  it.each(["connected", "local_ready"] as const)(
+    "asks to sign in, and keeps the warning, when the second look finds the session over (%s)",
+    async (setupStatus) => {
+      cancelAnswers({ ok: false, errorCode: "response_lost" });
+      const store = createSyncSecretStoreMock(signedIn());
+      const readPreferences = jest.fn().mockResolvedValue(preferences);
+      const read = await open(waiting, store, readPreferences);
+      await cancel();
+
+      readPreferences.mockResolvedValue({ ...preferences, setupStatus });
+      read.mockImplementation(async () => {
+        await store.writeSyncSecrets({ ...signedIn(), managedAuthSessionToken: null });
+        return null;
+      });
+      await press("pending-reset-look-again");
+
+      expect(
+        screen.getByText(selectAccountSecurityCopy("en").errors.unauthorized),
+      ).toBeTruthy();
+      expect(screen.queryByText(text.responseLostMessage)).toBeNull();
+      expect(screen.queryByText(text.nothingPendingMessage)).toBeNull();
+      expect(screen.getByText(warning())).toBeTruthy();
+    },
+  );
+
+  it.each(["before", "during"])(
+    "claims nothing when another account signs in %s the second look",
+    async (when) => {
+      cancelAnswers({ ok: false, errorCode: "response_lost" });
+      const read = await open(waiting);
+      await cancel();
+
+      const signIn = () =>
+        jest.spyOn(managedSession, "readManagedEstablishCount").mockReturnValue(7777);
+      if (when === "before") signIn();
+      read.mockImplementation(async () => {
+        signIn();
+        return status("nothing");
+      });
+      await press("pending-reset-look-again");
+
+      expect(screen.queryByText(text.nothingPendingMessage)).toBeNull();
+      expect(screen.queryByTestId("pending-reset-warning-banner")).toBeNull();
+    },
+  );
 
   it("keeps not knowing when the second look fails too", async () => {
     cancelAnswers({ ok: false, errorCode: "response_lost" });

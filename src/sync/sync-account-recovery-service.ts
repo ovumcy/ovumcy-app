@@ -569,6 +569,27 @@ async function isCommunitySessionRevoked(
 }
 
 /**
+ * Whether a session read that just failed did so because the session is over.
+ * For Ovumcy Cloud that read has already cleared the refused credentials; a
+ * self-hosted server is asked once more. False when it is not known.
+ */
+export async function isSyncSessionOver(
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
+): Promise<boolean> {
+  const secrets = await secretStore.readSyncSecrets();
+  if (preferences.mode === "managed") {
+    return !secrets?.managedAuthSessionToken;
+  }
+  const baseURL = sessionAddressOf(preferences);
+  if (!baseURL || !readSessionTokenFor(secrets, baseURL)) {
+    return true;
+  }
+  return isCommunitySessionRevoked(secretStore, apiClientFactory(baseURL), baseURL);
+}
+
+/**
  * Rotates the account-level recovery code. Requires an authenticated session
  * and the current password as a re-confirmation step (defense against a
  * hijacked session silently rotating the code and locking the legitimate
