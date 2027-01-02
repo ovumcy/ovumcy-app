@@ -497,9 +497,13 @@ describe("a proof that is not sent", () => {
 });
 
 describe("a caller that gives up", () => {
-  const act = (server: Server, signal: AbortSignal) =>
+  const act = (
+    server: Server,
+    signal: AbortSignal,
+    purpose: "delete-account" | "totp-disable" = "delete-account",
+  ) =>
     signIn(server, {
-      purpose: "delete-account",
+      purpose,
       account: { sessionToken: "session" },
       signal,
       action: { method: "DELETE", path: "/account", buildBody: () => ({}) },
@@ -519,6 +523,21 @@ describe("a caller that gives up", () => {
       actionSent: false,
     });
     expect(server.paths()).toEqual(["/auth/opaque/start"]);
+  });
+
+  it("before a restart gets the answer of the first run", async () => {
+    const server = createServer();
+    const closed = new AbortController();
+    const send = server.send.bind(server);
+    server.actionAnswers = [expired()];
+    server.send = async (request) => {
+      if (request.path === "/account") closed.abort();
+      return send(request);
+    };
+    const result = await act(server, closed.signal, "totp-disable");
+    expect(await bodyOf(result)).toEqual({ status: 409, body: { error: "proof_expired" } });
+    expect(result.actionSent).toBe(true);
+    expect(server.paths()).toEqual(["/auth/opaque/start", "/account", "/auth/opaque/start"]);
   });
 
   it("after the action went out still gets its answer", async () => {

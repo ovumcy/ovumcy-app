@@ -13,7 +13,8 @@ type ConfirmationListener = (request: ConfirmationRequest) => void;
 
 let listener: ConfirmationListener | null = null;
 let isPending = false;
-let waitingNotices: (() => void)[] = [];
+let isNoticeOpen = false;
+let waiting: (() => void)[] = [];
 
 export function registerConfirmationListener(next: ConfirmationListener): () => void {
   listener = next;
@@ -33,6 +34,15 @@ export function requestConfirmationOutcome(
   return new Promise<ConfirmationOutcome>((resolve) => {
     if (!listener) {
       resolve("dismiss");
+      return;
+    }
+    if (isPending && isNoticeOpen) {
+      // Nobody has been asked anything yet, so the question comes right after.
+      waiting.unshift(() => {
+        void requestConfirmationOutcome(message, acceptLabel, cancelLabel, neutralLabel).then(
+          resolve,
+        );
+      });
       return;
     }
     if (isPending) {
@@ -57,19 +67,20 @@ export function requestConfirmationOutcome(
 
 function show(to: ConfirmationListener, request: ConfirmationRequest) {
   isPending = true;
+  isNoticeOpen = request.cancelLabel === null;
   to({
     ...request,
     resolve: (outcome) => {
       isPending = false;
       request.resolve(outcome);
       // After whoever asked has gone on: a second question of theirs comes first.
-      setTimeout(showNextNotice, 0);
+      setTimeout(showNext, 0);
     },
   });
 }
 
-function showNextNotice() {
-  if (!isPending) waitingNotices.shift()?.();
+function showNext() {
+  if (!isPending) waiting.shift()?.();
 }
 
 /**
@@ -78,7 +89,7 @@ function showNextNotice() {
  */
 export function requestNotice(message: string, closeLabel: string): Promise<void> {
   return new Promise((resolve) => {
-    waitingNotices.push(() => {
+    waiting.push(() => {
       if (!listener) {
         resolve();
         return;
@@ -90,7 +101,7 @@ export function requestNotice(message: string, closeLabel: string): Promise<void
         resolve: () => resolve(),
       });
     });
-    showNextNotice();
+    showNext();
   });
 }
 
@@ -108,6 +119,6 @@ export function __resetConfirmationListenerForTesting(): void {
   if (__DEV__) {
     listener = null;
     isPending = false;
-    waitingNotices = [];
+    waiting = [];
   }
 }

@@ -133,6 +133,24 @@ describe("confirmation-bridge", () => {
       await Promise.all(notices);
     });
 
+    it("keeps back a question until it is closed, and never answers it", async () => {
+      const delivered = listen();
+      const notice = requestNotice("one", "Done");
+      const later = requestNotice("two", "Done");
+      const asking = requestConfirmation("sure?", "Yes", "No");
+      expect(delivered.map(({ message }) => message)).toEqual(["one"]);
+
+      delivered[0]!.resolve("accept");
+      await notice;
+      await nextTurn();
+      expect(delivered.map(({ message }) => message)).toEqual(["one", "sure?"]);
+      delivered[1]!.resolve("accept");
+      await expect(asking).resolves.toBe(true);
+      await nextTurn();
+      delivered[2]!.resolve("accept");
+      await later;
+    });
+
     it("leaves nothing hanging when nobody can show it", async () => {
       await expect(requestNotice("message", "Done")).resolves.toBeUndefined();
     });

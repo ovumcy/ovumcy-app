@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { MANAGED_CLOUD_ENDPOINTS } from "../test/managed-cloud-endpoint-sweep";
+import { answerFirstSteps } from "../test/opaque-server";
 import { SYNC_ENDPOINTS } from "../test/sync-api-endpoint-sweep";
 import { NEW_TYPED_PASSWORD, TYPED_PASSWORD } from "../test/typed-passwords";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -12,6 +13,13 @@ jest.mock("expo-crypto", () => ({
     jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
 }));
 
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
+
 // Holds the table "Where the app uses the account password" of the data flow map
 // to what the two API clients send.
 
@@ -20,35 +28,43 @@ const DATA_FLOW_MAP = readFileSync(
   "utf8",
 );
 
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 type Sent = { url: string; init: RequestInit };
+const answerNothing: Fetch = async () => new Response("{}", { status: 200 });
+const isFirstStep = ({ url }: Sent) => new URL(url).pathname.startsWith("/auth/opaque/");
 
 /** The methods that send the password, and those that begin a proof or a record of it. */
 async function findPasswordUses<Client>(
   endpoints: Record<string, (client: Client) => Promise<unknown>>,
-  createClient: (fetch: (url: string, init: RequestInit) => Promise<Response>) => Client,
+  createClient: (fetch: Fetch) => Client,
+  createAnswer: () => Fetch = () => answerNothing,
 ): Promise<{ senders: string[]; provers: string[] }> {
   const senders: string[] = [];
   const provers: string[] = [];
   for (const [method, call] of Object.entries(endpoints)) {
     const sent: Sent[] = [];
+    const answer = createAnswer();
     await call(
-      createClient(async (url, init) => {
+      createClient((url, init) => {
         sent.push({ url, init });
-        return new Response("{}", { status: 200 });
+        return answer(url, init);
       }),
     );
-    expect(sent).toHaveLength(1);
-    const { url, init } = sent[0]!;
-    // The URL and the headers never carry one, whichever method it is.
-    const outsideTheBody = `${decodeURIComponent(url)} ${JSON.stringify([
-      ...new Headers(init.headers),
-    ])}`;
-    for (const password of [TYPED_PASSWORD, NEW_TYPED_PASSWORD]) {
-      expect(outsideTheBody).not.toContain(password);
+    const isProver = isFirstStep(sent[0]!);
+    // A first step is followed by the request that it is for.
+    expect(sent.map(isFirstStep)).toEqual(isProver ? [true, false] : [false]);
+    for (const { url, init } of sent) {
+      // The URL and the headers never carry one, whichever method it is.
+      const outsideTheBody = `${decodeURIComponent(url)} ${JSON.stringify([
+        ...new Headers(init.headers),
+      ])}`;
+      for (const password of [TYPED_PASSWORD, NEW_TYPED_PASSWORD]) {
+        expect(outsideTheBody).not.toContain(password);
+      }
     }
-    const body = String(init.body ?? "");
-    if (body.includes(TYPED_PASSWORD) || body.includes(NEW_TYPED_PASSWORD)) senders.push(method);
-    if (new URL(url).pathname.startsWith("/auth/opaque/")) provers.push(method);
+    const bodies = sent.map(({ init }) => String(init.body ?? "")).join("\n");
+    if (bodies.includes(TYPED_PASSWORD) || bodies.includes(NEW_TYPED_PASSWORD)) senders.push(method);
+    if (isProver) provers.push(method);
   }
   return { senders: senders.sort(), provers: provers.sort() };
 }
@@ -61,8 +77,10 @@ function readListedMethods(heading: string): string[] {
 
 describe("the table of the places that use the account password", () => {
   it("lists every request of the sync client that proves or sets a password, and none sends one", async () => {
-    const { senders, provers } = await findPasswordUses(SYNC_ENDPOINTS, (fetch) =>
-      createSyncAPIClient("https://sync.example.test", fetch),
+    const { senders, provers } = await findPasswordUses(
+      SYNC_ENDPOINTS,
+      (fetch) => createSyncAPIClient("https://sync.example.test", fetch),
+      () => answerFirstSteps(answerNothing),
     );
     expect(senders).toEqual([]);
     expect(provers).toHaveLength(13);
