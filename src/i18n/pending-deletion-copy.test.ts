@@ -37,6 +37,12 @@ describe("waiting deletion copy", () => {
     expect(waitingKind(reset, deletion)).toBe(kind);
   });
 
+  it("falls back to English for a language it does not know", () => {
+    expect(selectWaitingCopy(en, "xx" as InterfaceLanguage, "both")).toEqual(
+      selectWaitingCopy(en, "en", "both"),
+    );
+  });
+
   it("says nothing when nothing waits", () => {
     expect(waitingWarning(en, null, null, "en", NOW)).toBe("");
   });

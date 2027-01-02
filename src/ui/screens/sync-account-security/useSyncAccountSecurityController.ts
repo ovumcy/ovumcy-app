@@ -705,10 +705,15 @@ export function useSyncAccountSecurityController({
   // through ended this session, so a session that is over asks for a sign-in.
   // Any other failed read leaves the warning and its "not known" message.
   async function handleLookAgain() {
-    if (!preferences || cancelResetSubmitting || (await refuseForNewSession())) {
+    const waited = waitingKind(pendingReset, pendingDeletion);
+    if (
+      !preferences ||
+      !waited ||
+      cancelResetSubmitting ||
+      (await refuseForNewSession())
+    ) {
       return;
     }
-    const waited = waitingKind(pendingReset, pendingDeletion) ?? "reset";
     const sessionEpoch = readManagedEstablishCount();
     setCancelResetSubmitting(true);
     const status = await loadAccount().catch(() => null);

@@ -254,12 +254,19 @@ describe.each([
     },
   );
 
-  it("keeps not knowing when the second look fails too", async () => {
+  it.each([
+    ["no answer came", false],
+    ["the stored session cannot be read", true],
+  ])("keeps not knowing when the second look fails too: %s", async (_name, isLocked) => {
     cancelAnswers({ ok: false, errorCode: "response_lost" });
-    const read = await open(waiting);
+    const store = createSyncSecretStoreMock(signedIn());
+    const read = await open(waiting, store);
     await cancel();
 
     read.mockResolvedValue(null);
+    if (isLocked) {
+      jest.spyOn(store, "readSyncSecrets").mockRejectedValue(new Error("locked"));
+    }
     await press("pending-reset-look-again");
 
     expect(screen.getByText(text.responseLostMessage)).toBeTruthy();
@@ -285,4 +292,33 @@ describe.each([
     expect(screen.queryByTestId("pending-reset-warning-banner")).toBeNull();
     expect(screen.getByText(text.voidedOldCodeMessage)).toBeTruthy();
   });
+
+  it.each([
+    ["a deletion", OTHER_DELETION],
+    ["nothing", null],
+  ])(
+    "after a change to the earlier account, shows only that %s waits on the next one",
+    async (_name, pendingAccountDeletion) => {
+      const read = await open(waiting);
+      jest.spyOn(totpService, "disableTOTP").mockImplementation(async () => {
+        jest
+          .spyOn(managedSession, "readManagedEstablishCount")
+          .mockReturnValue(7777);
+        read.mockResolvedValue({
+          ...status("nothing")!,
+          ...(pendingAccountDeletion ? { pendingAccountDeletion } : {}),
+        });
+        return { ok: true };
+      });
+      await press("account-security-totp-tab-disable");
+      await press("account-security-totp-disable-submit");
+
+      const nextWarning = waitingWarning(copy, null, OTHER_DELETION, "en");
+      expect(screen.queryByText(nextWarning) !== null).toBe(
+        pendingAccountDeletion !== null,
+      );
+      expect(screen.queryByText(warning())).toBeNull();
+      expect(screen.queryByTestId("pending-reset-outcome-banner")).toBeNull();
+    },
+  );
 });

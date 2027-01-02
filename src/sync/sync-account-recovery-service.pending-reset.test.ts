@@ -351,6 +351,15 @@ describe("whether a session is over after a failed read", () => {
     await expect(read("self_hosted", {}, answer).over).resolves.toBe(expected);
   });
 
+  it("Ovumcy Cloud needs no server client for it", async () => {
+    await expect(
+      isSyncSessionOver(
+        createSyncSecretStoreMock(connectedSecrets()),
+        preferencesFor("managed"),
+      ),
+    ).resolves.toBe(false);
+  });
+
   it("a self-hosted session that is not stored is over, with no call", async () => {
     const { over, getSession } = read("self_hosted", { authSessionToken: null });
     await expect(over).resolves.toBe(true);
