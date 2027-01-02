@@ -31,6 +31,7 @@ import { FeatureCard } from "../../components/FeatureCard";
 import { OfferCard } from "../../components/OfferCard";
 import { CloudPlanManagement } from "./CloudPlanManagement";
 import { CloudPlanPicker } from "./CloudPlanPicker";
+import { useSpokenMessages } from "../../components/speak";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { fontScale, spacing } from "../../theme/tokens";
@@ -217,6 +218,17 @@ export function SettingsSyncSetupSection({
     void onLogin();
   }
 
+  const showsAccountFields = presentation.supportsInlineAccountAuth;
+  const showsRecoveryImport =
+    showsAccountFields && !hasStoredSyncSecrets && activeAccountPane === "restore";
+  useSpokenMessages(
+    preferences.mode === "self_hosted" ? errorPresentation.endpointMessage : "",
+    errorPresentation.deviceLabelMessage,
+    showsAccountFields ? errorPresentation.loginMessage : "",
+    showsAccountFields ? errorPresentation.passwordMessage : "",
+    showsRecoveryImport ? errorPresentation.recoveryPhraseMessage : "",
+  );
+
   const renderStepTitle = (title: string, done: boolean) => (
     <View style={styles.stepTitleRow}>
       <Text style={styles.stepTitle}>{title}</Text>
@@ -285,7 +297,7 @@ export function SettingsSyncSetupSection({
               value={preferences.endpointInput}
             />
             {errorPresentation.endpointMessage ? (
-              <Text style={styles.inlineErrorText}>
+              <Text role="alert" style={styles.inlineErrorText}>
                 {errorPresentation.endpointMessage}
               </Text>
             ) : null}
@@ -307,7 +319,7 @@ export function SettingsSyncSetupSection({
             value={preferences.deviceLabel}
           />
           {errorPresentation.deviceLabelMessage ? (
-            <Text style={styles.inlineErrorText}>
+            <Text role="alert" style={styles.inlineErrorText}>
               {errorPresentation.deviceLabelMessage}
             </Text>
           ) : null}
@@ -451,7 +463,7 @@ export function SettingsSyncSetupSection({
             />
           ) : null}
 
-          {presentation.supportsInlineAccountAuth ? (
+          {showsAccountFields ? (
             <>
               {!hasStoredSyncSecrets ? (
                 <View style={styles.formGroup}>
@@ -500,7 +512,7 @@ export function SettingsSyncSetupSection({
                     value={authLoginValue}
                   />
                   {errorPresentation.loginMessage ? (
-                    <Text style={styles.inlineErrorText}>
+                    <Text role="alert" style={styles.inlineErrorText}>
                       {errorPresentation.loginMessage}
                     </Text>
                   ) : null}
@@ -534,13 +546,13 @@ export function SettingsSyncSetupSection({
                     value={authPasswordValue}
                   />
                   {errorPresentation.passwordMessage ? (
-                    <Text style={styles.inlineErrorText}>
+                    <Text role="alert" style={styles.inlineErrorText}>
                       {errorPresentation.passwordMessage}
                     </Text>
                   ) : null}
                 </View>
 
-                {!hasStoredSyncSecrets && activeAccountPane === "restore" ? (
+                {showsRecoveryImport ? (
                   <View
                     style={styles.recoveryImportCard}
                     testID="settings-sync-recovery-import-block"
@@ -563,7 +575,7 @@ export function SettingsSyncSetupSection({
                         value={recoveryPhraseValue}
                       />
                       {errorPresentation.recoveryPhraseMessage ? (
-                        <Text style={styles.inlineErrorText}>
+                        <Text role="alert" style={styles.inlineErrorText}>
                           {errorPresentation.recoveryPhraseMessage}
                         </Text>
                       ) : null}

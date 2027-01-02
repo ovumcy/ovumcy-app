@@ -12,6 +12,7 @@ import { FeatureCard } from "../../components/FeatureCard";
 import { InlineBackButton } from "../../components/InlineBackButton";
 import { recoveryPhraseInputProps } from "../../components/private-input-props";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
+import { useSpokenMessages } from "../../components/speak";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
@@ -49,6 +50,7 @@ export function JoinAccountScreen({
   const styles = useThemedStyles(createStyles);
   const { devices, diary, leavesOldPlace, problem, waitingLeavesOut } = question;
   const title = diary === "replaced" ? copy.titleReplaced : copy.title;
+  useSpokenMessages(...choice.fields.map(({ message }) => message));
 
   if (isWorking) {
     return (
@@ -142,7 +144,7 @@ export function JoinAccountScreen({
             />
             {field.message ? (
               <Text
-                accessibilityLiveRegion="polite"
+                role={field.tone === "kept" ? "status" : "alert"}
                 style={field.tone === "kept" ? styles.kept : styles.refused}
                 testID={`join-account-code-message-${index}`}
               >

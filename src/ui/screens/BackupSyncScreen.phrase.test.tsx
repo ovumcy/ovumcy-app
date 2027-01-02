@@ -1,5 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 
 import { getPhraseChangeCopy } from "../../i18n/phrase-change-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../i18n/recovery-key-stepup-copy";
@@ -975,7 +976,13 @@ describe("the change with a removal", () => {
     );
     absent("question-phrase-news");
     expect(byID("removal-continue")).toBeEnabled();
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
     await press("removal-also-phrase-toggle");
+    expect(screen.getByText(phraseCopy.removal.nowHint)).toHaveProp("role", "status");
+    expect(announce).toHaveBeenLastCalledWith(phraseCopy.removal.nowHint);
+    announce.mockRestore();
     await press("removal-continue");
     await writeDown();
     await allow();

@@ -157,6 +157,8 @@ Screen reader (VoiceOver on iOS, TalkBack on Android):
    its disabled state.
 6. On backup and sync, the mode picker announces what it switches, and the
    recovery, account, plan, and sync actions each announce a role and a state.
+   Sign in with an empty password twice: the refusal is heard both times, and
+   nothing that was typed is read out with it.
 7. Nothing decorative is in the reading order: the page background, the
    calendar state swatches, and the insights skeleton placeholders are skipped.
 

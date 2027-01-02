@@ -1,5 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 
 import { getJoinAccountCopy } from "../../i18n/join-account-copy";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
@@ -204,6 +205,54 @@ describe("the question on the phone of a signed-in account", () => {
     );
     expect(textOf("sync-current-phrase-input")).toHaveProp("value", PHRASE);
     expect(openConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks what a code or the phrase was refused for, never what was typed", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    announce.mockClear();
+    const timesSpoken = (message: string) =>
+      announce.mock.calls.filter(([text]) => text === message).length;
+    try {
+      adoptAsks(() => ({ ok: true }));
+      await open();
+      await enterPhrase();
+      await screen.findByTestId("join-account-code-0");
+      const type = (index: number, text: string) =>
+        fireEvent.changeText(textOf(`join-account-code-${index}`), text);
+      const keeps = "This is the code of device 1. It stays.";
+
+      await type(0, "phone-co");
+      await type(0, "phone-cod");
+      expect(timesSpoken(copy.problems.mistyped)).toBe(1);
+      expect(textOf("join-account-code-message-0")).toHaveProp("role", "alert");
+      await type(0, "phone-code");
+      expect(timesSpoken(keeps)).toBe(1);
+      expect(textOf("join-account-code-message-0")).toHaveProp("role", "status");
+      await type(0, "phone-co");
+      expect(timesSpoken(copy.problems.mistyped)).toBe(2);
+      // One edit can change what two fields say.
+      await type(0, "phone-code");
+      await type(1, "phone-code");
+      await type(0, "phone-co");
+      expect(timesSpoken(`${copy.problems.mistyped} ${keeps}`)).toBe(1);
+
+      await press("join-account-cancel");
+      const declined = account.stateRun.errors.join_declined;
+      expect(await screen.findByTestId("sync-current-phrase-error")).toHaveProp("role", "alert");
+      expect(timesSpoken(declined)).toBe(1);
+
+      mockAdopt.mockResolvedValue({ ok: false, errorCode: "join_declined" });
+      await press("sync-current-phrase-submit");
+      await waitFor(() => expect(timesSpoken(declined)).toBe(2));
+
+      const all = JSON.stringify(announce.mock.calls);
+      expect(all).not.toContain("phone-co");
+      expect(all).not.toContain(PHRASE);
+    } finally {
+      announce.mockRestore();
+    }
   });
 
   it("holds the question back while an earlier attempt leaves out others", async () => {
