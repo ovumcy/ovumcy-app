@@ -1554,6 +1554,27 @@ describe("a refusal at a field of the sync setup", () => {
     expect(spoken()).toEqual([]);
   });
 
+  it("is not spoken where the account fields are not offered", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection
+          {...base}
+          errorPresentation={{
+            ...base.errorPresentation,
+            deviceLabelMessage: "Refused device.",
+            loginMessage: "Refused login.",
+            passwordMessage: "Refused password.",
+          }}
+          presentation={{ ...base.presentation, supportsInlineAccountAuth: false }}
+        />
+      </AppPreferencesTestProvider>,
+    );
+    expect(await screen.findByText("Refused device.")).toBeTruthy();
+    expect(screen.queryByText("Refused login.")).toBeNull();
+    expect(screen.queryByText("Refused password.")).toBeNull();
+    expect(spoken()).toEqual(["Refused device."]);
+  });
+
   it("is left to its role on web", async () => {
     const platform = jest.replaceProperty(Platform, "OS", "web");
     try {
