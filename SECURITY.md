@@ -119,11 +119,12 @@ follows from that:
   vendor's own diagnostics).
 - **Premium is gated by the managed billing snapshot; the signed-token overlay
   for the purely-local features is shipped but dormant.** All premium features
-  (advanced fertility, extended reports, partner access, reminders,
+  (advanced fertility, extended reports, partner access,
   doctor PDF, advanced insights) are unlocked by a boolean
   entitlement / `has_active_plan` snapshot read from the managed cloud. Local
   device reminder notifications are a free-tier feature derived entirely from
-  on-device data and read no billing state. For the two purely-local
+  on-device data and read no billing state; the snapshot's own `reminders` flag
+  gates nothing. For the two purely-local
   compute features (doctor PDF, advanced insights) a signed hybrid
   (ML-DSA-65 + Ed25519) entitlement-token overlay is implemented and test-covered, and the production
   premium-features loader builds the token gate, but the gate is inert until the
