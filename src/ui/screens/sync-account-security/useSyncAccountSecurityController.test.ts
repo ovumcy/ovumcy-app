@@ -1656,6 +1656,95 @@ describe("useSyncAccountSecurityController", () => {
       expect(readManagedPartnerInviteToken()).toBe("");
     });
 
+    describe("on a self-hosted server", () => {
+      const NEW_CODE = "freshcode000freshcode000freshcod";
+
+      async function regenerateWith(
+        endRevokedSession: () => Promise<{
+          preferences: SyncPreferencesRecord;
+          signedOut: boolean;
+          sessionRevoked?: true;
+        } | null>,
+      ) {
+        const preferences = { ...managedPreferences(), mode: "self_hosted" as const };
+        const storage = createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+        });
+        const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+        jest
+          .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+          .mockResolvedValue(null);
+        jest
+          .spyOn(syncAccountRecoveryService, "regenerateSyncAccountRecoveryCode")
+          .mockResolvedValue({
+            ok: true,
+            recoveryCode: NEW_CODE,
+            preferences,
+            signedOut: false,
+            endRevokedSession,
+          });
+        const { result } = await renderHook(() =>
+          useSyncAccountSecurityController({ storage, syncSecretStore }),
+        );
+        await act(async () => {});
+        stashManagedPartnerInviteToken("invite-1");
+        await act(() => {
+          result.current.setRegeneratePassword("hunter2-hunter2");
+        });
+        let done: Promise<void> = Promise.resolve();
+        await act(async () => {
+          done = result.current.handleRegenerate();
+        });
+        return { result, preferences, finish: () => act(() => done) };
+      }
+
+      it("shows the code while the server is still asked about the session", async () => {
+        let answer: (ended: {
+          preferences: SyncPreferencesRecord;
+          signedOut: boolean;
+        }) => void = () => {};
+        const { result, preferences, finish } = await regenerateWith(
+          () => new Promise((resolve) => { answer = resolve; }),
+        );
+
+        expect(result.current.revealedRecoveryCode).toBe(NEW_CODE);
+        expect(result.current.regenerateStatus).toBe("success");
+        expect(result.current.regenerateSignedOut).toBe(false);
+        expect(result.current.preferences?.setupStatus).toBe("connected");
+
+        answer({ preferences: { ...preferences, setupStatus: "local_ready" }, signedOut: true });
+        await finish();
+
+        expect(result.current.revealedRecoveryCode).toBe(NEW_CODE);
+        expect(result.current.regenerateSignedOut).toBe(true);
+        expect(result.current.preferences?.setupStatus).toBe("local_ready");
+        expect(readManagedPartnerInviteToken()).toBe("");
+      });
+
+      it("says nothing of a sign-out when the session still holds", async () => {
+        const { result, finish } = await regenerateWith(async () => null);
+        await finish();
+
+        expect(result.current.revealedRecoveryCode).toBe(NEW_CODE);
+        expect(result.current.regenerateSignedOut).toBe(false);
+        expect(result.current.preferences?.setupStatus).toBe("connected");
+        expect(readManagedPartnerInviteToken()).toBe("invite-1");
+      });
+
+      it("drops a buffered invite when the revoked session could not be cleared", async () => {
+        const { result, preferences, finish } = await regenerateWith(async () => ({
+          preferences: { ...managedPreferences(), mode: "self_hosted" },
+          signedOut: false,
+          sessionRevoked: true,
+        }));
+        await finish();
+
+        expect(preferences.mode).toBe("self_hosted");
+        expect(result.current.regenerateSignedOut).toBe(false);
+        expect(readManagedPartnerInviteToken()).toBe("");
+      });
+    });
+
     it("reveals the code, then flags the managed sign-out and adopts the cleared preferences", async () => {
       const storage = createLocalAppStorageMock({
         readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),

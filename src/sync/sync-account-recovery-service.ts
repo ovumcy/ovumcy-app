@@ -576,8 +576,13 @@ async function isCommunitySessionRevoked(
  * refresh token of the account on a regeneration, this device's included, so
  * a managed success clears the local managed session and reports `signedOut`;
  * if that local clear fails the code is still returned, with `signedOut:
- * false`. A community server keeps its sessions (left untouched) and deletes
- * pending reset tokens.
+ * false`.
+ *
+ * A self-hosted server revokes every session too, but an older version of it
+ * keeps them, and its answer does not say which it did. So a self-hosted
+ * success leaves the session in place and hands back `endRevokedSession`,
+ * which asks the server. It is a separate step because that question can run
+ * into the request timeout: show the code first, then call it.
  *
  * `code` is the current TOTP code: both servers require it once the account
  * has two-factor on, because a recovery-code reset clears TOTP. It is sent
@@ -600,6 +605,10 @@ export async function regenerateSyncAccountRecoveryCode(
       signedOut: boolean;
       // The local clear of the revoked session failed partway.
       sessionRevoked?: true;
+      // Self-hosted only. Null when the server still honours the session or
+      // could not be asked; a dead session is then cleared by the next call
+      // the server refuses.
+      endRevokedSession?: () => Promise<RevokedSessionSignOut | null>;
     }
   | ({ ok: false; errorCode: RegenerateSyncRecoveryCodeErrorCode } & NotSent)
 > {
@@ -619,6 +628,10 @@ export async function regenerateSyncAccountRecoveryCode(
       ? { currentPassword: input.currentPassword }
       : { currentPassword: input.currentPassword, code };
 
+  // Before the secrets are read: a sign-in or a wipe after this point means the
+  // session on the device is no longer the one this call uses.
+  const wipeEpoch = readSyncWipeEpoch();
+  const sessionEpoch = readManagedEstablishCount();
   const secrets = await secretStore.readSyncSecrets();
   if (!secrets) {
     return { ok: false, errorCode: "not_connected" };
@@ -628,8 +641,6 @@ export async function regenerateSyncAccountRecoveryCode(
     if (!secrets.managedAuthSessionToken) {
       return { ok: false, errorCode: "not_connected" };
     }
-    const wipeEpoch = readSyncWipeEpoch();
-    const sessionEpoch = readManagedEstablishCount();
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const result = await callWithManagedSession(
       secretStore,
@@ -685,6 +696,19 @@ export async function regenerateSyncAccountRecoveryCode(
     recoveryCode: result.result.recoveryCode,
     preferences,
     signedOut: false,
+    endRevokedSession: async () => {
+      const probe = await client.getSession(sessionToken);
+      if (probe.ok || probe.errorCode !== "unauthorized") {
+        return null;
+      }
+      return signOutRevokedSession(
+        storage,
+        secretStore,
+        preferences,
+        wipeEpoch,
+        sessionEpoch,
+      );
+    },
   };
 }
 

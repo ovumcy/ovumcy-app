@@ -45,6 +45,10 @@ export function createAccountServer() {
         maxDevices: 5,
       },
     }),
+    getSession: async () => ({
+      ok: true,
+      session: { login: "account", twoFactorEnabled: false },
+    }),
     getRecoveryKey: async () => ({ ok: false, errorCode: "recovery_package_not_found" }),
     attachDevice: async (session: string, { deviceID }: { deviceID: string }) => {
       attached.set(deviceID, session);

@@ -135,11 +135,17 @@ describeIfLive("a password that stays on the device", () => {
     // The keys of the tablet take the place of the phone's.
     expect(await tablet.upload({ withPassword: true })).toEqual(DONE);
 
-    expect(await phone.makeRecoveryCode()).toEqual(DONE);
+    // A new recovery code ends every session, the one that asked for it too.
+    const signedOut = expect.objectContaining({ ok: true, signedOut: true });
+    expect(await phone.makeRecoveryCode()).toEqual(signedOut);
+    expect(await phone.readDays()).toEqual([DAY]);
+    await phone.signIn(account);
     const { readCode } = await phone.turnOnTwoFactor();
     tablet.person.readCode = readCode;
     await tablet.signIn(account);
-    expect(await phone.makeRecoveryCode()).toEqual(DONE);
+    expect(await phone.makeRecoveryCode()).toEqual(signedOut);
+    expect(await tablet.restore()).toMatchObject({ ok: false });
+    await phone.signIn(account);
     expect(await phone.endAccess(await tablet.readID())).toEqual(DONE);
     expect(await phone.turnOffTwoFactor()).toEqual(DONE);
     // That ended every session of the account.
