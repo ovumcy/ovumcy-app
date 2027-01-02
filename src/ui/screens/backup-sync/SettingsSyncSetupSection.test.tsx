@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
 import { getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
@@ -1471,6 +1471,99 @@ describe("SettingsSyncSetupSection", () => {
         configurable: true,
         value: originalPlatformOS,
       });
+    }
+  });
+});
+
+describe("a refusal at a field of the sync setup", () => {
+  const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+  const base = createBaseProps(viewData);
+  let announce: jest.SpyInstance;
+
+  beforeEach(() => {
+    announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    announce.mockClear();
+  });
+
+  afterEach(() => {
+    announce.mockRestore();
+  });
+
+  const refusedWith = (messages: Partial<typeof base.errorPresentation>) => (
+    <AppPreferencesTestProvider>
+      <SettingsSyncSetupSection
+        {...base}
+        authLoginValue="typed-account-id"
+        authPasswordValue="typed-password"
+        errorPresentation={{ ...base.errorPresentation, ...messages }}
+        preferences={{ ...base.preferences, mode: "self_hosted" }}
+        recoveryPhraseValue="typed recovery phrase"
+      />
+    </AppPreferencesTestProvider>
+  );
+  // The banners above the fields speak too; here only the refusals count.
+  const spoken = () =>
+    announce.mock.calls.map(([text]) => text as string).filter((text) => text.includes("Refused"));
+
+  it.each([
+    "endpointMessage",
+    "deviceLabelMessage",
+    "loginMessage",
+    "passwordMessage",
+    "recoveryPhraseMessage",
+  ] as const)("is spoken each time it appears: %s", async (field) => {
+    const view = await render(refusedWith({}));
+    await fireEvent.press(await screen.findByTestId("settings-sync-account-pane-restore"));
+    expect(spoken()).toEqual([]);
+
+    await view.rerender(refusedWith({ [field]: "Refused." }));
+    expect(screen.getByText("Refused.").props.role).toBe("alert");
+    expect(spoken()).toEqual(["Refused."]);
+
+    await view.rerender(refusedWith({ [field]: "Refused." }));
+    expect(spoken()).toEqual(["Refused."]);
+
+    await view.rerender(refusedWith({}));
+    expect(screen.queryByText("Refused.")).toBeNull();
+    expect(spoken()).toEqual(["Refused."]);
+
+    await view.rerender(refusedWith({ [field]: "Refused." }));
+    expect(spoken()).toEqual(["Refused.", "Refused."]);
+
+    await view.unmount();
+    expect(spoken()).toHaveLength(2);
+    expect(JSON.stringify(announce.mock.calls)).not.toContain("typed");
+  });
+
+  it("is spoken together with the one at another field", async () => {
+    const view = await render(refusedWith({}));
+    await screen.findByTestId("settings-sync-login-input");
+    await view.rerender(
+      refusedWith({ loginMessage: "Refused login.", passwordMessage: "Refused password." }),
+    );
+    expect(spoken()).toEqual(["Refused login. Refused password."]);
+  });
+
+  it("is not spoken while its field is not on the screen", async () => {
+    const view = await render(refusedWith({}));
+    await screen.findByTestId("settings-sync-login-input");
+    await view.rerender(refusedWith({ recoveryPhraseMessage: "Refused." }));
+    expect(screen.queryByText("Refused.")).toBeNull();
+    expect(spoken()).toEqual([]);
+  });
+
+  it("is left to its role on web", async () => {
+    const platform = jest.replaceProperty(Platform, "OS", "web");
+    try {
+      const view = await render(refusedWith({}));
+      await screen.findByTestId("settings-sync-login-input");
+      await view.rerender(refusedWith({ passwordMessage: "Refused." }));
+      expect(screen.getByText("Refused.").props.role).toBe("alert");
+      expect(announce).not.toHaveBeenCalled();
+    } finally {
+      platform.restore();
     }
   });
 });
