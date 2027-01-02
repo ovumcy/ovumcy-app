@@ -1,8 +1,42 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { acceptedPassword } from "../test/accepted-password";
 import {
-  createManagedCloudAPIClient,
+  answerFirstSteps,
+  createCloudOpaqueServer,
+  DRAWN_ACCOUNT_ID,
+  PASSWORD,
+  TICKET,
+  type OpaqueServer,
+} from "../test/opaque-server";
+import {
+  createManagedCloudAPIClient as createBareClient,
   isManagedCloudTransportFailure,
 } from "./managed-cloud-api-client";
+
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
+
+// The first step of a proof is answered by the server's half, so `fetch` sees the
+// actions and every other request only. The account's password is PASSWORD.
+function createManagedCloudAPIClient(
+  baseURL: string,
+  fetch: typeof global.fetch,
+  server: OpaqueServer = createCloudOpaqueServer(),
+) {
+  const answer = fetch as unknown as Parameters<typeof answerFirstSteps>[0];
+  return createBareClient(baseURL, answerFirstSteps(answer, server));
+}
+
+const NEW_PASSWORD = acceptedPassword("eight amber harbours");
+const RECORD = expect.stringMatching(/^[A-Za-z0-9+/]{172}$/) as string;
 
 describe("managed-cloud-api-client", () => {
   it("maps register, session, billing, and sync-session responses", async () => {
@@ -89,7 +123,7 @@ describe("managed-cloud-api-client", () => {
 
     await expect(
       client.register({
-        password: "very-secure-pass",
+        password: NEW_PASSWORD,
       }),
     ).resolves.toEqual({
       ok: true,
@@ -806,7 +840,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     await expect(
-      client.login({ login: "a3f9-0c12-77be-4d01", password: "pw" }),
+      client.login({ login: "a3f9-0c12-77be-4d01", password: PASSWORD }),
     ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 90 });
   });
 
@@ -818,7 +852,7 @@ describe("managed-cloud-api-client", () => {
 
     await expect(
       client.replaceRecoveryKey("managed-session-1", {
-        currentPassword: "pw",
+        currentPassword: PASSWORD,
         recoveryKeyPackage: createSyncSecretsRecord(
           "Pixel 7",
           new Date("2026-03-20T08:00:00.000Z"),
@@ -884,7 +918,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     await expect(
-      client.register({ password: "pw" }),
+      client.register({ password: NEW_PASSWORD }),
     ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 15 });
   });
 
@@ -915,7 +949,7 @@ describe("managed-cloud-api-client", () => {
 
     await expect(
       client.replaceRecoveryKey("managed-session-1", {
-        currentPassword: "pw",
+        currentPassword: PASSWORD,
         recoveryKeyPackage: createSyncSecretsRecord(
           "Pixel 7",
           new Date("2026-03-20T08:00:00.000Z"),
@@ -932,7 +966,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     await expect(
-      client.register({ password: "pw" }),
+      client.register({ password: NEW_PASSWORD }),
     ).resolves.toEqual({ ok: false, errorCode: "generic" });
   });
 
@@ -1228,7 +1262,7 @@ describe("managed-cloud-api-client", () => {
 
     await expect(
       client.upgradeGuestAccount("guest-session-1", {
-        password: "very secure password 12345",
+        password: NEW_PASSWORD,
       }),
     ).resolves.toEqual({
       ok: true,
@@ -1247,11 +1281,12 @@ describe("managed-cloud-api-client", () => {
     expect((call?.[1]?.headers as Headers).get("Authorization")).toBe(
       "Bearer guest-session-1",
     );
-    expect(call?.[1]?.body).toBe(
-      JSON.stringify({
-        password: "very secure password 12345",
-      }),
-    );
+    expect(JSON.parse(String(call?.[1]?.body))).toStrictEqual({
+      login: DRAWN_ACCOUNT_ID,
+      ticket: TICKET,
+      registration_record: RECORD,
+    });
+    expect(String(call?.[1]?.body)).not.toContain(NEW_PASSWORD);
   });
 
   it("maps account-upgrade error keys, including an unrecognized code falling back to generic", async () => {
@@ -1281,6 +1316,13 @@ describe("managed-cloud-api-client", () => {
           headers: { "Content-Type": "application/json" },
         }),
       )
+      // The client starts once more after `registration_failed`.
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "registration_failed" }), {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ error: "rate_limited" }), {
           status: 429,
@@ -1300,11 +1342,12 @@ describe("managed-cloud-api-client", () => {
       "https://managed.example",
       fetch as unknown as typeof global.fetch,
     );
-    const input = { password: "very secure password 12345" };
+    const input = { password: NEW_PASSWORD };
 
+    // The upgrade went out, so this refusal does not prove that nothing was done.
     await expect(client.upgradeGuestAccount("session-1", input)).resolves.toEqual({
       ok: false,
-      errorCode: "unauthorized",
+      errorCode: "proof_used",
     });
     await expect(client.upgradeGuestAccount("session-1", input)).resolves.toEqual({
       ok: false,
@@ -1326,6 +1369,7 @@ describe("managed-cloud-api-client", () => {
       ok: false,
       errorCode: "generic",
     });
+    expect(fetch).toHaveBeenCalledTimes(7);
   });
 
   // Transition tolerance: the managed cloud no longer serves reminder-email
@@ -1383,7 +1427,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     const result = await client.register({
-      password: "very secure password 12345",
+      password: NEW_PASSWORD,
     });
 
     expect(result.ok).toBe(true);
@@ -1394,7 +1438,7 @@ describe("managed-cloud-api-client", () => {
     }
   });
 
-  it("register sends the password only and no account identifier", async () => {
+  it("register sends a record, no password, and the name the server drew", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -1420,13 +1464,16 @@ describe("managed-cloud-api-client", () => {
       fetch as unknown as typeof globalThis.fetch,
     );
 
-    const result = await client.register({ password: "very secure password 12345" });
+    const result = await client.register({ password: NEW_PASSWORD });
 
     expect(fetch.mock.calls[0]?.[0]).toBe("https://managed.example/auth/register");
-    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual({
-      password: "very secure password 12345",
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toStrictEqual({
+      login: DRAWN_ACCOUNT_ID,
+      ticket: TICKET,
+      registration_record: RECORD,
       refresh_supported: true,
     });
+    expect(String(fetch.mock.calls[0]?.[1]?.body)).not.toContain(NEW_PASSWORD);
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.auth.login).toBe("a3f9-0c12-77be-4d01");
@@ -1459,13 +1506,13 @@ describe("managed-cloud-api-client", () => {
       fetch as unknown as typeof globalThis.fetch,
     );
 
-    const result = await client.login({ login: "a3f90c1277be4d01", password: "pw" });
+    const result = await client.login({ login: "a3f90c1277be4d01", password: PASSWORD });
 
     expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual({
       login: "a3f90c1277be4d01",
-      password: "pw",
       refresh_supported: true,
     });
+    expect(String(fetch.mock.calls[0]?.[1]?.body)).not.toContain(PASSWORD);
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.auth.login).toBe("");
@@ -1498,7 +1545,7 @@ describe("managed-cloud-api-client", () => {
 
     const result = await client.login({
       login: "a3f9-0c12-77be-4d01",
-      password: "very secure password 12345",
+      password: PASSWORD,
     });
 
     expect(result.ok).toBe(true);
@@ -1514,28 +1561,30 @@ describe("managed-cloud-api-client", () => {
         headers: { "Content-Type": "application/json" },
       }),
     );
+    const server = createCloudOpaqueServer();
     const client = createManagedCloudAPIClient(
       "https://managed.example/",
       fetch as unknown as typeof globalThis.fetch,
+      server,
     );
 
     const result = await client.changePassword("session-1", {
-      currentPassword: "old password 12345",
-      newPassword: "new password 12345",
+      currentPassword: PASSWORD,
+      newPassword: NEW_PASSWORD,
     });
 
     expect(result).toEqual({ ok: true });
+    expect(server.accepted).toEqual([true]);
     const call = fetch.mock.calls[0];
     expect(call?.[0]).toBe("https://managed.example/auth/change-password");
     expect((call?.[1]?.headers as Headers).get("Authorization")).toBe(
       "Bearer session-1",
     );
-    expect(call?.[1]?.body).toBe(
-      JSON.stringify({
-        current_password: "old password 12345",
-        new_password: "new password 12345",
-      }),
-    );
+    expect(JSON.parse(String(call?.[1]?.body))).toStrictEqual({
+      registration_record: RECORD,
+    });
+    expect(String(call?.[1]?.body)).not.toContain(PASSWORD);
+    expect(String(call?.[1]?.body)).not.toContain(NEW_PASSWORD);
   });
 
   it("maps change-password error keys", async () => {
@@ -1564,24 +1613,28 @@ describe("managed-cloud-api-client", () => {
       fetch as unknown as typeof globalThis.fetch,
     );
 
+    // Found on the phone: nothing is sent, and no answer of the server is used up.
     expect(
       await client.changePassword("session-1", {
         currentPassword: "wrong",
-        newPassword: "new password 12345",
+        newPassword: NEW_PASSWORD,
       }),
-    ).toEqual({ ok: false, errorCode: "invalid_current_password" });
-    expect(
-      await client.changePassword("session-1", {
-        currentPassword: "old password 12345",
-        newPassword: "short",
-      }),
-    ).toEqual({ ok: false, errorCode: "weak_new_password" });
-    expect(
-      await client.changePassword("session-1", {
-        currentPassword: "same",
-        newPassword: "same",
-      }),
-    ).toEqual({ ok: false, errorCode: "new_password_must_differ" });
+    ).toEqual({ ok: false, errorCode: "invalid_current_password", notSent: true });
+    expect(fetch).not.toHaveBeenCalled();
+
+    const input = { currentPassword: PASSWORD, newPassword: NEW_PASSWORD };
+    expect(await client.changePassword("session-1", input)).toEqual({
+      ok: false,
+      errorCode: "proof_refused",
+    });
+    expect(await client.changePassword("session-1", input)).toEqual({
+      ok: false,
+      errorCode: "weak_new_password",
+    });
+    expect(await client.changePassword("session-1", input)).toEqual({
+      ok: false,
+      errorCode: "new_password_must_differ",
+    });
   });
 
   it("forgot-password returns reset token; maps generic recovery credential error", async () => {
@@ -1666,22 +1719,23 @@ describe("managed-cloud-api-client", () => {
     expect(
       await client.resetPassword({
         resetToken: "reset-token-1",
-        newPassword: "new password 12345",
+        newPassword: NEW_PASSWORD,
       }),
     ).toEqual({
       ok: true,
       result: { recoveryCode: "rotated1234rotated1234rotated123" },
     });
+    expect(String(fetch.mock.calls[0]?.[1]?.body)).not.toContain(NEW_PASSWORD);
     expect(
       await client.resetPassword({
         resetToken: "bad-token",
-        newPassword: "new password 12345",
+        newPassword: NEW_PASSWORD,
       }),
     ).toEqual({ ok: false, errorCode: "invalid_reset_token" });
     expect(
       await client.resetPassword({
         resetToken: "reset-token-1",
-        newPassword: "short",
+        newPassword: NEW_PASSWORD,
       }),
     ).toEqual({ ok: false, errorCode: "weak_new_password" });
   });
@@ -1707,7 +1761,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     const ok = await client.regenerateRecoveryCode("session-1", {
-      currentPassword: "very secure password 12345",
+      currentPassword: PASSWORD,
     });
     expect(ok).toEqual({
       ok: true,
@@ -1720,15 +1774,17 @@ describe("managed-cloud-api-client", () => {
     expect((call?.[1]?.headers as Headers).get("Authorization")).toBe(
       "Bearer session-1",
     );
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
-      current_password: "very secure password 12345",
-    });
+    expect(JSON.parse(String(call?.[1]?.body))).toStrictEqual({});
 
     expect(
       await client.regenerateRecoveryCode("session-1", {
         currentPassword: "wrong",
       }),
-    ).toEqual({ ok: false, errorCode: "invalid_current_password" });
+    ).toEqual({ ok: false, errorCode: "invalid_current_password", notSent: true });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(
+      await client.regenerateRecoveryCode("session-1", { currentPassword: PASSWORD }),
+    ).toEqual({ ok: false, errorCode: "proof_refused" });
   });
 
   it("regenerate-recovery-code sends the TOTP code in the body and maps totp_replayed", async () => {
@@ -1752,21 +1808,20 @@ describe("managed-cloud-api-client", () => {
     );
 
     await client.regenerateRecoveryCode("session-1", {
-      currentPassword: "very secure password 12345",
+      currentPassword: PASSWORD,
       code: "123456",
     });
     const call = fetch.mock.calls[0];
     expect(call?.[0]).toBe(
       "https://managed.example/auth/recovery-code/regenerate",
     );
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
-      current_password: "very secure password 12345",
+    expect(JSON.parse(String(call?.[1]?.body))).toStrictEqual({
       code: "123456",
     });
 
     expect(
       await client.regenerateRecoveryCode("session-1", {
-        currentPassword: "very secure password 12345",
+        currentPassword: PASSWORD,
         code: "123456",
       }),
     ).toEqual({ ok: false, errorCode: "totp_replayed" });
@@ -1810,7 +1865,7 @@ describe("managed-cloud-api-client", () => {
 
     const result = await client.login({
       login: "a3f9-0c12-77be-4d01",
-      password: "very secure password",
+      password: PASSWORD,
     });
 
     // Nobody is signed in yet, so the answer says nothing about what the plan allows.
@@ -1850,7 +1905,7 @@ describe("managed-cloud-api-client", () => {
       "https://managed.example/",
       fetch as unknown as typeof globalThis.fetch,
     );
-    expect(await client.login({ login: "a3f9-0c12-77be-4d01", password: "pw" })).toEqual({
+    expect(await client.login({ login: "a3f9-0c12-77be-4d01", password: PASSWORD })).toEqual({
       ok: false,
       errorCode: "invalid_response",
     });
@@ -1873,7 +1928,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     const result = await client.startTOTPEnrollment("managed-session-1", {
-      currentPassword: "very secure password",
+      currentPassword: PASSWORD,
     });
 
     expect(result).toEqual({
@@ -1965,7 +2020,7 @@ describe("managed-cloud-api-client", () => {
               code: "123456",
             })
           : await client.disableTOTP("managed-session-1", {
-              currentPassword: "very secure password",
+              currentPassword: PASSWORD,
               code: "123456",
             });
 
@@ -1986,7 +2041,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     const result = await client.disableTOTP("managed-session-1", {
-      currentPassword: "very secure password",
+      currentPassword: PASSWORD,
       code: "123456",
     });
 
@@ -2443,22 +2498,25 @@ describe("managed-cloud-api-client", () => {
           status: 200,
         }),
     );
+    const server = createCloudOpaqueServer();
     const client = createManagedCloudAPIClient(
       "https://managed.example/",
       fetch as unknown as typeof globalThis.fetch,
+      server,
     );
 
     await expect(
       client.deleteAccount("managed-session-1", {
-        currentPassword: "very secure password 12345",
+        currentPassword: PASSWORD,
       }),
     ).resolves.toEqual({ ok: true });
     await expect(
       client.deleteAccount("managed-session-1", {
-        currentPassword: "very secure password 12345",
+        currentPassword: PASSWORD,
         code: "123456",
       }),
     ).resolves.toEqual({ ok: true });
+    expect(server.accepted).toEqual([true, true]);
 
     const [passwordOnly, withCode] = fetch.mock.calls;
     expect(passwordOnly?.[0]).toBe("https://managed.example/account");
@@ -2466,17 +2524,15 @@ describe("managed-cloud-api-client", () => {
     expect((passwordOnly?.[1]?.headers as Headers).get("Content-Type")).toBe(
       "application/json",
     );
-    expect(JSON.parse(String(passwordOnly?.[1]?.body))).toEqual({
-      current_password: "very secure password 12345",
-    });
-    expect(JSON.parse(String(withCode?.[1]?.body))).toEqual({
-      current_password: "very secure password 12345",
+    expect(JSON.parse(String(passwordOnly?.[1]?.body))).toStrictEqual({});
+    expect(JSON.parse(String(withCode?.[1]?.body))).toStrictEqual({
       code: "123456",
     });
   });
 
   it.each([
-    [401, "invalid_current_password", "invalid_current_password"],
+    // The password was right for the phone, and the server refused all the same.
+    [401, "invalid_current_password", "proof_refused"],
     [401, "totp_invalid_code", "totp_invalid_code"],
     [401, "totp_replayed", "totp_replayed"],
     [429, "rate_limited", "rate_limited"],
@@ -2499,7 +2555,7 @@ describe("managed-cloud-api-client", () => {
 
       await expect(
         client.deleteAccount("managed-session-1", {
-          currentPassword: "very secure password 12345",
+          currentPassword: PASSWORD,
           code: "123456",
         }),
       ).resolves.toEqual({ ok: false, errorCode: expected });
@@ -2576,7 +2632,7 @@ describe("managed-cloud-api-client", () => {
     );
 
     await expect(
-      client.login({ login: "a3f9-0c12-77be-4d01", password: "very-secure-pass" }),
+      client.login({ login: "a3f9-0c12-77be-4d01", password: PASSWORD }),
     ).resolves.toEqual({
       ok: true,
       auth: expect.objectContaining({
@@ -2620,7 +2676,7 @@ describe("managed-cloud-api-client", () => {
 
     const result = await client.login({
       login: "a3f9-0c12-77be-4d01",
-      password: "very-secure-pass",
+      password: PASSWORD,
     });
 
     if (!result.ok) {
@@ -2698,7 +2754,7 @@ describe("managed-cloud-api-client", () => {
       );
 
       await expect(
-        client.login({ login: "a3f9-0c12-77be-4d01", password: "pw" }),
+        client.login({ login: "a3f9-0c12-77be-4d01", password: PASSWORD }),
       ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
     },
   );
@@ -2720,7 +2776,7 @@ describe("managed-cloud-api-client", () => {
 
     const result = await client.login({
       login: "a3f9-0c12-77be-4d01",
-      password: "pw",
+      password: PASSWORD,
     });
     expect(result.ok).toBe(true);
   });

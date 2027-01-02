@@ -48,7 +48,11 @@ import * as settingsStateService from "./settings-state-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import { writeNewManagedSession } from "../sync/managed-session-refresh-service";
 import { runAsWebPlatform } from "../test/lan-http-platform";
-import { answerFirstSteps, createOpaqueServer } from "../test/opaque-server";
+import {
+  answerFirstSteps,
+  createOpaqueServer,
+  putFirstStepsInFrontOfFetch,
+} from "../test/opaque-server";
 
 jest.mock("../security/platform-scrypt", () => ({
   scryptBytes: jest.requireActual("../test/opaque-server").stretchForTest,
@@ -152,6 +156,7 @@ describe("connectBackupSyncAccount managed plan refresh", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
       ) as typeof fetch;
+    putFirstStepsInFrontOfFetch();
 
     const result = await connectBackupSyncAccount(
       storage,
@@ -233,6 +238,7 @@ describe("connectBackupSyncAccount managed plan refresh", () => {
         ),
       )
       .mockRejectedValueOnce(new Error("network down")) as typeof fetch;
+    putFirstStepsInFrontOfFetch();
 
     const result = await connectBackupSyncAccount(
       storage,
@@ -297,6 +303,7 @@ describe("connectBackupSyncAccount managed plan refresh", () => {
         }),
       );
     global.fetch = fetchMock as typeof fetch;
+    putFirstStepsInFrontOfFetch();
 
     const result = await connectBackupSyncAccount(
       storage,
@@ -855,6 +862,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
     ) as typeof fetch;
+    putFirstStepsInFrontOfFetch();
 
     const result = await upgradeBackupSyncGuestAccount(
       storage,
@@ -878,7 +886,8 @@ describe("upgradeBackupSyncGuestAccount", () => {
     // Still connected — upgrade never revokes or reissues the session.
     expect(result.state.hasSyncSession).toBe(true);
 
-    const upgradeCall = (global.fetch as jest.Mock).mock.calls[0];
+    const [firstStep, upgradeCall] = (global.fetch as jest.Mock).mock.calls;
+    expect(String(firstStep[0])).toContain("/auth/opaque/register");
     expect(String(upgradeCall[0])).toContain("/account/upgrade");
     expect((upgradeCall[1]?.headers as Headers).get("Authorization")).toBe(
       "Bearer guest-session-1",
@@ -1243,6 +1252,7 @@ describe("connectBackupSyncAccount additional branches", () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
     ) as typeof fetch;
+    putFirstStepsInFrontOfFetch("very-secure-pass");
 
     const result = await connectBackupSyncAccount(
       storage,

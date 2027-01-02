@@ -21,7 +21,13 @@ import {
 } from "../../services/settings-view-service";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
-import { answerFirstSteps, createOpaqueServer } from "../../test/opaque-server";
+import {
+  answerFirstSteps,
+  createOpaqueServer,
+  DRAWN_ACCOUNT_ID,
+  putFirstStepsInFrontOfFetch,
+  TICKET,
+} from "../../test/opaque-server";
 import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
@@ -2989,9 +2995,8 @@ describe("BackupSyncScreen", () => {
     const deleteCall = jest
       .mocked(global.fetch)
       .mock.calls.find(([, init]) => init?.method === "DELETE");
-    expect(JSON.parse(String(deleteCall?.[1]?.body))).toEqual({
-      current_password: "very secure password 12345",
-    });
+    expect(deleteCall?.[1]?.body).toBe("{}");
+    expect(new Headers(deleteCall?.[1]?.headers).has("Ovumcy-Proof")).toBe(true);
     expect(mockReplace).toHaveBeenCalledWith(
       expect.stringContaining("/onboarding?reset="),
     );
@@ -3319,6 +3324,7 @@ describe("BackupSyncScreen", () => {
           recovery_code: "fresh1234fresh1234fresh1234fresh",
         }),
       ) as unknown as typeof fetch;
+      putFirstStepsInFrontOfFetch();
 
       await fireEvent.press(screen.getByTestId("backup-sync-guest-upgrade-submit-button"));
 
@@ -3338,10 +3344,14 @@ describe("BackupSyncScreen", () => {
       // but the reveal must stay visible regardless (see GuestUpgradeSection).
       expect(screen.queryByTestId("backup-sync-guest-upgrade-cta")).toBeNull();
 
-      const upgradeCall = (global.fetch as jest.Mock).mock.calls[0];
+      const upgradeCall = (global.fetch as jest.Mock).mock.calls[1];
       expect(String(upgradeCall[0])).toContain("/account/upgrade");
       const upgradeBody = JSON.parse(String(upgradeCall[1]?.body));
-      expect(upgradeBody).toEqual({ password: "very secure password 12345" });
+      expect(upgradeBody).toEqual({
+        login: DRAWN_ACCOUNT_ID,
+        ticket: TICKET,
+        registration_record: expect.any(String),
+      });
       expect((upgradeCall[1]?.headers as Headers).get("Authorization")).toBe(
         "Bearer guest-session-1",
       );
@@ -3395,6 +3405,7 @@ describe("BackupSyncScreen", () => {
             },
           }),
         ) as unknown as typeof fetch;
+      putFirstStepsInFrontOfFetch();
 
       await fireEvent.press(screen.getByTestId("backup-sync-guest-upgrade-submit-button"));
 
@@ -3598,6 +3609,7 @@ describe("BackupSyncScreen", () => {
         }
         return billingFetch(input, init);
       }) as typeof fetch;
+      putFirstStepsInFrontOfFetch("owner password 12345");
       mockOpenConfirmation.mockResolvedValue(true);
       mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
 
@@ -3656,7 +3668,10 @@ describe("BackupSyncScreen", () => {
       expect(phrase.split(" ")).toHaveLength(12);
       expect(phrase).toBe(candidate);
       expect(rotationBodies).toEqual([
-        expect.objectContaining({ current_password: "owner password 12345" }),
+        {
+          recovery_key_package: expect.any(Object),
+          expected_phrase_fingerprint_hex: expect.any(String),
+        },
       ]);
       const stored = await ownerSecretStore.readSyncSecrets();
       expect(unwrapMasterKeyWithRecoveryPhrase(phrase, stored!.wrappedKey)).toBe(
@@ -3745,6 +3760,7 @@ async function confirmDeletionWithPassword(password: string) {
     password,
   );
   expect(screen.queryByTestId("sync-delete-account-stepup-code")).toBeNull();
+  putFirstStepsInFrontOfFetch(password);
   await fireEvent.press(screen.getByTestId("sync-delete-account-stepup-confirm"));
 }
 

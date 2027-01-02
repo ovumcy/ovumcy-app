@@ -20,7 +20,7 @@ import { writeNewSelfHostedSession } from "../../sync/managed-session-refresh-se
 import { readSyncWipeEpoch } from "../../sync/sync-wipe-epoch";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
-import { answerFirstSteps, createOpaqueServer } from "../../test/opaque-server";
+import { answerFirstStepsOfBoth } from "../../test/opaque-server";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { BackupSyncScreen } from "./BackupSyncScreen";
 
@@ -239,7 +239,7 @@ function installServers(
     return answer(url, method, body);
   };
   global.fetch = jest.fn(
-    answerFirstSteps(servers, createOpaqueServer("made-up password")),
+    answerFirstStepsOfBoth(servers, "made-up password"),
   ) as unknown as typeof fetch;
 
   return {

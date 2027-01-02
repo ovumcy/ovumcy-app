@@ -9,7 +9,7 @@ import {
   createInMemorySecureStoreBackend,
   type InMemorySecureStoreBackend,
 } from "../test/secure-store-inventory";
-import { answerFirstSteps } from "../test/opaque-server";
+import { answerFirstStepsOfBoth } from "../test/opaque-server";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { createSyncAPIClient } from "./sync-api-client";
@@ -131,7 +131,7 @@ function createRecordingServers(run: string[]) {
     },
   };
 
-  const withProofs = answerFirstSteps(async (input, init) => {
+  const withProofs = answerFirstStepsOfBoth(async (input, init) => {
     const url = new URL(input);
     const method = init.method ?? "GET";
     const body = typeof init.body === "string" ? init.body : "";
@@ -328,7 +328,8 @@ describe("protocol v1 with the switch off", () => {
       "keep ovumcy.sync-secrets cbafca3473bd",
       "forget ovumcy.device-keys-v2",
       "-- register",
-      "POST managed.ovumcy.cloud/auth/register no token a84bd8ac42d8",
+      "POST managed.ovumcy.cloud/auth/opaque/register no token 9c9548c12f4d",
+      "POST managed.ovumcy.cloud/auth/register no token 96a3566b25c5",
       "keep ovumcy.sync-secrets 1fce103fb284",
       "-- first upload",
       "GET managed.ovumcy.cloud/auth/session Bearer cloud-session",
@@ -351,7 +352,8 @@ describe("protocol v1 with the switch off", () => {
       "keep ovumcy.sync-secrets 7b6b56f4ab26",
       "GET sync.ovumcy.cloud/sync/blob Bearer sync-session",
       "-- sign in to another account",
-      "POST managed.ovumcy.cloud/auth/login no token 32f665ec22b6",
+      "POST managed.ovumcy.cloud/auth/opaque/start no token 956091b62f4b",
+      "POST managed.ovumcy.cloud/auth/login no token with a proof 4b246473bfa1",
       "keep ovumcy.sync-secrets fe3159fed3ed",
       "-- kept: ovumcy.sync-secrets",
       "-- preferences ad3f82093198",

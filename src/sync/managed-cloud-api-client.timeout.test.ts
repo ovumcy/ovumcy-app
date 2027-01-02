@@ -1,3 +1,4 @@
+import { answerFirstSteps, createCloudOpaqueServer, PASSWORD } from "../test/opaque-server";
 import {
   createManagedCloudAPIClient,
   isManagedCloudTransportFailure,
@@ -6,12 +7,48 @@ import {
 import { MANAGED_CLOUD_ENDPOINTS } from "../test/managed-cloud-endpoint-sweep";
 
 jest.mock("expo/fetch", () => ({ fetch: jest.fn() }));
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
 
 const BASE_URL = "https://cloud.example.test/api";
+/** Without a path: the server's half knows its routes from the root. */
+const ORIGIN = "https://cloud.example.test";
 
 function never(): Promise<never> {
   return new Promise<never>(() => undefined);
 }
+
+/** The work on the phone yields to timers, so the deadline starts only once a request is out. */
+async function untilSent(fetch: jest.Mock): Promise<void> {
+  for (let step = 0; step < 100 && fetch.mock.calls.length === 0; step += 1) {
+    await jest.advanceTimersByTimeAsync(1);
+  }
+  expect(fetch).toHaveBeenCalledTimes(1);
+}
+
+/** The endpoints whose action comes after a first step. */
+const TWO_STEP_ENDPOINTS = [
+  "register",
+  "login",
+  "deleteAccount",
+  "changePassword",
+  "resetPassword",
+  "cancelPendingPasswordReset",
+  "regenerateRecoveryCode",
+  "replaceRecoveryKey",
+  "issueStatePermission",
+  "startTOTPEnrollment",
+  "disableTOTP",
+  "upgradeGuestAccount",
+] as const;
 
 describe("managed-cloud-api-client request timeout", () => {
   beforeEach(() => {
@@ -22,11 +59,13 @@ describe("managed-cloud-api-client request timeout", () => {
     jest.useRealTimers();
   });
 
+  // For a two-step endpoint this is its first step.
   describe.each(Object.entries(MANAGED_CLOUD_ENDPOINTS))("%s", (_name, call) => {
     it("aborts the request and reports network_failed when it outlives the timeout", async () => {
       const fetch = jest.fn((_url: string, _init: RequestInit) => never());
 
       const pending = call(createManagedCloudAPIClient(BASE_URL, fetch));
+      await untilSent(fetch);
       await jest.advanceTimersByTimeAsync(MANAGED_CLOUD_REQUEST_TIMEOUT_MS);
 
       await expect(pending).resolves.toEqual(
@@ -35,6 +74,24 @@ describe("managed-cloud-api-client request timeout", () => {
       expect(fetch.mock.calls[0]![1].signal?.aborted).toBe(true);
     });
   });
+
+  it.each(TWO_STEP_ENDPOINTS)(
+    "aborts the action of %s and reports it as sent when it outlives the timeout",
+    async (name) => {
+      const fetch = jest.fn((_url: string, _init: RequestInit) => never());
+      const client = createManagedCloudAPIClient(
+        ORIGIN,
+        answerFirstSteps(fetch, createCloudOpaqueServer(PASSWORD)),
+      );
+
+      const pending = MANAGED_CLOUD_ENDPOINTS[name](client);
+      await untilSent(fetch);
+      await jest.advanceTimersByTimeAsync(MANAGED_CLOUD_REQUEST_TIMEOUT_MS);
+
+      await expect(pending).resolves.toEqual({ ok: false, errorCode: "network_failed" });
+      expect(fetch.mock.calls[0]![1].signal?.aborted).toBe(true);
+    },
+  );
 
   it("keeps the request open until the deadline", async () => {
     const fetch = jest.fn((_url: string, _init: RequestInit) => never());
@@ -136,11 +193,15 @@ describe("managed-cloud-api-client server error classification", () => {
     [
       "a recovery-key rotation",
       (c: ReturnType<typeof createManagedCloudAPIClient>) =>
-        c.replaceRecoveryKey("s", { recoveryKeyPackage: {} } as never),
+        c.replaceRecoveryKey("s", {
+          recoveryKeyPackage: {},
+          currentPassword: PASSWORD,
+        } as never),
     ],
     [
       "an account deletion",
-      (c: ReturnType<typeof createManagedCloudAPIClient>) => c.deleteAccount("s", {} as never),
+      (c: ReturnType<typeof createManagedCloudAPIClient>) =>
+        c.deleteAccount("s", { currentPassword: PASSWORD }),
     ],
   ])(
     "keeps a 500 on %s, a write that may have committed, as network_failed",
@@ -148,10 +209,13 @@ describe("managed-cloud-api-client server error classification", () => {
       const fetch = jest.fn(
         async () => new Response(JSON.stringify({ error: "internal_error" }), { status: 500 }),
       );
-
-      await expect(call(createManagedCloudAPIClient(BASE_URL, fetch))).resolves.toEqual(
-        expect.objectContaining({ ok: false, errorCode: "network_failed" }),
+      const client = createManagedCloudAPIClient(
+        ORIGIN,
+        answerFirstSteps(fetch, createCloudOpaqueServer(PASSWORD)),
       );
+
+      await expect(call(client)).resolves.toEqual({ ok: false, errorCode: "network_failed" });
+      expect(fetch).toHaveBeenCalledTimes(1);
     },
   );
 

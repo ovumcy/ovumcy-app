@@ -125,8 +125,11 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
  * A `fetch` with the server's half in front: the first steps are answered here, and every
  * other request goes on to `answer`.
  */
-export function answerFirstSteps(answer: Fetch, server: OpaqueServer = createOpaqueServer()): Fetch {
-  return async (url, init) => {
+export function answerFirstSteps(
+  answer: Fetch,
+  server: OpaqueServer = createOpaqueServer(),
+): (url: string, init?: RequestInit) => Promise<Response> {
+  return async (url, init = {}) => {
     const { pathname: path } = new URL(url);
     const request: ProofRequest = {
       method: init.method as ProofRequest["method"],
@@ -138,4 +141,21 @@ export function answerFirstSteps(answer: Fetch, server: OpaqueServer = createOpa
     server.actionAnswers = [await answer(url, init)];
     return server.send({ ...request, ...(proof === null ? {} : { proof }) });
   };
+}
+
+/** The same in front of a fake that is an own server and the cloud in one. */
+export function answerFirstStepsOfBoth(
+  answer: Fetch,
+  password = PASSWORD,
+): ReturnType<typeof answerFirstSteps> {
+  const ownServer = answerFirstSteps(answer, createOpaqueServer(password));
+  const cloud = answerFirstSteps(answer, createCloudOpaqueServer(password));
+  return (url, init) =>
+    (new URL(url).host === "managed.ovumcy.cloud" ? cloud : ownServer)(url, init);
+}
+
+/** Puts both servers' first steps in front of the `fetch` that a test has installed. */
+export function putFirstStepsInFrontOfFetch(password = PASSWORD): void {
+  const answer = global.fetch as unknown as Fetch;
+  global.fetch = jest.fn(answerFirstStepsOfBoth(answer, password)) as unknown as typeof fetch;
 }

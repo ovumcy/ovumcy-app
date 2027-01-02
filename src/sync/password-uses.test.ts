@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { MANAGED_CLOUD_ENDPOINTS } from "../test/managed-cloud-endpoint-sweep";
-import { answerFirstSteps } from "../test/opaque-server";
+import {
+  answerFirstSteps,
+  createCloudOpaqueServer,
+  createOpaqueServer,
+  type OpaqueServer,
+} from "../test/opaque-server";
 import { SYNC_ENDPOINTS } from "../test/sync-api-endpoint-sweep";
 import { NEW_TYPED_PASSWORD, TYPED_PASSWORD } from "../test/typed-passwords";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -33,17 +38,28 @@ type Sent = { url: string; init: RequestInit };
 const answerNothing: Fetch = async () => new Response("{}", { status: 200 });
 const isFirstStep = ({ url }: Sent) => new URL(url).pathname.startsWith("/auth/opaque/");
 
-/** The methods that send the password, and those that begin a proof or a record of it. */
-async function findPasswordUses<Client>(
+/** The name of every field of a request body, at any depth. */
+function readFieldNames(body: RequestInit["body"]): string[] {
+  const names: string[] = [];
+  JSON.parse(String(body ?? "{}"), (name, value: unknown) => {
+    names.push(name);
+    return value;
+  });
+  return names;
+}
+
+/** The methods that begin a proof or a record of the password. None may send it. */
+async function findPasswordProvers<Client>(
   endpoints: Record<string, (client: Client) => Promise<unknown>>,
   createClient: (fetch: Fetch) => Client,
-  createAnswer: () => Fetch = () => answerNothing,
-): Promise<{ senders: string[]; provers: string[] }> {
+  createServer: () => OpaqueServer,
+): Promise<string[]> {
   const senders: string[] = [];
+  const passwordFields: string[] = [];
   const provers: string[] = [];
   for (const [method, call] of Object.entries(endpoints)) {
     const sent: Sent[] = [];
-    const answer = createAnswer();
+    const answer = answerFirstSteps(answerNothing, createServer());
     await call(
       createClient((url, init) => {
         sent.push({ url, init });
@@ -64,9 +80,15 @@ async function findPasswordUses<Client>(
     }
     const bodies = sent.map(({ init }) => String(init.body ?? "")).join("\n");
     if (bodies.includes(TYPED_PASSWORD) || bodies.includes(NEW_TYPED_PASSWORD)) senders.push(method);
+    for (const { init } of sent) {
+      const fields = readFieldNames(init.body).filter((name) => /password/i.test(name));
+      passwordFields.push(...fields.map((name) => `${method}: ${name}`));
+    }
     if (isProver) provers.push(method);
   }
-  return { senders: senders.sort(), provers: provers.sort() };
+  expect(senders).toEqual([]);
+  expect(passwordFields).toEqual([]);
+  return provers.sort();
 }
 
 /** The methods in the first column of the table under this heading. */
@@ -77,21 +99,22 @@ function readListedMethods(heading: string): string[] {
 
 describe("the table of the places that use the account password", () => {
   it("lists every request of the sync client that proves or sets a password, and none sends one", async () => {
-    const { senders, provers } = await findPasswordUses(
+    const provers = await findPasswordProvers(
       SYNC_ENDPOINTS,
       (fetch) => createSyncAPIClient("https://sync.example.test", fetch),
-      () => answerFirstSteps(answerNothing),
+      createOpaqueServer,
     );
-    expect(senders).toEqual([]);
     expect(provers).toHaveLength(13);
     expect(readListedMethods("Self-hosted sync server")).toEqual(provers);
   });
 
-  it("lists every request of the cloud client that carries a password", async () => {
-    const { senders } = await findPasswordUses(MANAGED_CLOUD_ENDPOINTS, (fetch) =>
-      createManagedCloudAPIClient("https://cloud.example.test", fetch),
+  it("lists every request of the cloud client that proves or sets a password, and none sends one", async () => {
+    const provers = await findPasswordProvers(
+      MANAGED_CLOUD_ENDPOINTS,
+      (fetch) => createManagedCloudAPIClient("https://cloud.example.test", fetch),
+      createCloudOpaqueServer,
     );
-    expect(senders).toHaveLength(12);
-    expect(readListedMethods("Ovumcy Cloud account service")).toEqual(senders);
+    expect(provers).toHaveLength(12);
+    expect(readListedMethods("Ovumcy Cloud account service")).toEqual(provers);
   });
 });

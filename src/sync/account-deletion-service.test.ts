@@ -311,10 +311,11 @@ describe("deleteOvumcyAccount", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(deleteAccount).toHaveBeenCalledWith("managed-session-1", {
-      currentPassword: "very secure password 12345",
-      code: "123456",
-    });
+    expect(deleteAccount).toHaveBeenCalledWith(
+      "managed-session-1",
+      { currentPassword: "very secure password 12345", code: "123456" },
+      { signal: undefined },
+    );
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(readManagedPartnerInviteToken()).toBe("");
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
@@ -615,7 +616,9 @@ describe("deleteOvumcyAccount", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(deleteAccount).toHaveBeenCalledWith("managed-session-1", undefined);
+    expect(deleteAccount).toHaveBeenCalledWith("managed-session-1", undefined, {
+      signal: undefined,
+    });
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
     expect(backend.keys()).toEqual(storageOwnedKeys);
   });
@@ -957,9 +960,11 @@ describe("deleteOvumcyAccount managed session renewal", () => {
 
     expect(result).toEqual({ ok: true });
     expectRefreshesShareOneRetryKey(refreshSession, "refresh-1", 1);
-    expect(deleteAccount).toHaveBeenCalledWith("fresh-session", {
-      currentPassword: "very secure password 12345",
-    });
+    expect(deleteAccount).toHaveBeenCalledWith(
+      "fresh-session",
+      { currentPassword: "very secure password 12345" },
+      { signal: undefined },
+    );
     expect(
       refreshSession.mock.invocationCallOrder[0],
     ).toBeLessThan(deleteAccount.mock.invocationCallOrder[0]!);

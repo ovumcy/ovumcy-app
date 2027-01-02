@@ -283,7 +283,7 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
     ["invalid_current_password", "invalid_current_password"],
     ["no_pending_password_reset", "no_pending_password_reset"],
     ["rate_limited", "rate_limited"],
-    ["app_update_required", mode === "managed" ? "generic" : "app_update_required"],
+    ["app_update_required", "app_update_required"],
     ["network_failed", "response_lost"],
     ["invalid_response", "response_lost"],
   ])("maps %s to %s and stays signed in", async (errorCode, expected) => {

@@ -5,6 +5,7 @@ import { createAccountServer } from "./account-server";
 import { type AppDevice, createAccount, createAppDevice, dayOf } from "./app-device";
 import { encodeBase32 } from "./authenticator";
 import { FULL_DIARY, readFullDiary, writeFullDiary } from "./full-diary";
+import { answerFirstSteps, createCloudOpaqueServer } from "./opaque-server";
 import { LOST } from "./sync-state-server";
 
 jest.mock("expo/fetch", () => ({ fetch: jest.fn() }));
@@ -304,7 +305,7 @@ describe("a device of the tests", () => {
 
   it.each([
     ["an own server", {}, "http://127.0.0.1:1/auth/opaque/start"],
-    ["the cloud", { cloudURL: "http://127.0.0.1:2" }, "http://127.0.0.1:2/auth/login"],
+    ["the cloud", { cloudURL: "http://127.0.0.1:2" }, "http://127.0.0.1:2/auth/opaque/start"],
   ])("has the network that it is given, for %s", async (_name, options, address) => {
     // As in a suite with a client of its own, which loads the network before any device.
     expect(jest.requireMock("expo/fetch")).toBeDefined();
@@ -340,9 +341,12 @@ describe("a device of the tests", () => {
   it.each([false, true])(
     "has its account at the cloud when it gets the address of one, earlier build: %s",
     async (isEarlierBuild) => {
-      // Nothing listens at this port.
       const cloudURL = "http://127.0.0.1:1";
-      const phone = createAppDevice(cloudURL, "Phone", { cloudURL, isEarlierBuild });
+      // The cloud gives its first answer, and is then lost.
+      const fetch = answerFirstSteps(async () => {
+        throw new Error("no network");
+      }, createCloudOpaqueServer());
+      const phone = createAppDevice(cloudURL, "Phone", { cloudURL, isEarlierBuild, fetch });
       await phone.prepare();
       await expect(phone.signIn(ACCOUNT, "register")).rejects.toThrow(
         "managed_registration_unconfirmed",
