@@ -28,6 +28,7 @@ import type {
   SyncPreferencesRecord,
   SyncTOTPEnrollmentStart,
 } from "../../../sync/sync-contract";
+import { createSyncAPIClient } from "../../../sync/sync-api-client";
 import { readStoredSyncSession } from "../../../sync/sync-session-token";
 import {
   disableTOTP,
@@ -41,6 +42,7 @@ import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { appStorage } from "../../../services/app-bootstrap-service";
+import { useScreenSignal } from "../backup-sync/useScreenSignal";
 
 export type SyncAccountSecurityStatus = "idle" | "submitting" | "success";
 
@@ -149,6 +151,10 @@ export function useSyncAccountSecurityController({
   const checkingSession = useRef(false);
   // For the reset token on the form: a try of it may have been carried out.
   const mayResetBeDone = useRef(false);
+  const mayChangeBeDone = useRef(false);
+  const readScreenSignal = useScreenSignal();
+  const createClientOfScreen = (baseURL: string) =>
+    createSyncAPIClient(baseURL, undefined, readScreenSignal());
   const loadSequence = useRef(0);
   // An action was refused because of that; nothing was sent.
   const [sessionChanged, setSessionChanged] = useState(false);
@@ -417,8 +423,15 @@ export function useSyncAccountSecurityController({
             currentPassword: changeCurrentPassword,
             newPassword: changeNewPassword,
           },
+      createClientOfScreen,
     );
+    // The old password is refused after a change that went through unseen.
+    const wasChangedUnseen =
+      mayChangeBeDone.current &&
+      !result.ok &&
+      result.errorCode === "invalid_current_password";
     if (result.ok) {
+      mayChangeBeDone.current = false;
       setChangeStatus("success");
       // The server voids a held reset on any credential change.
       dropPendingReset(Boolean(result.recoveryCode));
@@ -433,6 +446,9 @@ export function useSyncAccountSecurityController({
       }
       return;
     }
+    if (result.errorCode === "proof_expired") {
+      mayChangeBeDone.current = true;
+    }
     if (
       result.errorCode === "totp_invalid_code" ||
       result.errorCode === "totp_replayed"
@@ -444,7 +460,8 @@ export function useSyncAccountSecurityController({
     setChangeErrorCode(
       result.errorCode === "totp_invalid_code" && !changeCodeVisible
         ? "totp_code_required"
-        : !result.notSent && CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
+        : wasChangedUnseen ||
+            (!result.notSent && CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode))
           ? preferences.mode === "managed"
             ? "managed_change_password_response_lost"
             : "change_password_response_lost"
@@ -500,6 +517,7 @@ export function useSyncAccountSecurityController({
           ? { code: forgotCode }
           : {}),
       },
+      createClientOfScreen,
     );
     if (result.ok) {
       adoptPreferences(preferences, result.preferences);
@@ -597,6 +615,7 @@ export function useSyncAccountSecurityController({
       syncSecretStore,
       preferences,
       { currentPassword: cancelResetPassword, code: cancelResetCode },
+      createClientOfScreen,
     );
     setCancelResetSubmitting(false);
     if (result.ok) {
@@ -654,6 +673,7 @@ export function useSyncAccountSecurityController({
       regenerateCodeVisible
         ? { currentPassword: regeneratePassword, code: regenerateCode }
         : { currentPassword: regeneratePassword },
+      createClientOfScreen,
     );
     if (result.ok) {
       // The code is revealed first; the sign-out notice shows once it is
@@ -709,9 +729,12 @@ export function useSyncAccountSecurityController({
     }
     setTotpErrorCode(null);
     setTotpStatus("submitting");
-    const result = await startTOTPEnrollment(syncSecretStore, preferences, {
-      currentPassword: totpEnrollPassword,
-    });
+    const result = await startTOTPEnrollment(
+      syncSecretStore,
+      preferences,
+      { currentPassword: totpEnrollPassword },
+      createClientOfScreen,
+    );
     if (!result.ok) {
       setTotpErrorCode(result.errorCode);
       setTotpStatus("idle");
@@ -782,10 +805,12 @@ export function useSyncAccountSecurityController({
     setTotpErrorCode(null);
     setTotpStatus("submitting");
     const sessionEpoch = readManagedEstablishCount();
-    const result = await disableTOTP(syncSecretStore, preferences, {
-      currentPassword: totpDisablePassword,
-      code: totpDisableCode,
-    });
+    const result = await disableTOTP(
+      syncSecretStore,
+      preferences,
+      { currentPassword: totpDisablePassword, code: totpDisableCode },
+      createClientOfScreen,
+    );
     if (!result.ok) {
       setTotpErrorCode(result.errorCode);
       if (result.errorCode === "totp_already_disabled") {

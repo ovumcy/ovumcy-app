@@ -164,7 +164,9 @@ async function runFlow(
   try {
     let end = await run(sendAction, false);
     if (flow.restarts && end.ok && (await isExpired(end.response))) {
-      end = await run(sendAction, true);
+      const second = await run(sendAction, true);
+      // Given up before its action, it leaves the first answer as the outcome.
+      if (second.ok || second.problem !== "cancelled") end = second;
     }
     return { ...end, actionSent };
   } catch (error) {
@@ -293,6 +295,8 @@ export function sendWithNewRecord(
     sessionToken?: string;
     /** What names the account beside `registration_request`: a login or a reset token. */
     register: Record<string, string>;
+    /** As for a proof. */
+    signal?: AbortSignal;
     action: ActionRequest & {
       buildBody(made: { ticket: string; registrationRecord: string }): Record<string, unknown>;
     };
@@ -317,6 +321,7 @@ export function sendWithNewRecord(
         ksfProfile: ksf_profile,
       });
       const { buildBody, ...request } = action;
+      if (record.signal?.aborted) return { ok: false, problem: "cancelled" };
       const response = await sendAction({
         ...request,
         ...(sessionToken === undefined ? {} : { sessionToken }),

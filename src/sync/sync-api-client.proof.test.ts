@@ -455,6 +455,26 @@ describe("a caller that gives up", () => {
   });
 });
 
+describe("a screen that closes during the first step", () => {
+  const { login: _login, ...ofAccount } = PROOFS;
+  it.each(Object.entries({ ...ofAccount, resetPassword: RECORDS.resetPassword! }))(
+    "has no %s sent",
+    async (_, { call }) => {
+      const closed = new AbortController();
+      const server = createOpaqueServer();
+      const answerFirst = server.changeFirst;
+      server.changeFirst = (answer) => {
+        closed.abort();
+        return answerFirst(answer);
+      };
+      const fetch = answerFirstSteps(async () => new Response("{}"), server);
+      const client = createSyncAPIClient(BASE_URL, fetch, closed.signal);
+      expect(await call(client)).toEqual({ ok: false, errorCode: "cancelled", notSent: true });
+      expect(server.paths()).toHaveLength(1);
+    },
+  );
+});
+
 describe("the deadline of a large action", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());

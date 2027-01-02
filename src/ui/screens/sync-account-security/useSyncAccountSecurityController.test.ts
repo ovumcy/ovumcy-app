@@ -13,6 +13,7 @@ import {
 } from "../../../sync/sync-contract";
 import { writeNewSelfHostedSession } from "../../../sync/managed-session-refresh-service";
 import { readSyncWipeEpoch } from "../../../sync/sync-wipe-epoch";
+import * as syncAPIClient from "../../../sync/sync-api-client";
 import * as syncTOTPService from "../../../sync/sync-totp-service";
 import * as syncAccountSessionService from "../../../sync/sync-account-session-service";
 import * as syncAccountRecoveryService from "../../../sync/sync-account-recovery-service";
@@ -130,6 +131,39 @@ describe("useSyncAccountSecurityController", () => {
     await act(async () => {});
 
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it.each([
+    ["handleChangePassword", syncAccountRecoveryService, "changeSyncAccountPassword", 3],
+    ["handleSubmitResetPassword", syncAccountRecoveryService, "resetSyncAccountPassword", 4],
+    ["handleCancelPendingReset", syncAccountRecoveryService, "cancelPendingPasswordReset", 4],
+    ["handleRegenerate", syncAccountRecoveryService, "regenerateSyncAccountRecoveryCode", 4],
+    ["handleStartTOTPEnrollment", syncTOTPService, "startTOTPEnrollment", 3],
+    ["handleDisableTOTP", syncTOTPService, "disableTOTP", 3],
+  ] as const)("%s sends nothing more once the screen is closed", async (action, service, call, at) => {
+    const send = jest
+      .spyOn(service as Record<string, jest.Func>, call)
+      .mockResolvedValue({ ok: false, errorCode: "cancelled" });
+    jest
+      .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValue({ twoFactorEnabled: true, accountLogin: null });
+    const createClient = jest.spyOn(syncAPIClient, "createSyncAPIClient");
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+    });
+    const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+    const { result, unmount } = await renderHook(() =>
+      useSyncAccountSecurityController({ storage, syncSecretStore }),
+    );
+    await act(async () => {});
+    await act(async () => {
+      await result.current[action]();
+    });
+    (send.mock.calls[0]![at] as (baseURL: string) => unknown)("https://192.168.1.20:8080");
+    const signal = createClient.mock.calls[0]![2]!;
+    expect(signal.aborted).toBe(false);
+    await unmount();
+    expect(signal.aborted).toBe(true);
   });
 
   describe("a session stored since the account was read", () => {
@@ -1421,6 +1455,28 @@ describe("useSyncAccountSecurityController", () => {
       },
     );
 
+    it("says so when a change that was called late finds the old password refused", async () => {
+      const change = jest.spyOn(syncAccountRecoveryService, "changeSyncAccountPassword");
+      const { result } = await renderSelfHosted(false);
+      const errorCodes: unknown[] = [];
+      for (const errorCode of [
+        "invalid_current_password",
+        "proof_expired",
+        "invalid_current_password",
+      ] as const) {
+        change.mockResolvedValueOnce({ ok: false, errorCode });
+        await act(async () => {
+          await result.current.handleChangePassword();
+        });
+        errorCodes.push(result.current.changeErrorCode);
+      }
+      expect(errorCodes).toEqual([
+        "invalid_current_password",
+        "proof_expired",
+        "change_password_response_lost",
+      ]);
+    });
+
     it.each(["network_failed", "generic"] as const)(
       "reports a Cloud %s answer as a possibly changed password",
       async (errorCode) => {
@@ -1514,6 +1570,7 @@ describe("useSyncAccountSecurityController", () => {
           resetToken: "reset-tok-1",
           newPassword: "brand-new-password-123",
         },
+        expect.any(Function),
       );
     });
   });
@@ -1727,6 +1784,7 @@ describe("useSyncAccountSecurityController", () => {
         expect.anything(),
         expect.anything(),
         { currentPassword: "hunter2-hunter2", code: "123456" },
+        expect.any(Function),
       );
       expect(result.current.regenerateCode).toBe("");
     });
@@ -1754,6 +1812,7 @@ describe("useSyncAccountSecurityController", () => {
           expect.anything(),
           expect.anything(),
           { currentPassword: "hunter2-hunter2" },
+          expect.any(Function),
         );
         expect(result.current.regenerateCodeVisible).toBe(false);
       },
@@ -1785,6 +1844,7 @@ describe("useSyncAccountSecurityController", () => {
           expect.anything(),
           expect.anything(),
           { currentPassword: "hunter2-hunter2", code: "123456" },
+          expect.any(Function),
         );
       },
     );

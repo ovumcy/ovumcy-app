@@ -532,10 +532,13 @@ type RawRecoveryKeyPackage = {
   updated_at: string;
 };
 
+/** `screenSignal`: once aborted, no action that needs the password goes out. */
 export function createSyncAPIClient(
   baseURL: string,
   fetchImpl: FetchLike = redirectRefusingFetch,
+  screenSignal?: AbortSignal,
 ): SyncAPIClient {
+  const ofScreen = screenSignal === undefined ? {} : { signal: screenSignal };
   const normalizedBaseURL = baseURL.replace(/\/+$/, "");
   const send = ({ path, ...request }: Omit<ProofRequest, "body"> & { body?: string }) =>
     performFetch(fetchImpl, `${normalizedBaseURL}${path}`, request);
@@ -578,7 +581,7 @@ export function createSyncAPIClient(
       ...(newPassword === undefined ? {} : { newPassword }),
       account: { sessionToken },
       ...(target === undefined ? {} : { target }),
-      ...(signal === undefined ? {} : { signal }),
+      ...(signal === undefined ? ofScreen : { signal }),
       action: {
         ...action,
         buildBody: (registrationRecord) => ({
@@ -688,6 +691,7 @@ export function createSyncAPIClient(
       const result = await sendWithNewRecord(send, {
         newPassword,
         register: { reset_token: resetToken },
+        ...ofScreen,
         action: {
           method: "POST",
           path: "/auth/reset-password",
