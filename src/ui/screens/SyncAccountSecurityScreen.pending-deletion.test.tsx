@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
+import { selectAccountSecurityCopy } from "../../i18n/account-security-copy";
 import {
   selectPendingResetCopy,
   selectWaitingCopy,
@@ -176,6 +177,17 @@ describe.each([
 
     expect(screen.getByText(text.responseLostMessage)).toBeTruthy();
     expect(screen.getByText(warning())).toBeTruthy();
+  });
+
+  it("asks to sign in, and claims no cancel, when the session is gone", async () => {
+    cancelAnswers({ ok: false, errorCode: "unauthorized" });
+    await open(waiting);
+    await cancel();
+    expect(
+      screen.getByText(selectAccountSecurityCopy("en").errors.unauthorized),
+    ).toBeTruthy();
+    expect(screen.queryByText(text.cancelledSignedOutMessage)).toBeNull();
+    expect(screen.queryByText(text.nothingPendingMessage)).toBeNull();
   });
 
   it("drops the warning when another change on this phone ends it", async () => {
