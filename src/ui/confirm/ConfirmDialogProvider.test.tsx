@@ -8,6 +8,7 @@ import {
   type ConfirmationOutcome,
   requestConfirmation,
   requestConfirmationOutcome,
+  requestNotice,
 } from "./confirmation-bridge";
 import { ConfirmDialogProvider } from "./ConfirmDialogProvider";
 
@@ -62,6 +63,22 @@ describe("ConfirmDialogProvider", () => {
     );
     expect(screen.getByText("Discard")).toBeTruthy();
     expect(screen.getByText("Keep")).toBeTruthy();
+  });
+
+  it("shows a notice with one button, which closes it", async () => {
+    await renderProvider();
+    const closed = jest.fn();
+
+    await act(() => {
+      void requestNotice("The device was removed.", "Done").then(closed);
+    });
+
+    expect(screen.getByText("The device was removed.")).toBeTruthy();
+    expect(screen.queryByTestId("confirm-dialog-cancel")).toBeNull();
+    expect(closed).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText("Done"));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(isModalVisible()).toBe(false);
   });
 
   it("scrolls a long message inside the dialog and leaves the buttons outside the scroll", async () => {

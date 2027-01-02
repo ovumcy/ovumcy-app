@@ -3,7 +3,26 @@ import {
   type ConfirmationRequest,
   registerConfirmationListener,
 } from "./confirmation-bridge";
-import { openConfirmation } from "./open-confirmation";
+import { openConfirmation, openNotice } from "./open-confirmation";
+
+describe("openNotice", () => {
+  it("has one button and is over once that is pressed", async () => {
+    __resetConfirmationListenerForTesting();
+    const seen: ConfirmationRequest[] = [];
+    registerConfirmationListener((request) => {
+      seen.push(request);
+      request.resolve("accept");
+    });
+
+    await expect(openNotice("The device was removed.", "Done")).resolves.toBeUndefined();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      message: "The device was removed.",
+      acceptLabel: "Done",
+      cancelLabel: null,
+    });
+  });
+});
 
 describe("openConfirmation", () => {
   beforeEach(() => {

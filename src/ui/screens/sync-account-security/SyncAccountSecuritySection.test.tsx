@@ -8,6 +8,7 @@ import {
   withPendingResetTime,
 } from "../../../i18n/pending-reset-copy";
 import { selectTOTPCopy } from "../../../i18n/totp-copy";
+import { SYNC_PROOF_ERROR_CODES } from "../../../sync/sync-proof-error";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { SyncAccountSecuritySection } from "./SyncAccountSecuritySection";
 
@@ -233,6 +234,16 @@ describe("SyncAccountSecuritySection", () => {
     await render(<SyncAccountSecuritySection {...baseProps()} changeErrorCode={code} />);
 
     expect(screen.getByText(sentence)).toBeTruthy();
+  });
+
+  it.each(SYNC_PROOF_ERROR_CODES)("says why the password was not proven: %s", async (code) => {
+    const view = await render(
+      <SyncAccountSecuritySection {...baseProps()} changeErrorCode={code} />,
+    );
+    expect(screen.getByText(copy.errors.proof[code])).toBeTruthy();
+
+    await view.rerender(<SyncAccountSecuritySection {...baseProps()} totpErrorCode={code} />);
+    expect(screen.getByText(copy.errors.proof[code])).toBeTruthy();
   });
 
   it("maps the client-side password_too_long code on the change flow", async () => {
