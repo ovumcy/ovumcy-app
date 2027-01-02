@@ -502,7 +502,7 @@ Each device posts its latest checkpoint after every verified upload or restore, 
 
 #### 2.6.1 Sign-in with a password
 
-The app uses this towards a self-hosted sync server: every request of section "Self-hosted sync server" in the [data flow map](DATA_FLOW_MAP.md). Towards the account service it still sends the password inside TLS. The protocol code is written by the project on existing curve and hash libraries. Nobody outside the project has reviewed it, and no release is built with it before the conditions in the [roadmap](REMEDIATION_ROADMAP.md) are met.
+The app uses this towards a self-hosted sync server and the account service: every request of section "Where the app uses the account password" in the [data flow map](DATA_FLOW_MAP.md). The protocol code is written by the project on existing curve and hash libraries. Nobody outside the project has reviewed it, and no release is built with it before the conditions in the [roadmap](REMEDIATION_ROADMAP.md) are met.
 
 **Suite.** OPAQUE-3DH with P256-SHA256 (RFC 9497, base mode), HKDF-SHA-256, HMAC-SHA-256, SHA-256 and P-256. This is a configuration that RFC 9807, section 7, recommends, with one change: scrypt runs with `p = 3` in place of 1. Client and server identity are left empty, so the public keys stand in their place.
 
@@ -624,7 +624,7 @@ The password goes into OPAQUE as typed after NFC, white space at the ends includ
 
 **Reset.** The recovery code gives a reset token as today. The new record is made when the reset is asked for. A held reset keeps it for its 48 hours and applies it in one transaction with the new recovery code.
 
-**No way back to a password field.** The app has no code that sends a password to a self-hosted server; for the account service this follows with the rest of unit O6. A missing route, a page or broken JSON in place of the answer means "update your server" or "no connection".
+**No way back to a password field.** The app has no code that sends a password to a server. A missing route, a page or broken JSON in place of the answer means "update your server" or "no connection".
 
 **Limits.**
 

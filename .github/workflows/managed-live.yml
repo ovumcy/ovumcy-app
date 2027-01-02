@@ -3,8 +3,9 @@ name: Managed live contract
 # Runs the managed live suites against a real ovumcy-managed server bridged to a
 # real ovumcy-sync-community server, both built from the commits pinned in
 # cross-repo-manifest.json: src/sync/sync-client-service.managed.live.test.ts
-# against the two that this job starts, and the one of protocol v2,
-# src/sync/sync-state.managed.live.test.ts, which starts both programs by itself.
+# and scripts/release-account-smoke.mjs against the two that this job starts, and
+# src/sync/password-proof.managed.live.test.ts and the suite of protocol v2,
+# src/sync/sync-state.managed.live.test.ts, which start both programs themselves.
 # ovumcy-managed is private, so its checkout reads through CROSS_REPO_READ_TOKEN
 # (Contents: Read, see docs/cross-repo-contracts.md). The admin token, bridge
 # token and every server key are generated per run and die with the runner; no
@@ -113,6 +114,8 @@ jobs:
           ADMIN_BIND_ADDR: 127.0.0.1:8091
           DB_PATH: ${{ runner.temp }}/managed-live.sqlite
           SYNC_BASE_URL: http://127.0.0.1:8080
+          # It takes a proof of the password only for the names in this list.
+          SERVER_NAMES: 127.0.0.1
         run: |
           # The two keys must differ.
           FIELD_ENCRYPTION_KEY="$(openssl rand -hex 32)"
@@ -140,6 +143,19 @@ jobs:
           OVUMCY_MANAGED_LIVE_ADMIN_TOKEN="$ADMIN_TOKEN" \
             npm run test:live:managed -- --json --outputFile="$RUNNER_TEMP/managed-live.json"
 
+      - name: Release smoke of the account
+        env:
+          OVUMCY_MANAGED_SMOKE_BASE_URL: http://127.0.0.1:8090
+          OVUMCY_MANAGED_SMOKE_ADMIN_BASE_URL: http://127.0.0.1:8091
+          OVUMCY_SYNC_SMOKE_BASE_URL: http://127.0.0.1:8080
+        run: OVUMCY_MANAGED_SMOKE_ADMIN_TOKEN="$ADMIN_TOKEN" node scripts/release-account-smoke.mjs
+
+      - name: Live managed suite of the password proof
+        run: |
+          OVUMCY_SYNC_LIVE_SERVER_BIN="$RUNNER_TEMP/ovumcy-sync-community" \
+          OVUMCY_MANAGED_LIVE_SERVER_BIN="$RUNNER_TEMP/ovumcy-managed" \
+            npm run test:live:managed-password-proof -- --json --outputFile="$RUNNER_TEMP/managed-live-proof.json"
+
       - name: Live managed suite of protocol v2
         run: |
           OVUMCY_SYNC_LIVE_SERVER_BIN="$RUNNER_TEMP/ovumcy-sync-community" \
@@ -151,7 +167,7 @@ jobs:
       - name: Assert the suites ran
         run: |
           node -e '
-            for (const name of ["managed-live", "managed-live-v2"]) {
+            for (const name of ["managed-live", "managed-live-proof", "managed-live-v2"]) {
               const r = require(`${process.env.RUNNER_TEMP}/${name}.json`);
               if (r.numPassedTests === 0 || r.numPendingTests > 0) {
                 console.error(`${name} did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
