@@ -1,5 +1,8 @@
 import type { ManagedCloudAPIClient } from "../sync/managed-cloud-api-client";
+import { acceptedPassword } from "./accepted-password";
 import { NEW_TYPED_PASSWORD, TYPED_PASSWORD } from "./typed-passwords";
+
+const newPassword = acceptedPassword(NEW_TYPED_PASSWORD);
 
 // Typed against the client, so a new endpoint fails to compile until it is
 // listed here and covered by the sweep. A method that can carry a password is
@@ -9,14 +12,14 @@ export const MANAGED_CLOUD_ENDPOINTS: {
     client: ManagedCloudAPIClient,
   ) => Promise<unknown>;
 } = {
-  register: (c) => c.register({ password: TYPED_PASSWORD }),
+  register: (c) => c.register({ password: acceptedPassword(TYPED_PASSWORD) }),
   login: (c) => c.login({ login: "a3f9-0c12-77be-4d01", password: TYPED_PASSWORD }),
   logout: (c) => c.logout({ sessionToken: "s", refreshToken: "r" }),
   deleteAccount: (c) => c.deleteAccount("s", { currentPassword: TYPED_PASSWORD }),
   changePassword: (c) =>
-    c.changePassword("s", { currentPassword: TYPED_PASSWORD, newPassword: NEW_TYPED_PASSWORD }),
+    c.changePassword("s", { currentPassword: TYPED_PASSWORD, newPassword }),
   forgotPassword: (c) => c.forgotPassword({} as never),
-  resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword: NEW_TYPED_PASSWORD }),
+  resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword }),
   cancelPendingPasswordReset: (c) =>
     c.cancelPendingPasswordReset("s", { currentPassword: TYPED_PASSWORD }),
   regenerateRecoveryCode: (c) =>
@@ -47,7 +50,8 @@ export const MANAGED_CLOUD_ENDPOINTS: {
   issuePartnerInvite: (c) => c.issuePartnerInvite("s", {} as never),
   acceptPartnerInvite: (c) => c.acceptPartnerInvite("s", "invite-token"),
   acceptPartnerInviteAsGuest: (c) => c.acceptPartnerInviteAsGuest("invite-token"),
-  upgradeGuestAccount: (c) => c.upgradeGuestAccount("s", { password: TYPED_PASSWORD }),
+  upgradeGuestAccount: (c) =>
+    c.upgradeGuestAccount("s", { password: acceptedPassword(TYPED_PASSWORD) }),
   revokePartnerInvite: (c) => c.revokePartnerInvite("s", "invite-1"),
   revokePartnerGrant: (c) => c.revokePartnerGrant("s", "grant-1"),
   upsertPartnerProjection: (c) =>

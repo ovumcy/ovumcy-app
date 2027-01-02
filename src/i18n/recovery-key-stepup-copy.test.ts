@@ -7,7 +7,8 @@ describe("recovery-key-stepup-copy", () => {
     for (const language of SUPPORTED_INTERFACE_LANGUAGES) {
       const copy = selectRecoveryKeyStepUpCopy(language);
       expect(copy.title.length).toBeGreaterThan(0);
-      for (const message of Object.values(copy.errors)) {
+      const { proof, ...errors } = copy.errors;
+      for (const message of [...Object.values(errors), ...Object.values(proof ?? {})]) {
         expect(message.length).toBeGreaterThan(0);
       }
     }

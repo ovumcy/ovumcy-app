@@ -1,8 +1,17 @@
 import { acceptedPassword } from "../test/accepted-password";
-import { answerFirstSteps, createOpaqueServer, TICKET } from "../test/opaque-server";
+import {
+  answerFirstSteps,
+  createCloudOpaqueServer,
+  createOpaqueServer,
+  TICKET,
+} from "../test/opaque-server";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { createSyncAPIClient } from "./sync-api-client";
 
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
 jest.mock("../security/platform-scrypt", () => ({
   scryptBytes: jest.requireActual("../test/opaque-server").stretchForTest,
 }));
@@ -22,7 +31,7 @@ function answering(status: number, body: unknown) {
 const managed = (fetch: jest.Mock) =>
   createManagedCloudAPIClient(
     "https://managed.example",
-    fetch as unknown as typeof globalThis.fetch,
+    answerFirstSteps(fetch, createCloudOpaqueServer("current password")),
   );
 const selfHosted = (fetch: jest.Mock) =>
   createSyncAPIClient(
@@ -34,9 +43,14 @@ const sentBody = (fetch: jest.Mock) =>
   JSON.parse(fetch.mock.calls[0]?.[1]?.body as string);
 
 describe.each([
-  ["Ovumcy Cloud", managed, { reset_token: "reset-token-1", new_password: "new password 12345" }],
-  ["self-hosted", selfHosted, { reset_token: "reset-token-1", ticket: TICKET, registration_record: expect.any(String) }],
-] as const)("held password reset on the wire (%s)", (_label, create, sent) => {
+  ["Ovumcy Cloud", managed],
+  ["self-hosted", selfHosted],
+] as const)("held password reset on the wire (%s)", (_label, create) => {
+  const sent = {
+    reset_token: "reset-token-1",
+    ticket: TICKET,
+    registration_record: expect.any(String),
+  };
   const reset = (body: unknown, code?: string) => {
     const fetch = answering(200, body);
     return {
@@ -53,6 +67,7 @@ describe.each([
     const without = reset({ recovery_code: CODE });
     await without.result;
     expect(sentBody(without.fetch)).toEqual(sent);
+    expect(without.fetch.mock.calls[0]?.[1]?.body).not.toContain("new password 12345");
 
     const withCode = reset({ recovery_code: CODE }, "123456");
     await withCode.result;
@@ -92,11 +107,11 @@ describe.each([
     [true, true],
     [false, undefined],
     [undefined, undefined],
-  ])("reads totp_required_for_immediate_reset %s", async (sent, read) => {
+  ])("reads totp_required_for_immediate_reset %s", async (sentFlag, read) => {
     const fetch = answering(200, {
       reset_token: "reset-token-1",
       reset_token_expires_at: "2026-12-22T10:15:00Z",
-      ...(sent === undefined ? {} : { totp_required_for_immediate_reset: sent }),
+      ...(sentFlag === undefined ? {} : { totp_required_for_immediate_reset: sentFlag }),
     });
     const result = await create(fetch).forgotPassword({
       login: "a3f9-0c12-77be-4d01",
@@ -106,10 +121,9 @@ describe.each([
   });
 
   it("maps a refused cancel to its error", async () => {
-    // A self-hosted server hears of the password only after the phone has found it right.
-    const isProven = create === selfHosted;
+    // A server hears of the password only after the phone has found it right.
     for (const [status, error, expected] of [
-      [401, "invalid_current_password", isProven ? "proof_refused" : "invalid_current_password"],
+      [401, "invalid_current_password", "proof_refused"],
       [404, "no_pending_password_reset", "no_pending_password_reset"],
     ] as const) {
       await expect(
@@ -123,7 +137,7 @@ describe.each([
 });
 
 describe("cancelling a held reset on the wire", () => {
-  it("sends only the password to Ovumcy Cloud", async () => {
+  it("sends only the proof of the password to Ovumcy Cloud", async () => {
     const fetch = answering(200, { status: "pending_reset_cancelled" });
     await expect(
       managed(fetch).cancelPendingPasswordReset("session-1", {
@@ -134,7 +148,8 @@ describe("cancelling a held reset on the wire", () => {
       "https://managed.example/account/pending-reset",
     );
     expect(fetch.mock.calls[0]?.[1]?.method).toBe("DELETE");
-    expect(sentBody(fetch)).toEqual({ current_password: "current password" });
+    expect(sentBody(fetch)).toEqual({});
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("Ovumcy-Proof")).toBeTruthy();
   });
 
   it("does not take another status from Ovumcy Cloud for a cancel", async () => {

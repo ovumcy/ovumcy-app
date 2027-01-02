@@ -1,5 +1,17 @@
+import { answerFirstSteps, createCloudOpaqueServer, PASSWORD } from "../test/opaque-server";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { WrappedSyncKeyMetadata } from "./sync-contract";
+
+jest.mock("expo-crypto", () => ({
+  getRandomBytes: (length: number) =>
+    jest.requireActual<typeof import("@noble/hashes/utils.js")>("@noble/hashes/utils.js").randomBytes(length),
+}));
+jest.mock("../security/platform-scrypt", () => ({
+  scryptBytes: (input: Uint8Array) =>
+    jest
+      .requireActual<typeof import("../test/opaque-server")>("../test/opaque-server")
+      .stretchForTest(input),
+}));
 
 const PACKAGE: WrappedSyncKeyMetadata = {
   algorithm: "xchacha20poly1305",
@@ -19,7 +31,7 @@ function jsonResponse(status: number, body: unknown): Response {
 
 describe("managed-cloud-api-client issueStatePermission", () => {
   const input = {
-    currentPassword: "very secure password 12345",
+    currentPassword: PASSWORD,
     operation: "phrase_change" as const,
     recoveryKeyID: "ab".repeat(16),
   };
@@ -41,11 +53,11 @@ describe("managed-cloud-api-client issueStatePermission", () => {
     expect(init).toMatchObject({ method: "POST", redirect: "error" });
     expect((init.headers as Headers).get("Authorization")).toBe("Bearer managed-session-1");
     expect(JSON.parse(String(init.body))).toStrictEqual({
-      current_password: input.currentPassword,
       operation: "phrase_change",
       recovery_key_id: input.recoveryKeyID,
       ...sent,
     });
+    expect(String(init.body)).not.toContain(PASSWORD);
   });
 
   it.each([[{}], [{ permission: "" }], [{ permission: 1 }], [null]])(
@@ -58,7 +70,8 @@ describe("managed-cloud-api-client issueStatePermission", () => {
 
   it.each([
     [400, "invalid_json", "server_update_required"],
-    [401, "invalid_current_password", "invalid_current_password"],
+    // The password was right for the phone, and the server refused all the same.
+    [401, "invalid_current_password", "proof_refused"],
     [401, "totp_invalid_code", "totp_invalid_code"],
     [401, "totp_replayed", "totp_replayed"],
     [409, "sync_account_lapsed", "sync_account_lapsed"],
@@ -72,7 +85,7 @@ describe("managed-cloud-api-client issueStatePermission", () => {
 function createClient(fetch: jest.Mock) {
   return createManagedCloudAPIClient(
     "https://managed.example/",
-    fetch as unknown as typeof globalThis.fetch,
+    answerFirstSteps(fetch, createCloudOpaqueServer()),
   );
 }
 
@@ -86,13 +99,13 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
 
     await expect(
       client.replaceRecoveryKey("managed-session-1", {
-        currentPassword: "very secure password 12345",
+        currentPassword: PASSWORD,
         recoveryKeyPackage: PACKAGE,
       }),
     ).resolves.toEqual({ ok: true });
     await expect(
       client.replaceRecoveryKey("managed-session-1", {
-        currentPassword: "very secure password 12345",
+        currentPassword: PASSWORD,
         code: "123456",
         recoveryKeyPackage: PACKAGE,
       }),
@@ -115,11 +128,9 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
     };
     // additionalProperties: false at both levels — no extra key may appear.
     expect(JSON.parse(String(passwordOnly?.[1]?.body))).toStrictEqual({
-      current_password: "very secure password 12345",
       recovery_key_package: expectedPackage,
     });
     expect(JSON.parse(String(withCode?.[1]?.body))).toStrictEqual({
-      current_password: "very secure password 12345",
       code: "123456",
       recovery_key_package: expectedPackage,
     });
@@ -132,7 +143,7 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
 
     await expect(
       createClient(fetch).replaceRecoveryKey("managed-session-1", {
-        currentPassword: "pw",
+        currentPassword: PASSWORD,
         code: "123456",
         recoveryKeyPackage: PACKAGE,
         expectedPhraseFingerprintHex: "0123456789abcdef",
@@ -142,7 +153,6 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
     const body = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual([
       "code",
-      "current_password",
       "expected_phrase_fingerprint_hex",
       "recovery_key_package",
     ]);
@@ -158,22 +168,18 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
     const client = createClient(fetch);
 
     await client.replaceRecoveryKey("s", {
-      currentPassword: "pw",
+      currentPassword: PASSWORD,
       recoveryKeyPackage: PACKAGE,
       expectAbsent: true,
     });
     await client.replaceRecoveryKey("s", {
-      currentPassword: "pw",
+      currentPassword: PASSWORD,
       recoveryKeyPackage: PACKAGE,
       expectedPhraseFingerprintHex: "0123456789abcdef",
     });
 
     const absent = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
-    expect(Object.keys(absent).sort()).toEqual([
-      "current_password",
-      "expect_absent",
-      "recovery_key_package",
-    ]);
+    expect(Object.keys(absent).sort()).toEqual(["expect_absent", "recovery_key_package"]);
     expect(absent.expect_absent).toBe(true);
     expect(absent.recovery_key_package).not.toHaveProperty("expect_absent");
     const expected = JSON.parse(String(fetch.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
@@ -185,7 +191,7 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
 
     await expect(
       createClient(fetch).replaceRecoveryKey("s", {
-        currentPassword: "pw",
+        currentPassword: PASSWORD,
         recoveryKeyPackage: PACKAGE,
       }),
     ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
@@ -197,7 +203,7 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
     [400, "invalid_json", "server_update_required"],
     [500, "invalid_json", "network_failed"],
     [400, "invalid_recovery_package", "invalid_recovery_package"],
-    [401, "invalid_current_password", "invalid_current_password"],
+    [401, "invalid_current_password", "proof_refused"],
     [401, "totp_invalid_code", "totp_invalid_code"],
     [401, "totp_replayed", "totp_replayed"],
     [401, "unauthorized", "unauthorized"],
@@ -211,7 +217,7 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
 
     await expect(
       createClient(fetch).replaceRecoveryKey("s", {
-        currentPassword: "pw",
+        currentPassword: PASSWORD,
         recoveryKeyPackage: PACKAGE,
       }),
     ).resolves.toEqual({ ok: false, errorCode: expected });
@@ -222,9 +228,10 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
 
     await expect(
       createClient(fetch).replaceRecoveryKey("s", {
-        currentPassword: "pw",
+        currentPassword: PASSWORD,
         recoveryKeyPackage: PACKAGE,
       }),
     ).resolves.toEqual({ ok: false, errorCode: "network_failed" });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

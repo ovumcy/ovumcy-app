@@ -1,4 +1,6 @@
 import { getPartnerCopy } from "../../../i18n/partner-copy";
+import { syncProofCopy } from "../../../i18n/sync-proof-copy";
+import { SYNC_PROOF_ERROR_CODES } from "../../../sync/sync-proof-error";
 import {
   resolveGuestUpgradeErrorMessage,
   resolvePartnerErrorMessage,
@@ -45,11 +47,17 @@ describe("resolveGuestUpgradeErrorMessage", () => {
     // key -- see the doc comment on resolveGuestUpgradeErrorMessage.
     ["network_failed", copy.errors.networkFailed],
   ])("maps %s to its dedicated copy", (errorCode, expected) => {
-    expect(resolveGuestUpgradeErrorMessage(errorCode, copy)).toBe(expected);
+    expect(resolveGuestUpgradeErrorMessage(errorCode, copy, syncProofCopy.en)).toBe(expected);
+  });
+
+  it.each(SYNC_PROOF_ERROR_CODES)("tells %s in the sentence of the proof", (errorCode) => {
+    expect(resolveGuestUpgradeErrorMessage(errorCode, copy, syncProofCopy.en)).toBe(
+      syncProofCopy.en[errorCode],
+    );
   });
 
   it("falls back to the guest-upgrade generic message for an unmapped error code", () => {
-    expect(resolveGuestUpgradeErrorMessage("some_future_code", copy)).toBe(
+    expect(resolveGuestUpgradeErrorMessage("some_future_code", copy, syncProofCopy.en)).toBe(
       copy.guestUpgrade.errors.generic,
     );
   });

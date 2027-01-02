@@ -5,6 +5,7 @@ import {
 } from "../models/pregnancy";
 import { createPostpartumRecord } from "../models/postpartum";
 import { createScreeningResponse } from "../models/screening";
+import type { AcceptedPassword } from "../security/opaque-password-rules";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -106,7 +107,7 @@ describeIfLive("sync-client-service managed live transport", () => {
       const client = createManagedCloudAPIClient(managedBaseURL);
       return {
         ...client,
-        async register(input: { password: string }) {
+        async register(input: { password: AcceptedPassword }) {
           const result = await client.register(input);
           if (result.ok) {
             managedAccountID = result.auth.accountID;
@@ -410,7 +411,7 @@ describeIfLive("sync-client-service managed live transport", () => {
       const client = createManagedCloudAPIClient(managedBaseURL);
       return {
         ...client,
-        async register(input: { password: string }) {
+        async register(input: { password: AcceptedPassword }) {
           const result = await client.register(input);
           if (result.ok) {
             managedAccountID = result.auth.accountID;

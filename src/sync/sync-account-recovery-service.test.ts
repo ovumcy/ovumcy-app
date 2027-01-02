@@ -59,7 +59,9 @@ function managedClientMock(
     register: jest.fn(),
     login: jest.fn(),
     logout: jest.fn(),
-    getSession: jest.fn(),
+    getSession: jest
+      .fn()
+      .mockResolvedValue({ ok: true, session: { login: "a3f9-0c12-77be-4d01" } }),
     createSyncSession: jest.fn(),
     changePassword: jest.fn(),
     forgotPassword: jest.fn(),

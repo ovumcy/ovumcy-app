@@ -60,7 +60,11 @@ const OK_ANSWERS: Record<Site, unknown> = {
 
 // A managed cloud that refuses "access-1" on the site under test, accepts any
 // other token, and answers a refresh of "refresh-1" with the "access-2" pair.
-function createManagedCloud(site: Site, refreshAnswer: RefreshAnswer = { ok: true }) {
+function createManagedCloud(
+  site: Site,
+  refreshAnswer: RefreshAnswer = { ok: true },
+  { refusesNameRead = false } = {},
+) {
   const call = jest.fn((token: string) =>
     Promise.resolve(token === "access-1" ? UNAUTHORIZED : OK_ANSWERS[site]),
   );
@@ -90,11 +94,19 @@ function createManagedCloud(site: Site, refreshAnswer: RefreshAnswer = { ok: tru
           : refreshAnswer,
     ),
   );
-  const client = { [site]: call, refreshSession };
+  // The password change reads the Account ID before it sends the change.
+  const getSession = jest.fn((token: string) =>
+    Promise.resolve(
+      refusesNameRead && token === "access-1"
+        ? UNAUTHORIZED
+        : { ok: true as const, session: { login: "a3f9-0c12-77be-4d01" } },
+    ),
+  );
+  const client = { getSession, [site]: call, refreshSession };
   const managedClientFactory = jest.fn(
     () => client as unknown as ManagedCloudAPIClient,
   );
-  return { call, refreshSession, managedClientFactory };
+  return { call, getSession, refreshSession, managedClientFactory };
 }
 
 function createStore(overrides: Partial<SyncSecretsRecord> = {}): SyncSecretStore {
@@ -219,6 +231,30 @@ describe("managed account calls session renewal", () => {
       );
     },
   );
+
+  it("renews a 401 on the name read of the password change, before anything is changed", async () => {
+    const secretStore = createStore();
+    const cloud = createManagedCloud("changePassword", { ok: true }, { refusesNameRead: true });
+
+    const result = await changeSyncAccountPassword(
+      secretStore,
+      managedPreferences,
+      {
+        currentPassword: "correct horse battery staple",
+        newPassword: "another horse battery staple",
+      },
+      unusedSyncAPIFactory,
+      cloud.managedClientFactory,
+    );
+
+    expect(result.ok).toBe(true);
+    expect(cloud.refreshSession).toHaveBeenCalledTimes(1);
+    expect(cloud.getSession.mock.calls.map(([token]) => token)).toEqual([
+      "access-1",
+      "access-2",
+    ]);
+    expect(cloud.call.mock.calls.map(([token]) => token)).toEqual(["access-2"]);
+  });
 
   it.each(callSites)(
     "keeps the session and reports generic, not unauthorized, when the refresh after a 401 on the managed $name call fails",

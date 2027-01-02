@@ -1571,6 +1571,7 @@ describe("useSyncAccountSecurityController", () => {
           newPassword: "brand-new-password-123",
         },
         expect.any(Function),
+        expect.any(Function),
       );
     });
   });
@@ -1785,6 +1786,7 @@ describe("useSyncAccountSecurityController", () => {
         expect.anything(),
         { currentPassword: "hunter2-hunter2", code: "123456" },
         expect.any(Function),
+        expect.any(Function),
       );
       expect(result.current.regenerateCode).toBe("");
     });
@@ -1812,6 +1814,7 @@ describe("useSyncAccountSecurityController", () => {
           expect.anything(),
           expect.anything(),
           { currentPassword: "hunter2-hunter2" },
+          expect.any(Function),
           expect.any(Function),
         );
         expect(result.current.regenerateCodeVisible).toBe(false);
@@ -1844,6 +1847,7 @@ describe("useSyncAccountSecurityController", () => {
           expect.anything(),
           expect.anything(),
           { currentPassword: "hunter2-hunter2", code: "123456" },
+          expect.any(Function),
           expect.any(Function),
         );
       },
