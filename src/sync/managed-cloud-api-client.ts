@@ -20,7 +20,9 @@ import {
 } from "./managed-pin-expiry";
 import {
   readPasswordResetPending,
+  readSessionPendingDeletion,
   readSessionPendingReset,
+  type PendingAccountDeletion,
   type PendingPasswordReset,
 } from "./pending-password-reset";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
@@ -162,6 +164,8 @@ export type ManagedCloudSessionView = {
   twoFactorEnabled: boolean;
   // Present only while a delayed recovery-code reset waits on the account.
   pendingPasswordReset?: PendingPasswordReset;
+  // Present only while a deletion asked for with the recovery code waits.
+  pendingAccountDeletion?: PendingAccountDeletion;
 };
 
 export type ManagedCloudPremiumFeatures = {
@@ -734,6 +738,7 @@ type RawManagedCloudSessionView = {
   // a missing value maps to `false`.
   totp_enabled?: boolean;
   pending_password_reset_effective_at?: unknown;
+  pending_account_deletion_effective_at?: unknown;
 };
 
 type RawManagedCloudActiveSubscription = {
@@ -2400,6 +2405,7 @@ function mapSessionView(raw: RawManagedCloudSessionView): ManagedCloudSessionVie
     entitlement: mapEntitlement(raw.sync_entitlement),
     twoFactorEnabled: raw.totp_enabled ?? false,
     ...readSessionPendingReset(raw),
+    ...readSessionPendingDeletion(raw),
   };
 }
 

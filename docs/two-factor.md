@@ -101,6 +101,8 @@ Turning two-factor off, or changing the password on Ovumcy Cloud, also ends a wa
 
 If you started a reset yourself, compare the time in the warning with the one you were shown. A later time means that someone asked again with your recovery code, and their password would apply: cancel it.
 
+On the website, an Ovumcy Cloud account can also be deleted with the Account ID and the recovery code. With two-factor on, that deletion waits like a held reset, the account works until its date, and the app shows it in the same places. The same cancel, with the account password, ends it, and a waiting reset with it; then make a new recovery code. If both wait, the one with the earlier date happens and the other does not. The data on the phone stays.
+
 A self-hosted server applies a reset at the next sign-in after the delay. Until that sign-in the warning says that the delay has ended, and the reset can still be cancelled.
 
 To sign in again you need the current password and the authenticator. If you started the reset yourself because the authenticator is gone, do not cancel it.

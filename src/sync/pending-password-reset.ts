@@ -33,6 +33,25 @@ export function readSessionPendingReset(raw: {
     : { pendingPasswordReset: { effectiveAt: readableTimestamp(effectiveAt) } };
 }
 
+/**
+ * A deletion of the Ovumcy Cloud account asked for with its recovery code and
+ * still waiting. Only Ovumcy Cloud reports one.
+ */
+export type PendingAccountDeletion = {
+  // Null when the server's time is missing or unreadable.
+  effectiveAt: string | null;
+};
+
+/** Reads the waiting deletion a session answer reports; absent when none waits. */
+export function readSessionPendingDeletion(raw: {
+  pending_account_deletion_effective_at?: unknown;
+}): { pendingAccountDeletion?: PendingAccountDeletion } {
+  const effectiveAt = raw.pending_account_deletion_effective_at;
+  return effectiveAt === undefined || effectiveAt === null
+    ? {}
+    : { pendingAccountDeletion: { effectiveAt: readableTimestamp(effectiveAt) } };
+}
+
 function readableTimestamp(value: unknown): string | null {
   return typeof value === "string" && !Number.isNaN(Date.parse(value))
     ? value

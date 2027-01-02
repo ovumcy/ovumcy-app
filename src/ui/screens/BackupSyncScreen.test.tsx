@@ -197,7 +197,10 @@ describe("BackupSyncScreen", () => {
   });
 
   it("warns about a held password reset and links to the account security screen", async () => {
-    mockUsePendingReset.mockReturnValue({ effectiveAt: null });
+    mockUsePendingReset.mockReturnValue({
+      pendingReset: { effectiveAt: null },
+      pendingDeletion: null,
+    });
     try {
       await render(
         <BackupSyncScreen
@@ -211,6 +214,28 @@ describe("BackupSyncScreen", () => {
       ).toBeTruthy();
       await fireEvent.press(screen.getByTestId("backup-sync-pending-reset-link"));
       expect(mockPush).toHaveBeenCalledWith("/sync-account-security");
+    } finally {
+      mockUsePendingReset.mockReturnValue(null);
+    }
+  });
+
+  it("warns about a waiting account deletion in its own words", async () => {
+    mockUsePendingReset.mockReturnValue({
+      pendingReset: null,
+      pendingDeletion: { effectiveAt: null },
+    });
+    try {
+      await render(
+        <BackupSyncScreen
+          now={new Date(2026, 2, 17)}
+          storage={createSettingsStorageMock()}
+          syncSecretStore={createSyncSecretStoreMock()}
+        />,
+      );
+      expect(
+        await screen.findByText(/asked on the website to delete the account/),
+      ).toBeTruthy();
+      expect(screen.getByText("Review the deletion")).toBeTruthy();
     } finally {
       mockUsePendingReset.mockReturnValue(null);
     }

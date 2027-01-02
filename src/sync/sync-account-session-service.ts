@@ -4,7 +4,10 @@ import {
   type ManagedCloudAPIClient,
 } from "./managed-cloud-api-client";
 import { callWithManagedSession } from "./managed-session-call";
-import type { PendingPasswordReset } from "./pending-password-reset";
+import type {
+  PendingAccountDeletion,
+  PendingPasswordReset,
+} from "./pending-password-reset";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
@@ -39,6 +42,8 @@ export async function describeSyncAccountTwoFactor(
   accountLogin: string | null;
   // A delayed recovery-code reset is waiting on this account.
   pendingPasswordReset?: PendingPasswordReset;
+  // A deletion of the Ovumcy Cloud account is waiting.
+  pendingAccountDeletion?: PendingAccountDeletion;
 } | null> {
   const secrets = await secretStore.readSyncSecrets();
   if (!secrets) {
@@ -64,6 +69,9 @@ export async function describeSyncAccountTwoFactor(
           accountLogin: result.session.login.length > 0 ? result.session.login : null,
           ...(result.session.pendingPasswordReset
             ? { pendingPasswordReset: result.session.pendingPasswordReset }
+            : {}),
+          ...(result.session.pendingAccountDeletion
+            ? { pendingAccountDeletion: result.session.pendingAccountDeletion }
             : {}),
         }
       : null;

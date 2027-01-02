@@ -90,7 +90,7 @@ export function useBackupSyncScreenController(
   const consentWithdrawal = useBackupSyncConsentWithdrawal(core, {
     setPartnerInviteLink: partner.setPartnerInviteLink,
   });
-  const pendingReset = useBackupSyncPendingReset(
+  const waiting = useBackupSyncPendingReset(
     core.syncSecretStore,
     core.state?.hasSyncSession ? core.state.savedSyncPreferences : null,
   );
@@ -423,7 +423,8 @@ export function useBackupSyncScreenController(
           void signed.restart();
         },
       },
-      pendingReset,
+      pendingReset: waiting?.pendingReset ?? null,
+      pendingDeletion: waiting?.pendingDeletion ?? null,
       authLoginValue: connection.accountLoginValue,
       authPasswordValue: connection.accountPasswordValue,
       backIcon: hasOwnDiary ? "arrow-left" : "edit-3",

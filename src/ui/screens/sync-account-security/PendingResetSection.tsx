@@ -2,12 +2,18 @@ import { StyleSheet, Text } from "react-native";
 
 import type { AccountSecurityCopy } from "../../../i18n/account-security-copy";
 import {
-  pendingResetWarning,
+  selectWaitingCopy,
+  waitingKind,
+  waitingWarning,
   type PendingResetCopy,
+  type WaitingKind,
 } from "../../../i18n/pending-reset-copy";
 import type { TOTPCopy } from "../../../i18n/totp-copy";
 import type { InterfaceLanguage } from "../../../models/profile";
-import type { PendingPasswordReset } from "../../../sync/pending-password-reset";
+import type {
+  PendingAccountDeletion,
+  PendingPasswordReset,
+} from "../../../sync/pending-password-reset";
 import { isSyncProofErrorCode } from "../../../sync/sync-proof-error";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { AppButton } from "../../components/AppButton";
@@ -31,6 +37,11 @@ export type PendingResetSectionProps = {
   // takes the authenticator code and answers with the new recovery code.
   isManaged: boolean;
   pendingReset: PendingPasswordReset | null;
+  // Only Ovumcy Cloud reports a waiting deletion.
+  pendingDeletion?: PendingAccountDeletion | null;
+  // What `outcome` speaks of.
+  outcomeKind?: WaitingKind;
+  onLookAgain?: () => void | Promise<void>;
   password: string;
   onPasswordChange: (value: string) => void;
   code: string;
@@ -48,6 +59,9 @@ export function PendingResetSection({
   language,
   isManaged,
   pendingReset,
+  pendingDeletion = null,
+  outcomeKind = "reset",
+  onLookAgain,
   password,
   onPasswordChange,
   code,
@@ -59,16 +73,22 @@ export function PendingResetSection({
 }: PendingResetSectionProps) {
   const styles = useThemedStyles(createStyles);
 
-  if (!pendingReset) {
+  const kind = waitingKind(pendingReset, pendingDeletion);
+  if (!kind) {
     // The info tone stays on screen; the success tone dismisses itself.
     return outcome ? (
       <StatusBanner
-        message={resolveOutcomeMessage(copy, outcome)}
+        message={resolveOutcomeMessage(
+          selectWaitingCopy(copy, language, outcomeKind),
+          outcome,
+        )}
         testID="pending-reset-outcome-banner"
         tone="info"
       />
     ) : null;
   }
+
+  const text = selectWaitingCopy(copy, language, kind);
 
   // An incomplete form goes straight to its validation error.
   const isIncomplete =
@@ -77,9 +97,9 @@ export function PendingResetSection({
     if (
       isIncomplete ||
       (await openConfirmation(
-        isManaged ? copy.confirmMessage : copy.newCodeConfirmMessage,
-        copy.cancelLabel,
-        copy.keepLabel,
+        isManaged ? text.confirmMessage : text.newCodeConfirmMessage,
+        text.cancelLabel,
+        text.keepLabel,
       ))
     ) {
       await onCancelReset();
@@ -87,13 +107,9 @@ export function PendingResetSection({
   };
 
   return (
-    <FeatureCard title={copy.warningTitle}>
+    <FeatureCard title={text.warningTitle}>
       <StatusBanner
-        message={pendingResetWarning(
-          copy,
-          pendingReset.effectiveAt,
-          language,
-        )}
+        message={waitingWarning(copy, pendingReset, pendingDeletion, language)}
         testID="pending-reset-warning-banner"
         tone="error"
       />
@@ -130,14 +146,22 @@ export function PendingResetSection({
       )}
       {errorCode ? (
         <StatusBanner
-          message={resolveErrorMessage(copy, securityCopy, totpCopy, errorCode)}
+          message={resolveErrorMessage(text, securityCopy, totpCopy, errorCode)}
           testID="pending-reset-error-banner"
           tone="error"
         />
       ) : null}
+      {errorCode === "response_lost" && onLookAgain ? (
+        <AppButton
+          disabled={submitting}
+          label={text.lookAgainLabel}
+          onPress={onLookAgain}
+          testID="pending-reset-look-again"
+        />
+      ) : null}
       <AppButton
         disabled={submitting || errorCode === "rate_limited"}
-        label={copy.cancelLabel}
+        label={text.cancelLabel}
         onPress={confirmAndCancel}
         testID="pending-reset-cancel"
       />

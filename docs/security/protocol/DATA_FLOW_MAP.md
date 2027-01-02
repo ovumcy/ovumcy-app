@@ -54,7 +54,7 @@ Every request that proves or sets the account password (DF-4). To a self-hosted 
 | `login` | `POST /auth/login` | Backup & sync, sign-in, also with the recovery phrase | proof `sign-in` |
 | `changePassword` | `POST /auth/change-password` | Account security; the present and the new one | proof `change-password` with a record |
 | `resetPassword` | `POST /auth/reset-password` | Account security, after the recovery code | record, with the reset token |
-| `cancelPendingPasswordReset` | `DELETE /account/pending-reset` | Account security, the warning of a waiting reset | proof `cancel-reset` |
+| `cancelPendingPasswordReset` | `DELETE /account/pending-reset` | Account security, the warning of a waiting reset (on Ovumcy Cloud, also of a waiting account deletion) | proof `cancel-reset` |
 | `regenerateRecoveryCode` | `POST /auth/recovery-code/regenerate` | Account security | proof `recovery-code` |
 | `startTOTPEnrollment` | `POST /auth/totp/enroll` | Account security, two-factor on | proof `totp-enroll` |
 | `disableTOTP` | `POST /auth/totp/disable` | Account security, two-factor off | proof `totp-disable` |
@@ -73,7 +73,7 @@ Every request that proves or sets the account password (DF-4). To a self-hosted 
 | `upgradeGuestAccount` | `POST /account/upgrade` | Backup & sync, a partner's guest account gets a password | record, with the guest's session |
 | `changePassword` | `POST /auth/change-password` | Account security; the present and the new one | proof `change-password` with a record |
 | `resetPassword` | `POST /auth/reset-password` | Account security, after the recovery code | record, with the reset token |
-| `cancelPendingPasswordReset` | `DELETE /account/pending-reset` | Account security, the warning of a waiting reset | proof `cancel-reset` |
+| `cancelPendingPasswordReset` | `DELETE /account/pending-reset` | Account security, the warning of a waiting reset (on Ovumcy Cloud, also of a waiting account deletion) | proof `cancel-reset` |
 | `regenerateRecoveryCode` | `POST /auth/recovery-code/regenerate` | Account security | proof `recovery-code` |
 | `startTOTPEnrollment` | `POST /auth/totp/enroll` | Account security, two-factor on | proof `totp-enroll` |
 | `disableTOTP` | `POST /auth/totp/disable` | Account security, two-factor off | proof `totp-disable` |
