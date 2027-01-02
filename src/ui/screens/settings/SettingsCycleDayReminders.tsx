@@ -18,6 +18,7 @@ import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
 import { healthTextInputProps } from "../../components/private-input-props";
 import { BinaryToggleCard } from "../../components/BinaryToggleCard";
+import { speakOnNative } from "../../components/speak";
 import type { SettingsFlowStyles } from "./settings-flow-styles";
 
 type SettingsCycleDayRemindersProps = {
@@ -68,7 +69,10 @@ function RuleNumberField({
         if (parsed >= min && parsed <= max) {
           setDraft(digits);
           onCommit(parsed);
+          return;
         }
+        // The refused digit never shows: say the range and what the field holds.
+        speakOnNative([accessibilityLabel, draft].filter(Boolean).join(": "));
       }}
       onFocus={() => setDraft(String(value))}
       style={style}

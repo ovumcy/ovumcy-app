@@ -31,6 +31,22 @@ describe("AppButton", () => {
     expect((await renderButton("primary")).opacity).toBeUndefined();
   });
 
+  it("stays one reachable, named button when it is switched off under the focus", async () => {
+    const button = (disabled: boolean) => (
+      <AppPreferencesTestProvider>
+        <AppButton disabled={disabled} label="Save" onPress={() => undefined} testID="button" />
+      </AppPreferencesTestProvider>
+    );
+    const view = await render(button(false));
+    const before = screen.getByTestId("button");
+
+    await view.rerender(button(true));
+
+    const after = screen.getByRole("button", { disabled: true, name: "Save" });
+    expect(after).toBe(before);
+    expect(after.props.accessible).toBe(true);
+  });
+
   it("keeps the dark primary a light fill under dark ink", () => {
     expect(darkColors.accent).toBe("#d4adff");
     expect(darkColors.accentContrastText).toBe("#2a1838");

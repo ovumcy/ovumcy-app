@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 
 import { getPregnancyEndCopy } from "../../i18n/pregnancy-end-copy";
 import {
@@ -2592,6 +2592,90 @@ describe("SettingsScreen", () => {
     expect(storage.writeProfileRecord).not.toHaveBeenCalledWith(
       expect.objectContaining({ lastPeriodStart: "2026-04-01" }),
     );
+  });
+
+  it("refuses a typed date that is no date and keeps the stored start through the next save", async () => {
+    const storage = createSettingsStorageMock();
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+
+    await render(<SettingsScreen now={new Date(2026, 2, 17)} section="cycle" storage={storage} />);
+
+    await screen.findByTestId("settings-cycle-section");
+    await fireEvent.press(screen.getByTestId("settings-cycle-date-field-button"));
+
+    for (const typed of ["2026-02-30", "2026-03", ""]) {
+      await fireEvent.changeText(screen.getByTestId("settings-cycle-date-input"), typed);
+      await fireEvent.press(screen.getByTestId("settings-cycle-date-confirm-button"));
+      expect((await screen.findByTestId("settings-cycle-error-banner")).props.role).toBe("alert");
+      expect(
+        screen.getByText(
+          "Enter a last period start date within the last year, not in the future.",
+        ),
+      ).toBeTruthy();
+    }
+
+    await fireEvent(screen.getByTestId("settings-cycle-length-slider"), "valueChange", 35);
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ cycleLength: 35, lastPeriodStart: "2026-03-10" }),
+      ),
+    );
+  });
+
+  it("speaks a hint that appears under the length sliders, once", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    try {
+      await render(
+        <SettingsScreen
+          now={new Date(2026, 2, 17)}
+          section="cycle"
+          storage={createSettingsStorageMock()}
+        />,
+      );
+      await screen.findByTestId("settings-cycle-section");
+
+      const slider = screen.getByTestId("settings-cycle-length-slider");
+      announce.mockClear();
+      await fireEvent(slider, "valueChange", 50);
+      await fireEvent(slider, "valueChange", 51);
+
+      expect(announce.mock.calls).toEqual([
+        ["A cycle longer than 45 days is less common; please discuss with a doctor."],
+      ]);
+    } finally {
+      announce.mockRestore();
+    }
+  });
+
+  it("says what a cycle-day reminder field takes when it refuses a digit", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    try {
+      await render(
+        <SettingsScreen
+          now={new Date(2026, 2, 17)}
+          section="reminders"
+          storage={createSettingsStorageMock()}
+        />,
+      );
+      await fireEvent.press(await screen.findByTestId("settings-cycle-day-reminders-add"));
+      const hourInput = screen.getByTestId("settings-cycle-day-rule-0-hour");
+      await fireEvent(hourInput, "focus");
+      announce.mockClear();
+      await fireEvent.changeText(hourInput, "2");
+      expect(announce).not.toHaveBeenCalled();
+
+      await fireEvent.changeText(hourInput, "25");
+
+      expect(hourInput.props.value).toBe("2");
+      expect(announce.mock.calls).toEqual([["Reminder 1: Hour (0–23): 2"]]);
+    } finally {
+      announce.mockRestore();
+    }
   });
 
   it("blocks saving and shows the incompatibility banner for an impossible cycle/period combination", async () => {

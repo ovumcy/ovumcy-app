@@ -1,14 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getStatusBannerCopy } from "../../i18n/status-banner-copy";
+import { speakOnNative } from "./speak";
 import type { AppThemeColors } from "../theme/tokens";
 import { fontScale, radii, spacing } from "../theme/tokens";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
@@ -58,14 +52,10 @@ export function StatusBanner({
     return () => clearTimeout(timeout);
   }, [dismissAfterMs, message]);
 
-  // Web announces through the alert/status role below. Native live regions
-  // fire on content change, not reliably when a view first mounts holding its
-  // message, so native announces each new message explicitly.
-  useEffect(() => {
-    if (Platform.OS !== "web" && message) {
-      AccessibilityInfo.announceForAccessibility(`${resolvedBadgeLabel}. ${message}`);
-    }
-  }, [message, resolvedBadgeLabel]);
+  useEffect(
+    () => speakOnNative(message && `${resolvedBadgeLabel}. ${message}`),
+    [message, resolvedBadgeLabel],
+  );
 
   if (!message || !isVisible) {
     return null;

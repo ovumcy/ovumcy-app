@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
 
 import {
   createEmptyDayLogRecord,
@@ -897,5 +898,28 @@ describe("DayLogEditorCard notes input", () => {
 
     await fireEvent.changeText(screen.getByTestId("day-log-notes-input"), "short");
     expect(screen.queryByTestId("day-log-notes-limit")).toBeNull();
+  });
+
+  it("says that the note is full each time more text is refused", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    try {
+      await render(<NotesHarness onRecord={jest.fn()} />);
+      const input = screen.getByTestId("day-log-notes-input");
+      announce.mockClear();
+
+      await fireEvent.changeText(input, "x".repeat(MAX_DAY_NOTES_LENGTH - 1));
+      expect(announce).not.toHaveBeenCalled();
+
+      await fireEvent.changeText(input, "x".repeat(MAX_DAY_NOTES_LENGTH + 5));
+      await fireEvent.changeText(input, "x".repeat(MAX_DAY_NOTES_LENGTH + 1));
+      const spoken =
+        "The note is at its limit of 2000 characters. Anything beyond it is not kept.";
+      expect(announce.mock.calls).toEqual([[spoken], [spoken]]);
+      expect(screen.getByTestId("day-log-notes-limit").props.children).toBe(spoken);
+    } finally {
+      announce.mockRestore();
+    }
   });
 });

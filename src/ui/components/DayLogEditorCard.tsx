@@ -32,6 +32,7 @@ import { ChoiceGroup } from "./ChoiceGroup";
 import { FeatureCard } from "./FeatureCard";
 import { MoodFaceScale } from "./MoodFaceScale";
 import { MultiSelectChipGroup } from "./MultiSelectChipGroup";
+import { speakOnNative } from "./speak";
 import { StatusBanner } from "./StatusBanner";
 import { formatTypedClockTime } from "../../services/typed-clock-time";
 import type { AppThemeColors } from "../theme/tokens";
@@ -807,7 +808,12 @@ export function DayLogEditorCard({
               accessibilityLabel={viewData.labels.notes}
               {...healthTextInputProps}
               multiline
-              onChangeText={(value) => onPatch({ notes: value })}
+              onChangeText={(value) => {
+                if (isDayNotesLimitReached(value)) {
+                  speakOnNative(viewData.labels.notesLimitReached);
+                }
+                onPatch({ notes: value });
+              }}
               placeholder={viewData.labels.notesPlaceholder}
               style={[styles.input, styles.notesInput]}
               testID="day-log-notes-input"
@@ -815,7 +821,7 @@ export function DayLogEditorCard({
             />
             {isDayNotesLimitReached(record.notes) ? (
               <Text
-                accessibilityLiveRegion="polite"
+                role="status"
                 style={styles.sectionHint}
                 testID="day-log-notes-limit"
               >
