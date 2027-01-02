@@ -389,6 +389,15 @@ describe.each(Object.entries(PROOFS))("%s", (name, test) => {
   });
 });
 
+it.each(["login", "changePassword", "regenerateRecoveryCode", "resetPassword"])(
+  "%s takes an answer that it cannot read neither for a refusal nor for a success",
+  async (name) => {
+    const { client, sent } = connect([() => new Response("<html>", { status: 200 })]);
+    expect(await REQUESTS[name]!.call(client)).toEqual({ ok: false, errorCode: "invalid_response" });
+    expect(sent).toHaveLength(2);
+  },
+);
+
 describe("the two requests of one proof", () => {
   it("go to the same address, and the proof names its host", async () => {
     const { client, sent } = connect([() => json(signedIn)], "https://SYNC.example.test:8443/");

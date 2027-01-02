@@ -26,6 +26,7 @@ import {
   revertBackupSyncDraftState,
   shouldRotateManagedRecoveryPhrase,
 } from "./backup-sync-view-service";
+import { SYNC_PROOF_ERROR_CODES } from "../sync/sync-proof-error";
 
 describe("backup sync view service", () => {
   it("maps sync error codes through shared account copy", () => {
@@ -49,6 +50,10 @@ describe("backup sync view service", () => {
     expect(
       resolveBackupSyncErrorMessage("password_too_short", viewData.account),
     ).toBe(viewData.account.errors.newPassword.password_too_short);
+    const { proof } = viewData.account.errors;
+    for (const code of [...SYNC_PROOF_ERROR_CODES, "sign_in_rate_limited"] as const) {
+      expect(resolveBackupSyncErrorMessage(code, viewData.account)).toBe(proof[code]);
+    }
     expect(
       resolveBackupSyncErrorMessage("unknown_code", viewData.account),
     ).toBe(viewData.account.errors.saveFailed);

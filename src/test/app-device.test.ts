@@ -234,6 +234,56 @@ describe("a device of the tests", () => {
     });
   });
 
+  it("proves its password for everything that changes the account", async () => {
+    const { phone, others } = await setUp("Tablet");
+    const [tablet] = others as [AppDevice];
+    const refused = { ok: false, errorCode: "invalid_current_password" };
+    const given = () => phone.requests.at(-1);
+    phone.person.readCode = async () => "123456";
+    const proof = { currentPassword: ACCOUNT.password, code: "123456" };
+
+    phone.putBetween("regenerateRecoveryCode", async () => ({
+      ok: true,
+      result: { recoveryCode: "code 2" },
+    }));
+    expect(await phone.makeRecoveryCode()).toMatchObject({ ok: true, recoveryCode: "code 2" });
+    expect(given()).toEqual({ method: "regenerateRecoveryCode", input: proof });
+
+    const removed = await tablet.readID();
+    expect(await phone.endAccess(removed)).toMatchObject({ ok: true });
+    expect(phone.requests.filter(({ method }) => method === "removeDevice")).toEqual([
+      { method: "removeDevice", input: { deviceID: removed } },
+    ]);
+
+    await phone.writeDay(C);
+    expect(await phone.upload({ withPassword: true })).toMatchObject({ ok: true });
+
+    phone.putBetween("disableTOTP", async () => refused);
+    expect(await phone.turnOffTwoFactor()).toMatchObject(refused);
+    expect(phone.person.readCode).not.toBeNull();
+    phone.putBetween("disableTOTP", async () => ({ ok: true }));
+    expect(await phone.turnOffTwoFactor()).toMatchObject({ ok: true });
+    expect(given()).toEqual({ method: "disableTOTP", input: proof });
+    expect(phone.person.readCode).toBeNull();
+
+    const newPassword = createAccount().password;
+    phone.putBetween("getSession", async () => ({
+      ok: true,
+      session: { login: ACCOUNT.login, twoFactorEnabled: false },
+    }));
+    phone.putBetween("changePassword", async () => refused);
+    expect(await phone.changePassword(newPassword)).toMatchObject(refused);
+    phone.putBetween("changePassword", async () => ({ ok: true, recoveryCode: "code 3" }));
+    expect(await phone.changePassword(newPassword)).toMatchObject({ ok: true });
+    // After the refusal it still gave the old one.
+    expect(given()).toEqual({
+      method: "changePassword",
+      input: { currentPassword: ACCOUNT.password, newPassword },
+    });
+    await phone.makeRecoveryCode();
+    expect(given()).toMatchObject({ input: { currentPassword: newPassword } });
+  });
+
   it("reads its capabilities, and has nothing left once its account is deleted", async () => {
     const { phone } = await setUp();
     expect(await phone.readCapabilities()).toMatchObject({

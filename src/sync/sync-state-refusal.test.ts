@@ -1,5 +1,6 @@
 import { createRegistry } from "../security/protocol-v2-registry-builder";
 import { built, laptop, phone, phrase, tablet, twoDevices } from "../test/registry-fixture";
+import { SYNC_PROOF_ERROR_CODES } from "./sync-proof-error";
 import { SyncRestoreSupersededError } from "./sync-snapshot-service";
 import { type ReadyState, SyncStateStopError } from "./sync-state-read";
 import { failureOf, type Refused, refusalOf, refuse } from "./sync-state-refusal";
@@ -95,6 +96,11 @@ it.each([
   [new RangeError("Array buffer allocation failed"), "out_of_memory"],
 ])("ends a run at %s", (error, errorCode) => {
   expect(failureOf(error)).toEqual({ ok: false, errorCode });
+});
+
+it.each(SYNC_PROOF_ERROR_CODES)("hands on %s of the server", (errorCode) => {
+  const { failure } = refusalOf({ status: "failed", errorCode });
+  expect(failure).toMatchObject({ ok: false, errorCode });
 });
 
 it("passes on an error that no run raises on purpose", () => {
