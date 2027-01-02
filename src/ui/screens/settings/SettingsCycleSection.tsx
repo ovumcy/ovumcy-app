@@ -10,6 +10,7 @@ import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
 import { BinaryToggleCard } from "../../components/BinaryToggleCard";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
+import { CycleGuidanceMessages } from "../../components/CycleGuidanceMessages";
 import { FeatureCard } from "../../components/FeatureCard";
 import { LabeledSliderField } from "../../components/LabeledSliderField";
 import { StatusBanner } from "../../components/StatusBanner";
@@ -237,20 +238,12 @@ export function SettingsCycleSection({
         <Text style={styles.helperText}>{viewData.cycle.lastPeriodStartHint}</Text>
       </View>
 
-      <View style={styles.messageStack}>
-        {cycleGuidance.adjusted ? (
-          <Text style={styles.infoText}>{viewData.cycle.messages.infoAdjusted}</Text>
-        ) : null}
-        {cycleGuidance.periodLong ? (
-          <Text style={styles.infoText}>{viewData.cycle.messages.infoPeriodLong}</Text>
-        ) : null}
-        {cycleGuidance.cycleLong ? (
-          <Text style={styles.infoText}>{viewData.cycle.messages.infoCycleLong}</Text>
-        ) : null}
-        {cycleGuidance.cycleShort ? (
-          <Text style={styles.infoText}>{viewData.cycle.messages.infoCycleShort}</Text>
-        ) : null}
-      </View>
+      <CycleGuidanceMessages
+        guidance={cycleGuidance}
+        messages={viewData.cycle.messages}
+        style={styles.messageStack}
+        textStyle={styles.infoText}
+      />
 
       {effectiveCycleErrorMessage ? (
         <StatusBanner

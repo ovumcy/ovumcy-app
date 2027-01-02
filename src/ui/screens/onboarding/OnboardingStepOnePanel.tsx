@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { WeekStartDay } from "../../../models/profile";
 import {
@@ -10,6 +10,7 @@ import {
   type OnboardingMonthCell,
 } from "../../../services/onboarding-month-view";
 import type { OnboardingViewData } from "../../../services/onboarding-view-service";
+import { speakOnNative } from "../../components/speak";
 import { StatusBanner } from "../../components/StatusBanner";
 import { fontScale } from "../../theme/tokens";
 import {
@@ -77,12 +78,7 @@ export function OnboardingStepOnePanel({
   const shortcuts = viewData.stepOne.dayOptions.slice(0, 2);
   const shortcutLabels = [viewData.stepOne.todayLabel, viewData.stepOne.yesterdayLabel];
 
-  // Native live regions miss a view that mounts holding its text.
-  useEffect(() => {
-    if (Platform.OS !== "web" && stepOneDateError) {
-      AccessibilityInfo.announceForAccessibility(stepOneDateError);
-    }
-  }, [stepOneDateError]);
+  useEffect(() => speakOnNative(stepOneDateError), [stepOneDateError]);
   // Read by the web build; native has no describedby and reads the cell hints.
   const pickerDescribedBy = stepOneDateError
     ? ({ "aria-describedby": START_DATE_ERROR_ID } as object)

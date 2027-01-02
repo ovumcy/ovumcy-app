@@ -9,6 +9,7 @@ import { type OnboardingViewData } from "../../../services/onboarding-view-servi
 import { type buildCycleGuidanceState } from "../../../services/onboarding-policy";
 import { BinaryToggleCard } from "../../components/BinaryToggleCard";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
+import { CycleGuidanceMessages } from "../../components/CycleGuidanceMessages";
 import { LabeledSliderField } from "../../components/LabeledSliderField";
 import { StatusBanner } from "../../components/StatusBanner";
 import {
@@ -62,12 +63,6 @@ export function OnboardingStepTwoPanel({
     decreaseLabel: viewData.stepTwo.decreaseLabel,
     increaseLabel: viewData.stepTwo.increaseLabel,
   };
-  const guidanceMessages = [
-    guidance.adjusted ? viewData.stepTwo.messages.infoAdjusted : null,
-    guidance.periodLong ? viewData.stepTwo.messages.infoPeriodLong : null,
-    guidance.cycleLong ? viewData.stepTwo.messages.infoCycleLong : null,
-    guidance.cycleShort ? viewData.stepTwo.messages.infoCycleShort : null,
-  ].filter((message): message is string => message !== null);
 
   return (
     <View style={styles.stepBody}>
@@ -97,15 +92,12 @@ export function OnboardingStepTwoPanel({
         valueSuffix={` ${viewData.stepTwo.daysShort}`}
       />
 
-      {guidanceMessages.length > 0 ? (
-        <View style={[styles.messageStack, compact ? styles.messageStackCompact : null]}>
-          {guidanceMessages.map((message) => (
-            <Text key={message} style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
-              {message}
-            </Text>
-          ))}
-        </View>
-      ) : null}
+      <CycleGuidanceMessages
+        guidance={guidance}
+        messages={viewData.stepTwo.messages}
+        style={[styles.messageStack, compact ? styles.messageStackCompact : null]}
+        textStyle={[styles.infoText, compact ? styles.infoTextCompact : null]}
+      />
 
       {effectiveStepTwoError ? (
         <StatusBanner
