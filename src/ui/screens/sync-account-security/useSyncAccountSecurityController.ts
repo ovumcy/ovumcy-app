@@ -16,6 +16,7 @@ import type {
 import {
   cancelPendingPasswordReset,
   changeSyncAccountPassword,
+  isSyncSessionOver,
   regenerateSyncAccountRecoveryCode,
   requestSyncPasswordReset,
   resetSyncAccountPassword,
@@ -434,6 +435,7 @@ export function useSyncAccountSecurityController({
     }
     setChangeErrorCode(null);
     setChangeStatus("submitting");
+    const sessionEpoch = readManagedEstablishCount();
     const result = await changeSyncAccountPassword(
       syncSecretStore,
       preferences,
@@ -459,7 +461,7 @@ export function useSyncAccountSecurityController({
       mayChangeBeDone.current = false;
       setChangeStatus("success");
       // The server voids a held reset on any credential change.
-      dropPendingReset(Boolean(result.recoveryCode));
+      dropPendingReset(sessionEpoch, Boolean(result.recoveryCode));
       setChangeCurrentPassword("");
       setChangeNewPassword("");
       setChangeCode("");
@@ -611,8 +613,12 @@ export function useSyncAccountSecurityController({
   // The signed-in account's held reset and deletion are gone: any credential
   // change ends both. The forgot card follows only if it shows that same reset:
   // the form may have named another account. Unless the recovery code was
-  // replaced too, whoever holds it can ask again.
-  function dropPendingReset(recoveryCodeReplaced: boolean) {
+  // replaced too, whoever holds it can ask again. `sessionEpoch` is read before
+  // the change was sent: what waits on an account signed in since stays.
+  function dropPendingReset(sessionEpoch: number, recoveryCodeReplaced: boolean) {
+    if (readManagedEstablishCount() !== sessionEpoch) {
+      return;
+    }
     const waited = waitingKind(pendingReset, pendingDeletion);
     showWaiting(null);
     setCancelResetPassword("");
@@ -640,6 +646,7 @@ export function useSyncAccountSecurityController({
     setCancelResetErrorCode(null);
     setCancelResetSubmitting(true);
     const waited = waitingKind(pendingReset, pendingDeletion) ?? "reset";
+    const sessionEpoch = readManagedEstablishCount();
     const result = await cancelPendingPasswordReset(
       storage,
       syncSecretStore,
@@ -649,15 +656,21 @@ export function useSyncAccountSecurityController({
       createCloudClientOfScreen,
     );
     setCancelResetSubmitting(false);
+    // Shown only once, so it is revealed whoever is signed in by now.
+    if (result.ok && result.recoveryCode !== null) {
+      setRevealedRecoveryCode(result.recoveryCode);
+      setRevealedRecoveryCodeFromTOTP(false);
+      setRevealedRecoveryCodeFromPasswordChange(false);
+      setRevealedRecoveryCodeHeld(false);
+    }
+    if (readManagedEstablishCount() !== sessionEpoch) {
+      // The answer speaks of an account that is no longer the one shown.
+      await loadAccount().catch(() => undefined);
+      return;
+    }
     if (result.ok) {
       adoptPreferences(preferences, result.preferences);
-      dropPendingReset(true);
-      if (result.recoveryCode !== null) {
-        setRevealedRecoveryCode(result.recoveryCode);
-        setRevealedRecoveryCodeFromTOTP(false);
-        setRevealedRecoveryCodeFromPasswordChange(false);
-        setRevealedRecoveryCodeHeld(false);
-      }
+      dropPendingReset(sessionEpoch, true);
       setCancelResetOutcomeKind(waited);
       setCancelResetOutcome(
         result.recoveryCode !== null
@@ -674,7 +687,7 @@ export function useSyncAccountSecurityController({
       return;
     }
     if (result.errorCode === "no_pending_password_reset") {
-      dropPendingReset(false);
+      dropPendingReset(sessionEpoch, false);
       setCancelResetOutcomeKind(waited);
       setCancelResetOutcome("nothing_pending");
       return;
@@ -688,21 +701,44 @@ export function useSyncAccountSecurityController({
     setCancelResetErrorCode(result.errorCode);
   }
 
-  // After an answer that was lost: read the account again. A read that fails
-  // leaves the warning and its "not known" message as they are.
+  // After an answer that was lost: read the account again. A cancel that went
+  // through ended this session, so a session that is over asks for a sign-in.
+  // Any other failed read leaves the warning and its "not known" message.
   async function handleLookAgain() {
-    if (cancelResetSubmitting) {
+    if (!preferences || cancelResetSubmitting || (await refuseForNewSession())) {
       return;
     }
     const waited = waitingKind(pendingReset, pendingDeletion) ?? "reset";
+    const sessionEpoch = readManagedEstablishCount();
     setCancelResetSubmitting(true);
     const status = await loadAccount().catch(() => null);
+    const isOver =
+      !status &&
+      (await isSyncSessionOver(
+        syncSecretStore,
+        preferences,
+        createClientOfScreen,
+      ).catch(() => false));
     setCancelResetSubmitting(false);
+    if (readManagedEstablishCount() !== sessionEpoch) {
+      // What was read may belong to either account.
+      await loadAccount().catch(() => undefined);
+      return;
+    }
+    if (isOver) {
+      // The load hides what waits once the device counts as signed out, but
+      // nothing has said that it is gone.
+      setPendingReset(pendingReset);
+      setPendingDeletion(pendingDeletion);
+      setCancelResetErrorCode("unauthorized");
+      return;
+    }
     if (!status) {
       return;
     }
     setCancelResetErrorCode(null);
     if (!status.pendingPasswordReset && !status.pendingAccountDeletion) {
+      dropPendingReset(sessionEpoch, false);
       setCancelResetOutcomeKind(waited);
       setCancelResetOutcome("nothing_pending");
     }
@@ -719,6 +755,7 @@ export function useSyncAccountSecurityController({
     setRegenerateErrorCode(null);
     setRegenerateSignedOut(false);
     setRegenerateStatus("submitting");
+    const sessionEpoch = readManagedEstablishCount();
     const result = await regenerateSyncAccountRecoveryCode(
       storage,
       syncSecretStore,
@@ -737,7 +774,7 @@ export function useSyncAccountSecurityController({
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
       setRevealedRecoveryCodeHeld(false);
-      dropPendingReset(true);
+      dropPendingReset(sessionEpoch, true);
       setRegenerateSignedOut(result.signedOut);
       // A revoked session's invite goes even when its local clear failed.
       if (result.signedOut || result.sessionRevoked) {
@@ -897,7 +934,7 @@ export function useSyncAccountSecurityController({
     // device's included, so the local session goes with them.
     let standingTwoFactor: boolean | null = false;
     let standingPreferences: SyncPreferencesRecord | null = null;
-    dropPendingReset(false);
+    dropPendingReset(sessionEpoch, false);
     try {
       const signedOut = await clearLocalSyncSessionSince(
         storage,

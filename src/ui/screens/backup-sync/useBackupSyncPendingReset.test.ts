@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 
+import * as managedSession from "../../../sync/managed-session-refresh-service";
 import * as sessionService from "../../../sync/sync-account-session-service";
 import {
   createDefaultSyncPreferencesRecord,
@@ -94,6 +95,30 @@ describe("useBackupSyncPendingReset", () => {
     await rerender({ saved: null });
     await act(async () => {});
     expect(result.current).toBeNull();
+  });
+
+  it("drops the earlier account's warning when the next account cannot be read", async () => {
+    const preferences = createDefaultSyncPreferencesRecord();
+    jest
+      .spyOn(sessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValueOnce({
+        twoFactorEnabled: true,
+        accountLogin: null,
+        pendingAccountDeletion: PENDING,
+      })
+      .mockResolvedValue(null);
+    const { result } = await renderHook(() =>
+      useBackupSyncPendingReset(store, preferences),
+    );
+    await act(async () => {});
+    expect(result.current?.pendingDeletion).toEqual(PENDING);
+
+    const count = jest
+      .spyOn(managedSession, "readManagedEstablishCount")
+      .mockReturnValue(7777);
+    await act(async () => refocus());
+    expect(result.current).toBeNull();
+    count.mockRestore();
   });
 
   it("shows no warning when the answer cannot be read", async () => {
