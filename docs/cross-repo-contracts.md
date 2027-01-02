@@ -304,7 +304,7 @@ known-compatible" is explicit instead of implicit.
 - **Minimum sync-community version:** registration, sign-in and every action that asks for the account
   password need a `ovumcy-sync-community` server that takes a proof of the password
   (`/auth/opaque/start`, `/auth/opaque/register`). No release has it yet: v0.4.7 is too old, and the
-  manifest pin `0a515230` has it. An older server makes the app ask for an update; a device that is
+  manifest pin `316467ba` has it. An older server makes the app ask for an update; a device that is
   signed in there keeps backing up and restoring. The `sync-live` workflow runs the whole live suite
   against the manifest pin, and that one promise against the `v0.4.0` release commit.
 
