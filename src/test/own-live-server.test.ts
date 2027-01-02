@@ -103,6 +103,39 @@ describe("a server that a test starts by itself", () => {
     }
   });
 
+  it("has one row changed while it runs, and never none or several", async () => {
+    const program = `
+      const { DatabaseSync } = require("node:sqlite");
+      const { createServer } = require("node:http");
+      const database = new DatabaseSync(process.env.DB_PATH);
+      database.exec("CREATE TABLE days (day TEXT)");
+      database.exec("INSERT INTO days VALUES ('first'), ('second')");
+      const [host, port] = process.env.BIND_ADDR.split(":");
+      createServer((_, answer) => {
+        const days = database.prepare("SELECT day FROM days ORDER BY rowid").all();
+        answer.end(days.map(({ day }) => day).join());
+      }).listen(Number(port), host);
+    `;
+    const server = await startOwnServer({
+      binary: process.execPath,
+      settings: {},
+      prepare: null,
+      serve: ["-e", program],
+      healthPath: "/",
+    });
+    try {
+      server.changeRow("UPDATE days SET day = ? WHERE day = ?", "third", "first");
+      expect(await readDatabase(server)).toEqual(["third,second"]);
+      for (const day of ["first", "%"]) {
+        expect(() =>
+          server.changeRow("UPDATE days SET day = day WHERE day LIKE ?", day),
+        ).toThrow("the statement did not change one row");
+      }
+    } finally {
+      await server.stop();
+    }
+  });
+
   it("leaves nothing behind when it does not start", async () => {
     const before = foldersOfServers();
     // Node by itself is neither of the two programs.
