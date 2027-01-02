@@ -29,7 +29,7 @@ flowchart LR
 | DF-1 Blob upload and download | app ↔ sync server | whole-database snapshot; generation; size; checksum | snapshot is ciphertext under the master key; the rest is plaintext | snapshot: devices holding the master key; metadata: operator |
 | DF-2 Recovery package | app ↔ sync server (hosted: via the account service) | master key wrapped under the phrase; phrase fingerprint; package metadata | wrapped key is ciphertext; fingerprint and metadata plaintext | key: phrase holder; metadata: operator |
 | DF-3 Device registry | app ↔ sync server | device id, user-entered label, first and last seen | plaintext | operator; the account's other sessions |
-| DF-4 Sign-in, step-up, password reset, TOTP | app ↔ sync server or account service | login, recovery code, TOTP code, and the password (account service) or a proof of it (self-hosted sync server), at a sign-in there also the id of this device if that address already has it; session and refresh tokens back | TLS only; stored as an OPAQUE record, bcrypt or SHA-256 hashes; TOTP secret encrypted under an operator key | operator sees the codes when they are used; the password only the account service |
+| DF-4 Sign-in, step-up, password reset, TOTP | app ↔ sync server or account service | login, recovery code, TOTP code, and a proof or a record of the password, at a sign-in to a self-hosted sync server also the id of this device if that address already has it; session and refresh tokens back | TLS only; stored as an OPAQUE record, bcrypt or SHA-256 hashes; TOTP secret encrypted under an operator key | operator sees the codes when they are used, and never the password |
 | DF-5 Sync-session mint | account service → sync server | account id, authorization time, expected phrase fingerprint, entitlement state; session token back | bearer-authenticated internal call | operator of both services |
 | DF-6 Store purchase | app → store → account service | random store reference; purchase token; subscription state | TLS; token kept hashed, with an encrypted copy while needed | store; operator |
 | DF-7 Entitlement token | account service → app | account id, premium features, expiry, composite signature | signed, not encrypted | the device; the issuer |
@@ -40,11 +40,11 @@ flowchart LR
 
 What never leaves the device: the recovery phrase, the master key in clear, the local-data key, the device's private keys, partner keys `K_invite` and `K_grant`, and any health record in clear. The app sends no analytics, advertising identifier, custom User-Agent, app-version header or device-id header; the platform's HTTP stack adds its own default User-Agent.
 
-Changes planned by stage (see [REMEDIATION_ROADMAP.md](REMEDIATION_ROADMAP.md)): DF-1 gains padding, a counter instead of wall-clock time, a device signature and a header chain (C, M); DF-2 becomes the recovery package v2 sealed to a phrase-derived public key, sent directly to the sync server also for hosted accounts, together with the backup key sealed to each listed device (R); DF-3 becomes the signed registry with encrypted labels and device public keys (D, M); DF-4 moves to OPAQUE for the account service too (A); DF-5 first gains the newest registry entry's hash, the new recovery-key tag and a one-use permission for a phrase change or a start-over (D, R); DF-5, DF-6 and DF-7 are then replaced by unlinkable tokens redeemed at the sync server (U); DF-8 and DF-9 get partner-share decorrelation and padding (M).
+Changes planned by stage (see [REMEDIATION_ROADMAP.md](REMEDIATION_ROADMAP.md)): DF-1 gains padding, a counter instead of wall-clock time, a device signature and a header chain (C, M); DF-2 becomes the recovery package v2 sealed to a phrase-derived public key, sent directly to the sync server also for hosted accounts, together with the backup key sealed to each listed device (R); DF-3 becomes the signed registry with encrypted labels and device public keys (D, M); DF-5 first gains the newest registry entry's hash, the new recovery-key tag and a one-use permission for a phrase change or a start-over (D, R); DF-5, DF-6 and DF-7 are then replaced by unlinkable tokens redeemed at the sync server (U); DF-8 and DF-9 get partner-share decorrelation and padding (M).
 
 ## Where the app uses the account password
 
-Every request that proves or sets the account password (DF-4). To a self-hosted sync server the app sends a proof or a record and never the password. To the account service the password still travels inside TLS; the last column says what takes its place when unit O6 of the [roadmap](REMEDIATION_ROADMAP.md) is done. A proof begins with `POST /auth/opaque/start` and goes out in the header `Ovumcy-Proof`; a record begins with `POST /auth/opaque/register` and goes out in the body ([specification](CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md), section 2.6.1). `src/sync/password-uses.test.ts` calls every method of both API clients and holds the two tables to what they send. No other code of the app sends a password.
+Every request that proves or sets the account password (DF-4). To a self-hosted sync server and to the account service the app sends a proof or a record and never the password; the last column says which. A proof begins with `POST /auth/opaque/start` and goes out in the header `Ovumcy-Proof`; a record begins with `POST /auth/opaque/register` and goes out in the body ([specification](CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md), section 2.6.1). `src/sync/password-uses.test.ts` calls every method of both API clients and holds the two tables to what they send. No other code of the app sends a password.
 
 ### Self-hosted sync server
 
@@ -83,7 +83,7 @@ Every request that proves or sets the account password (DF-4). To a self-hosted 
 
 ### What a refusal says to the person
 
-For the self-hosted sync server today, and for both servers once the account service takes proofs, unless the line names one. A refused proof leaves the diary, the keys and the session on the phone as they were.
+For both servers, unless the line names one. A refused proof leaves the diary, the keys and the session on the phone as they were.
 
 | What happened | What the app does | What the person reads |
 | --- | --- | --- |
@@ -95,7 +95,8 @@ For the self-hosted sync server today, and for both servers once the account ser
 | `proof_expired` | begins again by itself, once; the second time it stops. A registration, a reset, a password change, the deletion of the account and the cancelling of a reset are never begun again | it did not work, try again |
 | `proof_used`, or no answer to the action | never repeats it by itself; reads the state where there is one to read | the action may have been done, and how to find out |
 | The server did not prove itself | never repeats it | the server could not show that it is the right one; nothing was changed |
-| `server_name_not_allowed` | nothing | the server does not accept this address, and which name its operator has to list |
+| `server_name_not_allowed` | nothing | self-hosted: the server does not accept this address, and which name its operator has to list; cloud: the service has a fault, try later |
+| The session runs out between the two steps (cloud) | renews it and begins again with a new proof; an action that is never begun again after `proof_expired` is not begun again here either | the action may have been done, and how to find out |
 | No such route, a page, or an answer of another form | nothing; there is no other way to sign in | the server has to be updated, or something else answered; never that the password is wrong |
 | A page with an error of a proxy (502 and the like) | nothing | it did not work, try later |
 | `opaque_not_configured` (cloud) | nothing | the service has a fault, try later |
@@ -105,4 +106,4 @@ For the self-hosted sync server today, and for both servers once the account ser
 | A missing or wrong code of the second factor | nothing; the next try makes a new proof | as today |
 | `registration_failed` | cloud: begins again by itself, once, because the new Account ID was taken meanwhile | self-hosted: as today |
 
-`scripts/release-account-smoke.mjs` checks the hosted service before a release and is no part of the app. It sends the passwords of its own throwaway accounts to the account service and has to change before the servers refuse password fields (unit O8).
+`scripts/release-account-smoke.mjs` checks the hosted service before a release and is no part of the app. It makes throwaway accounts of its own and proves their passwords with the code of the app.

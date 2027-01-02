@@ -16,6 +16,7 @@ import type { AskToJoin, JoinQuestion } from "../sync/sync-state-join-run";
 import type { ChangeCredentials, CredentialQuestion } from "../sync/sync-state-phrase-run";
 import type { RemovalAnswer, RemovalQuestion } from "../sync/sync-state-removal-question";
 import type { RestartQuestion } from "../sync/sync-state-restart-run";
+import { acceptedPassword } from "./accepted-password";
 import { createAuthenticator } from "./authenticator";
 import { createInMemorySecureStoreBackend } from "./secure-store-inventory";
 
@@ -52,6 +53,7 @@ type Modules = {
   deletion: typeof import("../sync/account-deletion-service");
   recovery: typeof import("../sync/sync-account-recovery-service");
   session: typeof import("../sync/sync-account-session-service");
+  rotation: typeof import("../sync/managed-recovery-rotation-service");
 };
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -95,6 +97,7 @@ function loadApp(deviceKeyStore: object, fetch: FetchLike | undefined, hasProtoc
       deletion: jest.requireActual("../sync/account-deletion-service"),
       recovery: jest.requireActual("../sync/sync-account-recovery-service"),
       session: jest.requireActual("../sync/sync-account-session-service"),
+      rotation: jest.requireActual("../sync/managed-recovery-rotation-service"),
     };
   });
   return modules!;
@@ -574,6 +577,58 @@ export function createAppDevice(
         factory,
         createCloudClient,
       ),
+    /** In the cloud, without protocol v2: another phrase for the same key. */
+    async rotatePhrase() {
+      const phrase = await app.rotation.prepareManagedRecoveryRotationCandidate(secretStore);
+      const rotated = await app.rotation.rotateManagedRecoveryPhrase(
+        secretStore,
+        await giveStepUp(),
+        NOW,
+        createCloudClient,
+      );
+      if (rotated.ok) shown.push(phrase!);
+      return rotated;
+    },
+    /** An invite of this account, for `joinAsGuest` on another device. */
+    async invitePartner(): Promise<string> {
+      const { managedAuthSessionToken } = (await secretStore.readSyncSecrets())!;
+      const issued = await createCloudClient().issuePartnerInvite(managedAuthSessionToken!, {
+        accessLevel: "summary",
+      });
+      if (!issued.ok) {
+        throw new Error(issued.errorCode);
+      }
+      return decodeURIComponent(/[?&]invite_token=([^&#]+)/.exec(issued.result.inviteURL)![1]!);
+    },
+    /** This device becomes a guest: an account without a password. */
+    async joinAsGuest(inviteToken: string) {
+      const accepted = await createCloudClient().acceptPartnerInviteAsGuest(inviteToken);
+      if (!accepted.ok) {
+        throw new Error(accepted.errorCode);
+      }
+      const kept = await app.service.persistGuestPartnerSession(
+        storage,
+        secretStore,
+        draft,
+        accepted.result,
+        NOW,
+      );
+      expect(kept).toEqual(expect.objectContaining({ ok: true }));
+    },
+    /** The guest's account gets a password, and the service names it. */
+    async upgradeGuest(password: string) {
+      const upgraded = await app.service.upgradeGuestPartnerAccount(
+        storage,
+        secretStore,
+        await readPreferences(),
+        { password: acceptedPassword(password) },
+        createCloudClient,
+        NOW,
+        keyReplacement,
+      );
+      if (upgraded.ok) account = { login: upgraded.login, password };
+      return upgraded;
+    },
     readCapabilities: async () =>
       app.service.loadConnectedSyncCapabilities(
         secretStore,

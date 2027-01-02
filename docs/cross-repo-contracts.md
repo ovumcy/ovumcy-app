@@ -312,13 +312,18 @@ lifecycle at the HTTP/API level against a locally-run managed cloud started with
 `/account/billing`) → account deletion (session no longer resolves).**
 
 - **Honest by construction:** every step asserts a real HTTP status/payload; an unreachable server or a
-  misbehaving step fails the smoke (exit 1) — it never fabricates a pass. Uses only Node built-ins.
+  misbehaving step fails the smoke (exit 1) — it never fabricates a pass.
+- **No password is sent:** it proves the passwords of its throwaway accounts with the app's own code
+  (`src/sync/password-proof.ts`), so it needs the packages of `npm ci` and Node 24.
+- **Runs in CI:** the `managed-live` workflow runs it against the manifest pin, next to the live suites.
 - **Config (env):** `OVUMCY_MANAGED_SMOKE_BASE_URL` (default `http://127.0.0.1:8090`),
   `OVUMCY_SYNC_SMOKE_BASE_URL` (optional; health-checked when set), `OVUMCY_MANAGED_SMOKE_ADMIN_TOKEN`
-  (optional — the premium-lapse step is reported as SKIPPED without it).
+  (optional — the premium-lapse step is reported as SKIPPED without it),
+  `OVUMCY_MANAGED_SMOKE_ADMIN_BASE_URL` (the address of `ADMIN_BIND_ADDR`, where the server has one).
 - **Standing up managed locally:** it uses pure-Go SQLite (no external DB). Build
   `go build -o ovumcy-managed ./cmd/ovumcy-managed` in `ovumcy-managed`, then run with a throwaway config:
-  `BIND_ADDR=127.0.0.1:8090`, `DB_PATH=<temp>.sqlite`, a 64-hex `FIELD_ENCRYPTION_KEY`, a 64-hex
+  `BIND_ADDR=127.0.0.1:8090`, `SERVER_NAMES=127.0.0.1` (it takes proofs only for the names listed
+  there), `DB_PATH=<temp>.sqlite`, a 64-hex `FIELD_ENCRYPTION_KEY`, a 64-hex
   `ENTITLEMENT_SIGNING_KEY` (Ed25519 seed), and a ≥32-char `ADMIN_TOKEN`. The account contour above is
   managed-only; `ovumcy-sync-community` is needed only when account deletion must purge a sync plane
   (`SYNC_BASE_URL` + `SYNC_PURGE_REQUIRED`).

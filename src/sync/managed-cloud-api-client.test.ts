@@ -2491,7 +2491,7 @@ describe("managed-cloud-api-client", () => {
     expect((call?.[1]?.headers as Headers).get("Content-Type")).toBeNull();
   });
 
-  it("sends the step-up password, and the code only when given, in the DELETE /account body", async () => {
+  it("proves the step-up password, and sends the code only when given, in the DELETE /account body", async () => {
     const fetch = jest.fn().mockImplementation(
       async () =>
         new Response(JSON.stringify({ status: "account_deleted" }), {

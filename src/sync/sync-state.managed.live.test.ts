@@ -359,21 +359,21 @@ describeIfLive("a cloud account under protocol v2", () => {
       { label: "temperature", value: String(day.bbt) },
       { label: "weight", value: String(day.weightKg) },
     ];
-    const password = { label: "password", value: account.password };
+    hidden.push({ label: "password", value: account.password });
     const written = [sync, cloud].flatMap((server) => server.readWritten());
     expect(written.filter(({ name: file }) => file === "server.sqlite")).toHaveLength(2);
     // What is sent on purpose is found.
-    expect(scanExchanges(createCanaryScanner([password]), harness.exchanges)).not.toEqual([]);
+    const login = createCanaryScanner([{ label: "login", value: account.login }]);
+    expect(scanExchanges(login, harness.exchanges)).not.toEqual([]);
 
     const scanner = createCanaryScanner([...hidden, ...numbers]);
-    const files = createCanaryScanner([...hidden, ...numbers, password]);
     // The lines of a log hold other short numbers.
-    const logs = createCanaryScanner([...hidden, password]);
+    const logs = createCanaryScanner(hidden);
     expect([
       ...scanExchanges(scanner, harness.exchanges),
       ...scanner.scan("console", consoleOutput.join("\n")),
       ...written.flatMap(({ name: file, bytes }) =>
-        (file === "log" ? logs : files).scan(file, bytes),
+        (file === "log" ? logs : scanner).scan(file, bytes),
       ),
     ]).toEqual([]);
     expect(harness.refusedOrigins).toEqual([]);

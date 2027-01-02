@@ -24,6 +24,8 @@ export type OwnServer = {
   readWritten: () => { name: string; bytes: Uint8Array }[];
   /** How many rows each table of an SQLite database has. */
   countRows: () => Record<string, number>;
+  /** Changes one row of an SQLite database while the server runs. */
+  changeRow: (statement: string, ...values: string[]) => void;
   /** Runs a command of the same program over the same settings. */
   run: (...args: string[]) => void;
   stop: () => Promise<void>;
@@ -149,6 +151,16 @@ export async function startOwnServer(
         database.close();
       }
     },
+    changeRow: (statement, ...values) => {
+      const database = new DatabaseSync(env.DB_PATH, { timeout: 5_000 });
+      try {
+        if (Number(database.prepare(statement).run(...values).changes) !== 1) {
+          throw new Error("the statement did not change one row");
+        }
+      } finally {
+        database.close();
+      }
+    },
     run,
     stop,
   };
@@ -185,5 +197,12 @@ export function startOwnAccountService(
   binary: string,
   settings: Record<string, string>,
 ): Promise<OwnServer> {
-  return startOwnServer({ binary, settings, prepare: null, serve: [], healthPath: "/readyz" });
+  return startOwnServer({
+    binary,
+    // It takes proofs only for the names in this list, and the app reaches it here.
+    settings: { SERVER_NAMES: "127.0.0.1", ...settings },
+    prepare: null,
+    serve: [],
+    healthPath: "/readyz",
+  });
 }
