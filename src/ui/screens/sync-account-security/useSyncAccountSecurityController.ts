@@ -28,6 +28,7 @@ import type {
   SyncPreferencesRecord,
   SyncTOTPEnrollmentStart,
 } from "../../../sync/sync-contract";
+import { createManagedCloudAPIClient } from "../../../sync/managed-cloud-api-client";
 import { createSyncAPIClient } from "../../../sync/sync-api-client";
 import { readStoredSyncSession } from "../../../sync/sync-session-token";
 import {
@@ -155,6 +156,8 @@ export function useSyncAccountSecurityController({
   const readScreenSignal = useScreenSignal();
   const createClientOfScreen = (baseURL: string) =>
     createSyncAPIClient(baseURL, undefined, readScreenSignal());
+  const createCloudClientOfScreen = (baseURL: string) =>
+    createManagedCloudAPIClient(baseURL, undefined, readScreenSignal());
   const loadSequence = useRef(0);
   // An action was refused because of that; nothing was sent.
   const [sessionChanged, setSessionChanged] = useState(false);
@@ -424,6 +427,7 @@ export function useSyncAccountSecurityController({
             newPassword: changeNewPassword,
           },
       createClientOfScreen,
+      createCloudClientOfScreen,
     );
     // The old password is refused after a change that went through unseen.
     const wasChangedUnseen =
@@ -518,6 +522,7 @@ export function useSyncAccountSecurityController({
           : {}),
       },
       createClientOfScreen,
+      createCloudClientOfScreen,
     );
     if (result.ok) {
       adoptPreferences(preferences, result.preferences);
@@ -616,6 +621,7 @@ export function useSyncAccountSecurityController({
       preferences,
       { currentPassword: cancelResetPassword, code: cancelResetCode },
       createClientOfScreen,
+      createCloudClientOfScreen,
     );
     setCancelResetSubmitting(false);
     if (result.ok) {
@@ -674,6 +680,7 @@ export function useSyncAccountSecurityController({
         ? { currentPassword: regeneratePassword, code: regenerateCode }
         : { currentPassword: regeneratePassword },
       createClientOfScreen,
+      createCloudClientOfScreen,
     );
     if (result.ok) {
       // The code is revealed first; the sign-out notice shows once it is
@@ -734,6 +741,7 @@ export function useSyncAccountSecurityController({
       preferences,
       { currentPassword: totpEnrollPassword },
       createClientOfScreen,
+      createCloudClientOfScreen,
     );
     if (!result.ok) {
       setTotpErrorCode(result.errorCode);
@@ -810,6 +818,7 @@ export function useSyncAccountSecurityController({
       preferences,
       { currentPassword: totpDisablePassword, code: totpDisableCode },
       createClientOfScreen,
+      createCloudClientOfScreen,
     );
     if (!result.ok) {
       setTotpErrorCode(result.errorCode);

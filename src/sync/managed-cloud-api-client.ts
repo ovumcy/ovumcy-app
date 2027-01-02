@@ -24,8 +24,18 @@ import {
   type PendingPasswordReset,
 } from "./pending-password-reset";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
+import {
+  runsOnce,
+  sendWithNewRecord,
+  sendWithPasswordProof,
+  type ProofRequest,
+} from "./password-proof";
+import { readProvenAnswer, type NotSent, type SyncProofErrorCode } from "./sync-proof-error";
+import type { AcceptedPassword } from "../security/opaque-password-rules";
+import type { ProofPurposes } from "../security/opaque-sign-in";
 
 export type ManagedCloudAPIErrorCode =
+  | SyncProofErrorCode
   // This build's TLS pin set is past its expiry; the app refuses the pinned
   // official hosts until it is updated.
   | "app_update_required"
@@ -100,7 +110,7 @@ export type ManagedCloudAPIFailure = {
   ok: false;
   errorCode: ManagedCloudAPIErrorCode;
   retryAfterSeconds?: number;
-};
+} & NotSent;
 
 /** The state writes for which the managed service gives a permission. */
 export type StatePermissionOperation = "phrase_change" | "start_over";
@@ -444,6 +454,7 @@ export type ManagedCloudAPIClient = {
   deleteAccount(
     sessionToken: string,
     stepUp?: { currentPassword: string; code?: string },
+    options?: { signal?: AbortSignal | undefined },
   ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   issuePartnerInvite(
     sessionToken: string,
@@ -455,11 +466,11 @@ export type ManagedCloudAPIClient = {
     | ManagedCloudAPIFailure
   >;
   register(
-    input: { password: string },
+    input: { password: AcceptedPassword },
   ): Promise<{ ok: true; auth: ManagedCloudAuthResult } | ManagedCloudAuthFailure>;
   changePassword(
     sessionToken: string,
-    input: { currentPassword: string; newPassword: string },
+    input: { currentPassword: string; newPassword: AcceptedPassword },
   ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   forgotPassword(
     input: { login: string; recoveryCode: string },
@@ -468,7 +479,7 @@ export type ManagedCloudAPIClient = {
     | ManagedCloudAPIFailure
   >;
   resetPassword(
-    input: { resetToken: string; newPassword: string; code?: string },
+    input: { resetToken: string; newPassword: AcceptedPassword; code?: string },
   ): Promise<
     | { ok: true; result: ManagedCloudPasswordResetResult }
     | ManagedCloudAPIFailure
@@ -593,7 +604,7 @@ export type ManagedCloudAPIClient = {
   // hides the upgrade affordance when it sees that code.
   upgradeGuestAccount(
     sessionToken: string,
-    input: { password: string },
+    input: { password: AcceptedPassword },
   ): Promise<
     | { ok: true; result: ManagedCloudAccountUpgradeResult }
     | ManagedCloudAPIFailure
@@ -840,27 +851,128 @@ type ErrorPayload = {
   error?: string;
 };
 
+/** `screenSignal`: once aborted, no action that needs the password goes out. */
 export function createManagedCloudAPIClient(
   baseURL: string,
   fetchImpl: FetchLike = redirectRefusingFetch,
+  screenSignal?: AbortSignal,
 ): ManagedCloudAPIClient {
+  const ofScreen = screenSignal === undefined ? {} : { signal: screenSignal };
   const normalizedBaseURL = baseURL.replace(/\/+$/, "");
-  if (!isPermittedManagedBaseURL(normalizedBaseURL)) {
+  const isPermitted = isPermittedManagedBaseURL(normalizedBaseURL);
+  if (!isPermitted) {
     fetchImpl = refuseManagedBaseURL;
+  }
+  // A proof is made for the name in the address, so a refused address ends before it, like
+  // every other request to one.
+  const prove: typeof sendWithPasswordProof<"account"> = isPermitted
+    ? sendWithPasswordProof
+    : async () => ({ ok: true, response: networkFailedResponse(), actionSent: false });
+  const send = ({ path, ...request }: Omit<ProofRequest, "body"> & { body?: string }) =>
+    performFetch(fetchImpl, `${normalizedBaseURL}${path}`, request);
+
+  /** An action of the signed-in account, with a proof of the password and the code beside it. */
+  async function runAction<Answer extends CloudAnswer>(
+    request: {
+      purpose: Exclude<ProofPurposes["account"], "sign-in">;
+      method: ProofRequest["method"];
+      path: string;
+      sessionToken: string;
+      body?: Record<string, unknown>;
+      stepUp: { currentPassword: string; code?: string };
+      newPassword?: AcceptedPassword;
+      signal?: AbortSignal | undefined;
+    },
+    read: (response: Response) => Promise<Answer>,
+  ) {
+    const { purpose, method, path, sessionToken, body, stepUp, newPassword, signal } = request;
+    const code = stepUp.code?.trim();
+    const result = await prove(send, {
+      server: "account",
+      serverUrl: normalizedBaseURL,
+      purpose,
+      password: stepUp.currentPassword,
+      ...(newPassword === undefined ? {} : { newPassword }),
+      account: { sessionToken },
+      ...(signal === undefined ? ofScreen : { signal }),
+      action: {
+        method,
+        path,
+        buildBody: (registrationRecord) => ({
+          ...body,
+          ...(registrationRecord ? { registration_record: registrationRecord } : {}),
+          ...(code ? { code } : {}),
+        }),
+      },
+    });
+    const answer = await readProvenAnswer(result, "invalid_current_password", read);
+    return runsOnce(purpose) ? withoutRepeat(answer) : answer;
+  }
+
+  /**
+   * Sets the password of a new account or of a guest's. The server draws the Account ID.
+   * One that somebody else got meanwhile was refused before anything was stored, so the
+   * request begins again once, with the next one.
+   */
+  async function setPassword<Answer extends CloudAnswer>(
+    request: {
+      path: string;
+      newPassword: AcceptedPassword;
+      sessionToken?: string;
+      body?: Record<string, unknown>;
+    },
+    read: (response: Response) => Promise<Answer>,
+  ) {
+    const { path, newPassword, sessionToken, body } = request;
+    const run = async () =>
+      withoutRepeat(
+        await readProvenAnswer(
+          await sendWithNewRecord(send, {
+            newPassword,
+            ...(sessionToken === undefined ? {} : { sessionToken }),
+            register: {},
+            isNamedByServer: true,
+            action: {
+              method: "POST",
+              path,
+              buildBody: ({ login, ticket, registrationRecord }) => ({
+                ...body,
+                login,
+                ticket,
+                registration_record: registrationRecord,
+              }),
+            },
+          }),
+          "invalid_credentials",
+          read,
+        ),
+      );
+    const first = await run();
+    return !first.ok && first.errorCode === "registration_failed" ? run() : first;
   }
 
   return {
-    async register(input) {
-      return requestAuthResult(fetchImpl, normalizedBaseURL, "/auth/register", {
-        password: input.password,
-      });
+    async register({ password }) {
+      return setPassword(
+        { path: "/auth/register", newPassword: password, body: REFRESH_SUPPORTED },
+        readAuthResult,
+      );
     },
 
-    async login(input) {
-      return requestAuthResult(fetchImpl, normalizedBaseURL, "/auth/login", {
-        login: input.login,
-        password: input.password,
+    async login({ login, password }) {
+      const result = await prove(send, {
+        server: "account",
+        serverUrl: normalizedBaseURL,
+        purpose: "sign-in",
+        password,
+        account: { login },
+        action: {
+          method: "POST",
+          path: "/auth/login",
+          buildBody: () => ({ login, ...REFRESH_SUPPORTED }),
+        },
       });
+      return readProvenAnswer(result, "invalid_credentials", readAuthResult);
     },
 
     async logout({ sessionToken, refreshToken }) {
@@ -871,37 +983,35 @@ export function createManagedCloudAPIClient(
       });
     },
 
-    async deleteAccount(sessionToken, stepUp) {
-      return requestAccountDeleted(fetchImpl, normalizedBaseURL, "/account", {
-        method: "DELETE",
-        sessionToken,
-        body:
-          stepUp === undefined
-            ? undefined
-            : stepUp.code === undefined
-              ? { current_password: stepUp.currentPassword }
-              : { current_password: stepUp.currentPassword, code: stepUp.code },
-      });
+    async deleteAccount(sessionToken, stepUp, options) {
+      if (stepUp === undefined) {
+        // A guest has no password to prove.
+        return readAccountDeleted(await send({ method: "DELETE", path: "/account", sessionToken }));
+      }
+      return runAction(
+        {
+          purpose: "delete-account",
+          method: "DELETE",
+          path: "/account",
+          sessionToken,
+          stepUp,
+          signal: options?.signal,
+        },
+        readAccountDeleted,
+      );
     },
 
-    async changePassword(sessionToken, input) {
-      return requestJSON<RawManagedCloudChangePasswordResult>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/change-password",
+    async changePassword(sessionToken, { newPassword, currentPassword }) {
+      return runAction(
         {
+          purpose: "change-password",
           method: "POST",
+          path: "/auth/change-password",
           sessionToken,
-          body: {
-            current_password: input.currentPassword,
-            new_password: input.newPassword,
-          },
+          stepUp: { currentPassword },
+          newPassword,
         },
-        isRawManagedCloudChangePasswordResult,
-      ).then((result) =>
-        result.ok
-          ? { ok: true }
-          : failureOf(result),
+        readAs(isRawManagedCloudChangePasswordResult, () => ({})),
       );
     },
 
@@ -934,75 +1044,62 @@ export function createManagedCloudAPIClient(
       );
     },
 
-    async resetPassword(input) {
-      return requestJSON<RawManagedCloudPasswordResetPayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/reset-password",
-        {
+    async resetPassword({ resetToken, newPassword, code }) {
+      const result = await sendWithNewRecord(send, {
+        newPassword,
+        register: { reset_token: resetToken },
+        ...ofScreen,
+        action: {
           method: "POST",
-          body: {
-            reset_token: input.resetToken,
-            new_password: input.newPassword,
-            ...(input.code === undefined ? {} : { code: input.code }),
-          },
+          path: "/auth/reset-password",
+          buildBody: ({ ticket, registrationRecord }) => ({
+            reset_token: resetToken,
+            ticket,
+            registration_record: registrationRecord,
+            ...(code === undefined ? {} : { code }),
+          }),
         },
-        isRawManagedCloudPasswordResetPayload,
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              result: {
-                recoveryCode: result.payload.recovery_code,
-                ...readPasswordResetPending(result.payload),
-              },
-            }
-          : failureOf(result),
+      });
+      return readProvenAnswer(
+        result,
+        "invalid_credentials",
+        readAs(
+          isRawManagedCloudPasswordResetPayload,
+          (payload: RawManagedCloudPasswordResetPayload) => ({
+            result: {
+              recoveryCode: payload.recovery_code,
+              ...readPasswordResetPending(payload),
+            },
+          }),
+        ),
       );
     },
 
-    async cancelPendingPasswordReset(sessionToken, input) {
-      return requestJSON<RawManagedCloudStatusPayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/account/pending-reset",
+    async cancelPendingPasswordReset(sessionToken, stepUp) {
+      return runAction(
         {
+          purpose: "cancel-reset",
           method: "DELETE",
+          path: "/account/pending-reset",
           sessionToken,
-          body: { current_password: input.currentPassword },
+          stepUp,
         },
-        isRawManagedCloudStatusPayload,
-      ).then((result) => {
-        if (!result.ok) {
-          return failureOf(result);
-        }
-        return result.payload.status === "pending_reset_cancelled"
-          ? { ok: true }
-          : { ok: false, errorCode: "invalid_response" };
-      });
+        readStatus("pending_reset_cancelled"),
+      );
     },
 
-    async regenerateRecoveryCode(sessionToken, input) {
-      return requestJSON<RawManagedCloudRecoveryCodePayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/recovery-code/regenerate",
+    async regenerateRecoveryCode(sessionToken, stepUp) {
+      return runAction(
         {
+          purpose: "recovery-code",
           method: "POST",
+          path: "/auth/recovery-code/regenerate",
           sessionToken,
-          body:
-            input.code === undefined
-              ? { current_password: input.currentPassword }
-              : { current_password: input.currentPassword, code: input.code },
+          stepUp,
         },
-        isRawManagedCloudRecoveryCodePayload,
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              result: { recoveryCode: result.payload.recovery_code },
-            }
-          : failureOf(result),
+        readAs(isRawManagedCloudRecoveryCodePayload, (payload) => ({
+          result: { recoveryCode: payload.recovery_code },
+        })),
       );
     },
 
@@ -1015,17 +1112,14 @@ export function createManagedCloudAPIClient(
         wrapped_master_key_hex: input.recoveryKeyPackage.wrappedMasterKeyHex,
         phrase_fingerprint_hex: input.recoveryKeyPackage.phraseFingerprintHex,
       };
-      return requestJSON<RawManagedCloudStatusPayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/account/recovery-key",
+      return runAction(
         {
+          purpose: "recovery-key",
           method: "PUT",
+          path: "/account/recovery-key",
           sessionToken,
-          invalidJSONCode: "server_update_required",
+          stepUp: input,
           body: {
-            current_password: input.currentPassword,
-            ...(input.code === undefined ? {} : { code: input.code }),
             recovery_key_package: recoveryKeyPackage,
             ...(input.expectedPhraseFingerprintHex === undefined
               ? {}
@@ -1033,62 +1127,43 @@ export function createManagedCloudAPIClient(
             ...(input.expectAbsent === true ? { expect_absent: true } : {}),
           },
         },
-        isRawManagedCloudStatusPayload,
-      ).then((result) => {
-        if (!result.ok) {
-          return failureOf(result);
-        }
-        return result.payload.status === "recovery_key_replaced"
-          ? { ok: true }
-          : { ok: false, errorCode: "invalid_response" };
-      });
-    },
-
-    async issueStatePermission(sessionToken, input) {
-      const code = input.code?.trim();
-      const result = await requestJSON<RawManagedCloudStatePermission>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/account/state-permission",
-        {
-          method: "POST",
-          sessionToken,
-          invalidJSONCode: "server_update_required",
-          body: {
-            current_password: input.currentPassword,
-            ...(code ? { code } : {}),
-            operation: input.operation,
-            recovery_key_id: input.recoveryKeyID,
-          },
-        },
-        isRawManagedCloudStatePermission,
+        readStatus("recovery_key_replaced", "server_update_required"),
       );
-      return result.ok ? { ok: true, permission: result.payload.permission } : failureOf(result);
     },
 
-    async startTOTPEnrollment(sessionToken, input) {
-      return requestJSON<RawManagedCloudTOTPEnrollmentStart>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/totp/enroll",
+    async issueStatePermission(sessionToken, { operation, recoveryKeyID, ...stepUp }) {
+      return runAction(
         {
+          purpose: "state-permission",
           method: "POST",
+          path: "/account/state-permission",
           sessionToken,
-          body: {
-            current_password: input.currentPassword,
-          },
+          stepUp,
+          body: { operation, recovery_key_id: recoveryKeyID },
         },
-        isRawManagedCloudTOTPEnrollmentStart,
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              enrollment: {
-                secretBase32: result.payload.secret_base32,
-                provisioningURI: result.payload.provisioning_uri,
-              },
-            }
-          : failureOf(result),
+        readAs(
+          isRawManagedCloudStatePermission,
+          ({ permission }) => ({ permission }),
+          "server_update_required",
+        ),
+      );
+    },
+
+    async startTOTPEnrollment(sessionToken, { currentPassword }) {
+      return runAction(
+        {
+          purpose: "totp-enroll",
+          method: "POST",
+          path: "/auth/totp/enroll",
+          sessionToken,
+          stepUp: { currentPassword },
+        },
+        readAs(isRawManagedCloudTOTPEnrollmentStart, (payload) => ({
+          enrollment: {
+            secretBase32: payload.secret_base32,
+            provisioningURI: payload.provisioning_uri,
+          },
+        })),
       );
     },
 
@@ -1115,22 +1190,16 @@ export function createManagedCloudAPIClient(
       );
     },
 
-    async disableTOTP(sessionToken, input) {
-      return requestJSON<RawManagedCloudStatusPayload>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/auth/totp/disable",
+    async disableTOTP(sessionToken, stepUp) {
+      return runAction(
         {
+          purpose: "totp-disable",
           method: "POST",
+          path: "/auth/totp/disable",
           sessionToken,
-          body: {
-            current_password: input.currentPassword,
-            code: input.code,
-          },
+          stepUp,
         },
-        isRawManagedCloudStatusPayload,
-      ).then((result) =>
-        result.ok ? { ok: true } : failureOf(result),
+        readAs(isRawManagedCloudStatusPayload, () => ({})),
       );
     },
 
@@ -1413,28 +1482,16 @@ export function createManagedCloudAPIClient(
       );
     },
 
-    async upgradeGuestAccount(sessionToken, input) {
-      return requestJSON<RawManagedCloudAccountUpgradeResult>(
-        fetchImpl,
-        normalizedBaseURL,
-        "/account/upgrade",
-        {
-          method: "POST",
-          sessionToken,
-          body: { password: input.password },
-        },
-        isRawManagedCloudAccountUpgradeResult,
-      ).then((result) =>
-        result.ok
-          ? {
-              ok: true,
-              result: {
-                accountID: result.payload.account_id,
-                login: result.payload.login,
-                recoveryCode: result.payload.recovery_code,
-              },
-            }
-          : failureOf(result),
+    async upgradeGuestAccount(sessionToken, { password }) {
+      return setPassword(
+        { path: "/account/upgrade", newPassword: password, sessionToken },
+        readAs(isRawManagedCloudAccountUpgradeResult, (payload) => ({
+          result: {
+            accountID: payload.account_id,
+            login: payload.login,
+            recoveryCode: payload.recovery_code,
+          },
+        })),
       );
     },
 
@@ -1528,29 +1585,58 @@ function isPermittedManagedBaseURL(baseURL: string): boolean {
 const refuseManagedBaseURL: FetchLike = () =>
   Promise.reject(new Error("managed base URL refused"));
 
-async function requestAuthResult(
-  fetchImpl: FetchLike,
-  baseURL: string,
-  path: string,
-  input: { login?: string; password: string },
-): Promise<{ ok: true; auth: ManagedCloudAuthResult } | ManagedCloudAuthFailure> {
-  const result = await requestJSON<RawManagedCloudAuthResult>(
-    fetchImpl,
-    baseURL,
-    path,
-    {
-      method: "POST",
-      // Declaring refresh support is what makes the server issue a short
-      // access session with a renewable refresh token instead of a long-lived
-      // one. A server that predates the flag ignores it and answers exactly as
-      // before.
-      body: { ...input, refresh_supported: true },
-    },
-    isRawManagedCloudAuthResult,
-  );
+// Declaring refresh support is what makes the server issue a short access session with a
+// renewable refresh token instead of a long-lived one.
+const REFRESH_SUPPORTED = { refresh_supported: true };
 
+type CloudAnswer = { ok: true } | ManagedCloudAPIFailure;
+
+/**
+ * For an action that must not run twice. `callWithManagedSession` renews the session after
+ * `unauthorized` and repeats the call. That is right while the action was not sent. Once it
+ * was, the refusal does not prove that nothing was done, so it is told as `proof_used`: it
+ * may have been done, look before you repeat it.
+ */
+function withoutRepeat<Answer extends CloudAnswer>(
+  answer: Answer | ManagedCloudAPIFailure,
+): Answer | ManagedCloudAPIFailure {
+  return !answer.ok && answer.errorCode === "unauthorized" && !answer.notSent
+    ? { ok: false, errorCode: "proof_used" }
+    : answer;
+}
+
+async function readAuthResult(
+  response: Response,
+): Promise<{ ok: true; auth: ManagedCloudAuthResult } | ManagedCloudAuthFailure> {
+  const result = await readJSONAnswer(response, isRawManagedCloudAuthResult);
   return result.ok ? { ok: true, auth: mapAuthResult(result.payload) } : result;
 }
+
+/** Reads an answer and gives its payload in the app's own form. */
+function readAs<T, Result extends object>(
+  guard: (value: unknown) => value is T,
+  map: (payload: T) => Result,
+  invalidJSONCode?: "server_update_required",
+): (response: Response) => Promise<({ ok: true } & Result) | ManagedCloudAPIFailure> {
+  return async (response) => {
+    const answer = await readJSONAnswer(
+      response,
+      guard,
+      SERVER_FAULT_IS_TRANSPORT,
+      invalidJSONCode,
+    );
+    return answer.ok ? { ok: true, ...map(answer.payload) } : answer;
+  };
+}
+
+/** Takes the answer for done only with this status. */
+const readStatus = (status: string, invalidJSONCode?: "server_update_required") =>
+  readAs(
+    (value: unknown): value is RawManagedCloudStatusPayload =>
+      isRawManagedCloudStatusPayload(value) && value.status === status,
+    () => ({}),
+    invalidJSONCode,
+  );
 
 async function requestNoPayload(
   fetchImpl: FetchLike,
@@ -1562,7 +1648,11 @@ async function requestNoPayload(
     sessionToken?: string;
   },
 ): Promise<{ ok: true } | ManagedCloudAPIFailure> {
-  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
+  const response = await performFetch(
+    fetchImpl,
+    `${baseURL}${path}`,
+    withSerializedBody(options),
+  );
   if (!response.ok) {
     return readFailure(response, SERVER_FAULT_IS_TRANSPORT);
   }
@@ -1573,17 +1663,9 @@ async function requestNoPayload(
 // SF-0003: the account erase is accepted only on the documented answer, a 200
 // carrying `{ "status": "account_deleted" }`. Any other 2xx is not proof the
 // account is gone, so the caller must not wipe local data on it.
-async function requestAccountDeleted(
-  fetchImpl: FetchLike,
-  baseURL: string,
-  path: string,
-  options: {
-    method: "DELETE";
-    body?: unknown;
-    sessionToken?: string;
-  },
+async function readAccountDeleted(
+  response: Response,
 ): Promise<{ ok: true } | ManagedCloudAPIFailure> {
-  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
   if (!response.ok) {
     return readFailure(response, SERVER_FAULT_IS_TRANSPORT);
   }
@@ -1613,8 +1695,6 @@ async function requestJSON<T>(
     method: "GET" | "POST" | "PUT" | "DELETE";
     body?: unknown;
     sessionToken?: string;
-    // What a 400 `invalid_json` means on this route; unset, it is `generic`.
-    invalidJSONCode?: "server_update_required";
   },
   guard: (value: unknown) => value is T,
   serverFault: ServerFaultClass = SERVER_FAULT_IS_TRANSPORT,
@@ -1622,9 +1702,27 @@ async function requestJSON<T>(
   | { ok: true; payload: T }
   | ManagedCloudAPIFailure
 > {
-  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
+  return readJSONAnswer(
+    await performFetch(fetchImpl, `${baseURL}${path}`, withSerializedBody(options)),
+    guard,
+    serverFault,
+  );
+}
+
+const withSerializedBody = <Options extends { body?: unknown }>({ body, ...rest }: Options) => ({
+  ...rest,
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+
+async function readJSONAnswer<T>(
+  response: Response,
+  guard: (value: unknown) => value is T,
+  serverFault: ServerFaultClass = SERVER_FAULT_IS_TRANSPORT,
+  // What a 400 `invalid_json` means on this route; unset, it is `generic`.
+  invalidJSONCode?: "server_update_required",
+): Promise<{ ok: true; payload: T } | ManagedCloudAPIFailure> {
   if (!response.ok) {
-    return readFailure(response, serverFault, options.invalidJSONCode);
+    return readFailure(response, serverFault, invalidJSONCode);
   }
 
   let payload: unknown;
@@ -1673,8 +1771,12 @@ async function performFetch(
   url: string,
   options: {
     method: "GET" | "POST" | "PUT" | "DELETE";
-    body?: unknown;
+    /** Goes out as it is: a proof covers exactly these bytes. */
+    body?: string;
     sessionToken?: string;
+    proof?: string;
+    timeoutMs?: number;
+    maxResponseBytes?: number;
   },
 ): Promise<Response> {
   if (isManagedPinSetExpired(url)) {
@@ -1684,6 +1786,9 @@ async function performFetch(
   headers.set("Accept", "application/json");
   if (options.sessionToken) {
     headers.set("Authorization", `Bearer ${options.sessionToken}`);
+  }
+  if (options.proof) {
+    headers.set("Ovumcy-Proof", options.proof);
   }
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -1695,7 +1800,7 @@ async function performFetch(
     timer = setTimeout(() => {
       controller.abort();
       resolve(networkFailedResponse());
-    }, MANAGED_CLOUD_REQUEST_TIMEOUT_MS);
+    }, options.timeoutMs ?? MANAGED_CLOUD_REQUEST_TIMEOUT_MS);
   });
 
   const requestInit: RequestInit = {
@@ -1710,13 +1815,19 @@ async function performFetch(
     signal: controller.signal,
   };
   if (options.body !== undefined) {
-    requestInit.body = JSON.stringify(options.body);
+    requestInit.body = options.body;
   }
 
   try {
     // The race settles on the deadline even if a fetch ignores the signal.
     return await Promise.race([
-      fetchAndBuffer(fetchImpl, url, requestInit, () => controller.abort()),
+      fetchAndBuffer(
+        fetchImpl,
+        url,
+        requestInit,
+        () => controller.abort(),
+        options.maxResponseBytes ?? MAX_RESPONSE_BYTES,
+      ),
       timedOut,
     ]);
   } finally {
@@ -1731,6 +1842,7 @@ async function fetchAndBuffer(
   url: string,
   requestInit: RequestInit,
   abort: () => void,
+  maxResponseBytes: number,
 ): Promise<Response> {
   try {
     const response = await fetchImpl(url, requestInit);
@@ -1740,7 +1852,7 @@ async function fetchAndBuffer(
     }
     // An oversize body is refused as an unusable response, like a foreign
     // origin.
-    const body = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, abort);
+    const body = await readBoundedResponseText(response, maxResponseBytes, abort);
     if (body === null) {
       return networkFailedResponse();
     }
@@ -1827,7 +1939,15 @@ async function readErrorCode(
       case "billing_provider_unavailable":
       case "invalid_request":
       case "account_not_found":
+      case "password_reset_required":
+      case "proof_expired":
+      case "proof_used":
         return payload.error;
+      // The service has no sign-in keys, or does not know its own name: a fault of its
+      // own, not a connection that failed, and nobody here can change an address.
+      case "opaque_not_configured":
+      case "server_name_not_allowed":
+        return "generic";
       case "invalid_json":
         return invalidJSONCode !== undefined && response.status === 400
           ? invalidJSONCode

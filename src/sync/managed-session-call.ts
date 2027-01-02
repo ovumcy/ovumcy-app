@@ -9,16 +9,21 @@ import {
   renewRejectedManagedSession,
   type ManagedCloudAPIClientFactory,
 } from "./managed-session-refresh-service";
+import type { NewPasswordErrorCode } from "./new-password-check";
+import type { NotSent } from "./sync-proof-error";
 
 type ManagedCallResult =
   | { ok: true }
-  | { ok: false; errorCode: ManagedCloudAPIErrorCode };
+  // A call may also fail for a reason of the caller's own, before its request.
+  | { ok: false; errorCode: ManagedCloudAPIErrorCode | NewPasswordErrorCode };
 
-export type ManagedSessionCallFailure =
-  /** No managed session on this device. */
-  | { ok: false; errorCode: "no_session" }
-  /** The session is gone and its credentials have been cleared: sign in again. */
-  | { ok: false; errorCode: "session_expired" };
+export type ManagedSessionCallFailure = NotSent &
+  (
+    | /** No managed session on this device. */
+    { ok: false; errorCode: "no_session" }
+    /** The session is gone and its credentials have been cleared: sign in again. */
+    | { ok: false; errorCode: "session_expired" }
+  );
 
 export type ManagedSessionCallResult<R extends ManagedCallResult> =
   | R
@@ -27,6 +32,9 @@ export type ManagedSessionCallResult<R extends ManagedCallResult> =
 /**
  * callWithManagedSession runs one authorized managed-cloud call with a fresh
  * session token, and on a 401 renews the session and retries exactly once.
+ * A call with a password proof runs again from its first step. An action that
+ * must not run twice never comes here as `unauthorized` once it was sent: the
+ * client tells it as `proof_used`, and it is not repeated.
  *
  * The wrapper owns the decision to end the session: it answers
  * `session_expired` only after the credentials were cleared (the refresh token

@@ -1,4 +1,5 @@
 import type { InterfaceLanguage } from "../models/profile";
+import { syncProofCopy } from "./sync-proof-copy";
 import { selectTOTPCopy } from "./totp-copy";
 import {
   selectRecoveryKeyStepUpCopy,
@@ -288,6 +289,7 @@ export function selectManagedRecoveryRotationCopy(
         syncNotConfigured: strings.syncNotConfigured,
         serverUpdateRequired: strings.serverUpdateRequired,
         totpFreshCodeRequired: strings.totpFreshCodeRequired,
+        proof: syncProofCopy[language] ?? syncProofCopy.en,
       },
     },
   };

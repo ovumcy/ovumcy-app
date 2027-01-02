@@ -126,7 +126,13 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
         setIsSubmitting(false);
         return;
       }
-      setFormErrorMessage(resolveGuestUpgradeErrorMessage(result.errorCode, partnerCopy));
+      setFormErrorMessage(
+        resolveGuestUpgradeErrorMessage(
+          result.errorCode,
+          partnerCopy,
+          core.viewData.account.errors.proof,
+        ),
+      );
       setIsSubmitting(false);
       // account_not_guest means the CTA is about to disappear on its own
       // (isGuestPartner flips false from the state update above) — closing

@@ -1,4 +1,5 @@
 import type { InterfaceLanguage } from "../models/profile";
+import type { SyncProofCopy } from "./sync-proof-copy";
 
 export type RecoveryKeyStepUpCopy = {
   title: string;
@@ -28,6 +29,7 @@ export type RecoveryKeyStepUpCopy = {
     syncNotConfigured?: string;
     serverUpdateRequired?: string;
     totpFreshCodeRequired?: string;
+    proof?: SyncProofCopy;
   };
 };
 

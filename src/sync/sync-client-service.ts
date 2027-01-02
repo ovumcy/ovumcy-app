@@ -864,8 +864,8 @@ export async function connectSyncAccount(
   if (preferences.mode === "managed") {
     const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const authResult =
-      mode === "register"
-        ? await managedClient.register({ password: credentials.password })
+      newPassword !== null
+        ? await managedClient.register({ password: newPassword })
         : await managedClient.login({
             login,
             password: credentials.password,
@@ -875,7 +875,7 @@ export async function connectSyncAccount(
         {
           ok: false,
           errorCode:
-            mode === "register" && isAnswerLost(authResult.errorCode)
+            mode === "register" && !authResult.notSent && isAnswerLost(authResult.errorCode)
               ? "managed_registration_unconfirmed"
               : mapManagedConnectAPIError(authResult.errorCode),
         },
@@ -1576,6 +1576,7 @@ export async function persistGuestPartnerSession(
 }
 
 export type UpgradeGuestPartnerAccountErrorCode =
+  | SyncProofErrorCode
   | "unauthorized"
   | "account_not_guest"
   | "invalid_registration_input"
@@ -1815,6 +1816,7 @@ async function bindUpgradedGuestAccount(
 function mapUpgradeGuestPartnerAccountAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): UpgradeGuestPartnerAccountErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
     case "unauthorized":
     case "invalid_registration_input":
@@ -5196,8 +5198,8 @@ function mapConnectAPIError(errorCode: SyncAPIErrorCode): SyncConnectErrorCode {
 function mapManagedConnectAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): SyncConnectErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "invalid_registration_input":
     case "registration_failed":
     case "invalid_credentials":
@@ -5237,8 +5239,8 @@ function mapRecoverAPIError(errorCode: SyncAPIErrorCode): SyncRecoverErrorCode {
 function mapManagedRecoverAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): SyncRecoverErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "invalid_credentials":
     case "unauthorized":
     case "sync_not_allowed":
@@ -5274,8 +5276,8 @@ function mapRunAPIError(errorCode: SyncAPIErrorCode): SyncRunErrorCode {
 function mapManagedRunAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): SyncRunErrorCode {
+  if (isSyncProofErrorCode(errorCode)) return errorCode;
   switch (errorCode) {
-    case "app_update_required":
     case "unauthorized":
     case "sync_not_allowed":
     case "rate_limited":

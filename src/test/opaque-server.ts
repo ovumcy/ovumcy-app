@@ -2,6 +2,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
+import type { ProofPurposes } from "../security/opaque-sign-in";
 import type { ProofRequest } from "../sync/password-proof";
 import {
   answerRegistration,
@@ -21,6 +22,12 @@ import {
 
 export const PASSWORD = "seven quiet lanterns";
 export const TICKET = "dGlja2V0";
+/** What the cloud (`account`) names a new account. */
+export const DRAWN_ACCOUNT_ID = "a3f9-0c12-77be-4d01";
+
+/** For `answerFirstSteps` in front of a fake of the cloud. */
+export const createCloudOpaqueServer = (password = PASSWORD): OpaqueServer =>
+  createOpaqueServer(password, "account");
 
 /** In place of `scryptBytes`. */
 export const stretchForTest = async (input: Uint8Array): Promise<Uint8Array> => sha256(input);
@@ -41,7 +48,7 @@ const annasRecord = makeRecord(PASSWORD);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 /** A server that keeps what arrives and checks the proof of every action that has one. */
-export function createOpaqueServer(password = PASSWORD) {
+export function createOpaqueServer(password = PASSWORD, label: keyof ProofPurposes = "sync") {
   let record = password === PASSWORD ? annasRecord : makeRecord(password);
   const requests: ProofRequest[] = [];
   const accepted: boolean[] = [];
@@ -60,7 +67,7 @@ export function createOpaqueServer(password = PASSWORD) {
       requests.push(request);
       if (request.path === "/auth/opaque/start") {
         const asked = JSON.parse(request.body) as Record<string, string>;
-        const context = buildOpaqueContext("sync", 1, asked.purpose!, asked.server_name!);
+        const context = buildOpaqueContext(label, 1, asked.purpose!, asked.server_name!);
         const answer = answerSignIn(
           { context: utf8ToBytes(context), stretch },
           keys,
@@ -86,7 +93,9 @@ export function createOpaqueServer(password = PASSWORD) {
       if (request.path === "/auth/opaque/register") {
         const asked = JSON.parse(request.body) as Record<string, string>;
         const response = answerRegistration(keys, anna, toByteArray(asked.registration_request!));
+        const isNamedHere = label === "account" && asked.reset_token === undefined;
         return server.changeFirst({
+          ...(isNamedHere ? { login: DRAWN_ACCOUNT_ID } : {}),
           registration_response: fromByteArray(response),
           ksf_profile: 1,
           ticket: TICKET,

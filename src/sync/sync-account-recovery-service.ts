@@ -4,6 +4,7 @@ import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIClient,
   type ManagedCloudAPIErrorCode,
+  type ManagedCloudAPIFailure,
 } from "./managed-cloud-api-client";
 import type { PendingPasswordReset } from "./pending-password-reset";
 import {
@@ -33,7 +34,11 @@ import {
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
 import { readSessionTokenFor, sessionAddressOf } from "./sync-session-token";
-import { checkNewSyncPassword, type NewPasswordErrorCode } from "./new-password-check";
+import {
+  checkNewSyncPassword,
+  isNewPasswordErrorCode,
+  type NewPasswordErrorCode,
+} from "./new-password-check";
 import { isTOTPCodeFormat } from "./sync-totp-service";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
@@ -148,11 +153,11 @@ export async function changeSyncAccountPassword(
   }
   // Checked before the network, where the server would only answer
   // weak_new_password. The empty check above goes first, so a blank field
-  // still reads "required". The sign-in name is not known here: Ovumcy Cloud
-  // looks for it itself, and for an own server it is asked for below.
-  const checkWith = (signInName: string) =>
+  // still reads "required". The sign-in name is not known here: the server is
+  // asked for it below. It never sees the password, so nobody else compares them.
+  const checkWith = (...signInNames: [string, ...string[]]) =>
     checkNewSyncPassword(input.newPassword, {
-      signInNames: [signInName],
+      signInNames,
       currentPassword: input.currentPassword,
     });
   const check = checkWith("");
@@ -177,19 +182,38 @@ export async function changeSyncAccountPassword(
       return { ok: false, errorCode: "not_connected" };
     }
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
-    const credentials = {
-      currentPassword: input.currentPassword,
-      newPassword: check.password,
-    };
-    const result = await callWithManagedSession(
+    const result = await callWithManagedSession<
+      { ok: true } | ManagedCloudAPIFailure | (NotSent & { ok: false; errorCode: NewPasswordErrorCode })
+    >(
       secretStore,
-      (sessionToken) => client.changePassword(sessionToken, credentials),
+      // In one call, so that the name and the change belong to the same session.
+      async (sessionToken) => {
+        const session = await client.getSession(sessionToken);
+        if (!session.ok) {
+          return { ...session, notSent: true };
+        }
+        const login = session.session.login.trim();
+        if (!login) {
+          return { ok: false, errorCode: "server_update_required", notSent: true };
+        }
+        const named = checkWith(normalizeManagedAccountId(login) ?? login, login);
+        if (!named.ok) {
+          return { ...named, notSent: true };
+        }
+        return client.changePassword(sessionToken, {
+          currentPassword: input.currentPassword,
+          newPassword: named.password,
+        });
+      },
       { managedClientFactory },
     );
     if (!result.ok) {
       return {
         ok: false,
-        errorCode: mapManagedChangePasswordError(result.errorCode),
+        errorCode: isNewPasswordErrorCode(result.errorCode)
+          ? result.errorCode
+          : mapManagedChangePasswordError(result.errorCode),
+        ...notSentOf(result),
       };
     }
     return { ok: true, recoveryCode: null };
@@ -415,6 +439,7 @@ export async function resetSyncAccountPassword(
       return {
         ok: false,
         errorCode: mapManagedResetPasswordError(result.errorCode),
+        ...notSentOf(result),
       };
     }
     recoveryCode = result.result.recoveryCode;
@@ -615,6 +640,7 @@ export async function regenerateSyncAccountRecoveryCode(
       return {
         ok: false,
         errorCode: mapManagedRegenerateError(result.errorCode),
+        ...notSentOf(result),
       };
     }
     return {
@@ -672,6 +698,7 @@ type ManagedSessionCallErrorCode =
 function mapManagedChangePasswordError(
   code: ManagedSessionCallErrorCode,
 ): ChangeSyncPasswordErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "no_session":
       return "not_connected";
@@ -802,7 +829,7 @@ export async function cancelPendingPasswordReset(
     if (!result.ok) {
       return {
         ok: false,
-        errorCode: mapManagedCancelPendingResetError(result.errorCode),
+        errorCode: mapManagedCancelPendingResetError(result.errorCode, result),
       };
     }
   } else {
@@ -826,7 +853,7 @@ export async function cancelPendingPasswordReset(
     if (!result.ok) {
       return {
         ok: false,
-        errorCode: mapCommunityCancelPendingResetError(result.errorCode, result),
+        errorCode: mapSentCancelError(result.errorCode, result),
       };
     }
     recoveryCode = result.recoveryCode;
@@ -858,15 +885,13 @@ function mapCancelPendingResetError(
       return code;
     case "unauthorized":
       return "unauthorized";
-    case "app_update_required":
-      return "generic";
     default:
       return "response_lost";
   }
 }
 
-function mapCommunityCancelPendingResetError(
-  code: SyncAPIErrorCode,
+function mapSentCancelError(
+  code: ManagedCloudAPIErrorCode | SyncAPIErrorCode,
   { notSent }: NotSent,
 ): CancelPendingPasswordResetErrorCode {
   // The server has seen this cancel before, so it may have carried it out.
@@ -878,6 +903,7 @@ function mapCommunityCancelPendingResetError(
 
 function mapManagedCancelPendingResetError(
   code: ManagedSessionCallErrorCode,
+  failure: NotSent,
 ): CancelPendingPasswordResetErrorCode {
   switch (code) {
     case "no_session":
@@ -888,7 +914,7 @@ function mapManagedCancelPendingResetError(
       // Passed through with the credentials kept: the session still stands.
       return "generic";
     default:
-      return mapCancelPendingResetError(code);
+      return mapSentCancelError(code, failure);
   }
 }
 
@@ -921,6 +947,7 @@ function mapCommunityForgotPasswordError(
 function mapManagedResetPasswordError(
   code: ManagedCloudAPIErrorCode,
 ): ResetSyncPasswordErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "invalid_reset_token":
     case "weak_new_password":
@@ -956,6 +983,7 @@ function mapCommunityResetPasswordError(
 function mapManagedRegenerateError(
   code: ManagedSessionCallErrorCode,
 ): RegenerateSyncRecoveryCodeErrorCode {
+  if (isSyncProofErrorCode(code)) return code;
   switch (code) {
     case "no_session":
       return "not_connected";

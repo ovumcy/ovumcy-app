@@ -1,4 +1,6 @@
 import { getPartnerCopy } from "../../../i18n/partner-copy";
+import type { SyncProofCopy } from "../../../i18n/sync-proof-copy";
+import { isSyncProofErrorCode } from "../../../sync/sync-proof-error";
 
 export function resolvePartnerErrorMessage(
   errorCode: string,
@@ -42,7 +44,9 @@ export function resolvePartnerErrorMessage(
 export function resolveGuestUpgradeErrorMessage(
   errorCode: string,
   copy: ReturnType<typeof getPartnerCopy>,
+  proofCopy: SyncProofCopy,
 ): string {
+  if (isSyncProofErrorCode(errorCode)) return proofCopy[errorCode];
   switch (errorCode) {
     case "unauthorized":
       return copy.guestUpgrade.errors.unauthorized;

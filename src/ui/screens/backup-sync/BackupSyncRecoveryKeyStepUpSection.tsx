@@ -189,8 +189,10 @@ function resolveErrorMessage(
       return copy.errors.rotationUnconfirmed ?? "";
     case "generic":
       return copy.errors.rotationFailed ?? "";
-    default:
+    case null:
       return "";
+    default:
+      return copy.errors.proof?.[errorCode] ?? "";
   }
 }
 

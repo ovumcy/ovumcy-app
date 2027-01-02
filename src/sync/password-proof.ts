@@ -185,6 +185,9 @@ const RUNS_ONCE: ReadonlySet<string> = new Set<ProofPurposes[OpaqueServer]>([
   "cancel-reset",
 ]);
 
+/** Whether an action that went out may never be sent a second time without the person. */
+export const runsOnce = (purpose: ProofPurposes[OpaqueServer]): boolean => RUNS_ONCE.has(purpose);
+
 type ActionRequest = Omit<ProofRequest, "body" | "proof" | "sessionToken"> & {
   // Given by the flow: here it would go out unseen with the rest of the request.
   proof?: never;
@@ -222,7 +225,7 @@ export function sendWithPasswordProof<Server extends OpaqueServer>(
 ): Promise<PasswordProofResult> {
   const { account, action } = proof;
   const { login, deviceID, sessionToken } = account;
-  const flow = { send, restarts: !RUNS_ONCE.has(proof.purpose) };
+  const flow = { send, restarts: !runsOnce(proof.purpose) };
   return runFlow(flow, async (sendAction, isRestart) => {
     if ((proof.purpose === "sign-in") !== (login !== undefined)) {
       throw new OpaqueError("invalid-input");
@@ -298,8 +301,15 @@ export function sendWithNewRecord(
     /** As for a proof. */
     signal?: AbortSignal;
     action: ActionRequest & {
-      buildBody(made: { ticket: string; registrationRecord: string }): Record<string, unknown>;
+      /** `login`: the name that the server gave with its answer, where it names the account. */
+      buildBody(made: {
+        ticket: string;
+        registrationRecord: string;
+        login: string | undefined;
+      }): Record<string, unknown>;
     };
+    /** The server names the account: an answer without a name is none. */
+    isNamedByServer?: boolean;
   }>,
 ): Promise<PasswordProofResult> {
   const { sessionToken, action } = record;
@@ -313,7 +323,15 @@ export function sendWithNewRecord(
       });
       if ("end" in first) return first.end;
       const { ticket, registration_response, ksf_profile } = first.answer;
-      if (typeof ticket !== "string" || ticket === "") {
+      const login =
+        typeof first.answer.login === "string" && first.answer.login !== ""
+          ? first.answer.login
+          : undefined;
+      if (
+        typeof ticket !== "string" ||
+        ticket === "" ||
+        (record.isNamedByServer && login === undefined)
+      ) {
         return { ok: false, problem: "server_answer_unusable" };
       }
       const registrationRecord = await pending.finish({
@@ -325,7 +343,7 @@ export function sendWithNewRecord(
       const response = await sendAction({
         ...request,
         ...(sessionToken === undefined ? {} : { sessionToken }),
-        body: JSON.stringify(buildBody({ ticket, registrationRecord })),
+        body: JSON.stringify(buildBody({ ticket, registrationRecord, login })),
       });
       return { ok: true, response };
     } finally {
