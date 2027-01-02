@@ -1743,6 +1743,18 @@ describe("useSyncAccountSecurityController", () => {
         expect(result.current.regenerateSignedOut).toBe(false);
         expect(readManagedPartnerInviteToken()).toBe("");
       });
+
+      it("keeps a buffered invite when a newer session was spared", async () => {
+        const { result, finish } = await regenerateWith(async () => ({
+          preferences: { ...managedPreferences(), mode: "self_hosted" },
+          signedOut: false,
+        }));
+        await finish();
+
+        expect(result.current.revealedRecoveryCode).toBe(NEW_CODE);
+        expect(result.current.regenerateSignedOut).toBe(false);
+        expect(readManagedPartnerInviteToken()).toBe("invite-1");
+      });
     });
 
     it("reveals the code, then flags the managed sign-out and adopts the cleared preferences", async () => {
