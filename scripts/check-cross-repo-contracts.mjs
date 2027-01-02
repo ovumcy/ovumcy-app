@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { API_CONTRACTS } from "./cross-repo-api-contracts.mjs";
+import { extractStatedCalls } from "./cross-repo-openapi.mjs";
 
 /**
  * Cross-repo contract freshness guard.
@@ -464,6 +465,8 @@ function normalizeRoutePath(rawPath) {
  * whose fourth argument is the bare `input`. The `requestAuthResult` body itself
  * calls `requestJSON(..., path, ...)` with a non-literal `path`, so it is
  * skipped and each endpoint is captured exactly once at its literal call site.
+ * The requests that prove a password are stated as objects with a literal `path`
+ * instead; `extractStatedCalls` reads those.
  * Returns a Set of "METHOD /normalized/path".
  */
 function extractAppManagedRoutes(text) {
@@ -494,6 +497,9 @@ function extractAppManagedRoutes(text) {
     throw new Error(
       `${literalCalls - classified} request*(fetchImpl, baseURL, "<path>", ...) call(s) in the managed client have a shape the route extractor cannot classify`,
     );
+  }
+  for (const { route } of extractStatedCalls(text)) {
+    routes.add(route);
   }
   if (routes.size === 0) {
     throw new Error(

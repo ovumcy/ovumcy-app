@@ -114,9 +114,10 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
 - **Authoritative source:** `ovumcy-managed` → `internal/api/server.go` (the `s.mux.HandleFunc("METHOD /path", …)`
   registration table) — the server is the authority for which method+path pairs exist.
 - **Local copy:** `ovumcy-app` → `src/sync/managed-cloud-api-client.ts` (the routes the client actually calls
-  through its `request*` helpers, including the register/login calls whose fourth argument is a bare object
-  literal; a call shape the extractor cannot classify fails the check instead of dropping the route. The
-  extractor is covered by `scripts/check-cross-repo-contracts.test.mjs`, run with `node --test`.)
+  through its `request*` helpers, and those stated as an object with a literal `path`, which is how the
+  requests that prove a password go out; a call shape the extractor cannot classify, or a stated request
+  without a literal method, fails the check instead of dropping the route. The extractor is covered by
+  `scripts/check-cross-repo-contracts.test.mjs`, run with `node --test`.)
 - **How compared:** each side is parsed into a set of `METHOD /normalized/path` pairs (template-literal
   params `${…}` and net/http wildcards `{id}` both normalize to `{}`), and every route the app calls must be
   registered by managed. Routes managed exposes but the app never calls (admin, webhooks, `/healthz`,
@@ -199,8 +200,9 @@ Code: `scripts/cross-repo-api-contracts.mjs` (contracts), `scripts/cross-repo-op
 The openapi reader is an indentation outline, not a YAML parser (the guard runs without `npm ci`); an operation,
 schema or request body it cannot resolve is drift or an error, never a pass.
 
-- **`sync-client-routes-vs-server`:** every `request*(fetchImpl, baseURL, "<path>", …)` call in
-  `src/sync/sync-api-client.ts` must be a route `ovumcy-sync-community` registers (`s.handleRoute`).
+- **`sync-client-routes-vs-server`:** every `request*(fetchImpl, baseURL, "<path>", …)` call and every
+  request stated as an object with a literal `path` in `src/sync/sync-api-client.ts` must be a route
+  `ovumcy-sync-community` registers (`s.handleRoute`).
 - **`openapi-vs-server-routes`:** each peer's openapi operations equal its served routes, both ways —
   managed `docs/openapi.yaml` vs `s.public` + `s.operator`, sync `openapi.yaml` vs `s.handleRoute`. The checks
   below trust the openapi document only because of this one.
@@ -210,7 +212,10 @@ schema or request body it cannot resolve is drift or an error, never a pass.
   the `Raw*` response type named as the call's generic is a property reachable from the lowest 2xx response
   schema, and that type reads every top-level `required` response property. `IGNORED_RESPONSE_FIELDS` lists the
   ones the app deliberately never reads, each with the reason. A schema written inline in the operation is
-  checked like a named one. A body that is not an object literal is drift.
+  checked like a named one. A body that is not an object literal is drift. For a request stated as an object
+  the reader also takes the keys of its `buildBody`, of a builder function of the same file and of the helper
+  the object goes to, and the `Raw*` type that the reader of its answer accepts. The two requests of the
+  exchange itself (`/auth/opaque/*`, in `src/sync/password-proof.ts`) are checked by the live suites only.
 - **`client-error-keys-documented`:** every `case "<key>"` in managed `readErrorCode` and sync
   `mapServerErrorKey` is an error key the peer's openapi names (an `error:` example, a `` `key` `` in prose,
   or the word after a status code). `APP_ONLY_ERROR_KEYS` lists the app-local exceptions with a reason, and

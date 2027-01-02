@@ -7,7 +7,7 @@ import { Buffer } from "node:buffer";
 import test from "node:test";
 
 import { API_CONTRACTS, clientFieldProblems } from "./cross-repo-api-contracts.mjs";
-import { extractClientCalls, readOpenAPI } from "./cross-repo-openapi.mjs";
+import { extractClientCalls, extractStatedCalls, readOpenAPI } from "./cross-repo-openapi.mjs";
 
 const OPENAPI = `openapi: 3.1.0
 info:
@@ -420,6 +420,117 @@ test("request bodies are read through ternaries, spreads, comments and a shortha
       ["DELETE /three", null, ["code", "current_password"]],
     ],
   );
+});
+
+const STATED = `
+  const EXTRA = { refresh: true };
+
+  async function runAction(request, read) {
+    const result = await sendWithPasswordProof(send, {
+      action: {
+        ...action,
+        buildBody: (record) => ({
+          ...body,
+          always: 1,
+          ...(record ? { registration_record: record } : {}),
+        }),
+      },
+    });
+  }
+
+  async function setPassword(request, read) {
+    return sendWithNewRecord(send, {
+      action: {
+        method: "POST",
+        path: request.path,
+        buildBody: ({ login, ticket }) => ({ login, ticket }),
+      },
+    });
+  }
+
+  return {
+    async one(token, { id, ...stepUp }) {
+      return runAction(
+        {
+          method: "PUT",
+          path: \`/one/\${encodeURIComponent(id)}\`,
+          stepUp,
+          body: buildOne(id),
+        },
+        (response) => readJSONAnswer(response, isRawOne),
+      );
+    },
+
+    async two(input) {
+      return setPassword({ path: "/two", password: input.password }, readTwo);
+    },
+
+    async three(login) {
+      const result = await sendWithPasswordProof(send, {
+        action: { method: "POST", path: "/three", buildBody: () => ({ login, ...EXTRA }) },
+      });
+      return readProvenAnswer(result, readAs(isRawOne, (payload: RawThree) => ({})));
+    },
+
+    async four() {
+      return readNothing(await send({ method: "DELETE", path: "/four" }));
+    },
+
+    async five(body) {
+      return runAction({ method: "POST", path: "/five", body }, readNothing);
+    },
+  };
+
+function buildOne(id) {
+  return { id, nested: { deep: 1 } };
+}
+
+function isRawOne(value: unknown): value is RawOne {
+  return true;
+}
+
+async function readTwo(response) {
+  return readJSONAnswer(response, isRawTwo);
+}
+`;
+
+test("requests stated as objects are read through their helpers, builders and consts", () => {
+  const keys = (found) => found && [...found].sort();
+  assert.deepEqual(
+    extractClientCalls(STATED).map((call) => [
+      call.route,
+      call.rawType,
+      keys(call.bodyKeys),
+      keys(call.optionalKeys),
+    ]),
+    [
+      ["PUT /one/{}", "RawOne", ["always", "deep", "id", "nested"], ["registration_record"]],
+      ["POST /two", "RawTwo", ["login", "ticket"], []],
+      ["POST /three", "RawThree", ["login", "refresh"], []],
+      ["DELETE /four", null, [], []],
+      // A body that only a caller knows stays unread, which the field contract reports.
+      ["POST /five", null, null, ["registration_record"]],
+    ],
+  );
+});
+
+test("a stated request without a literal method is refused", () => {
+  assert.throws(
+    () => extractClientCalls(`return send({ method, path: "/x", sessionToken });`),
+    /no literal method/,
+  );
+});
+
+test("every request of the real clients that proves a password is read whole", async () => {
+  for (const [client, count] of [
+    ["managed-cloud-api-client", 13],
+    ["sync-api-client", 14],
+  ]) {
+    const text = await readFile(new URL(`../src/sync/${client}.ts`, import.meta.url), "utf8");
+    const calls = extractStatedCalls(text);
+    assert.equal(calls.length, count, client);
+    assert.deepEqual(calls.filter((call) => call.bodyKeys === null), []);
+  }
 });
 
 test("the openapi outline reads flow refs, block lists and composed schemas", () => {

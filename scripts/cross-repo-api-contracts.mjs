@@ -110,7 +110,7 @@ function bodyProblems(call, schemas, name) {
   const known = reachableProperties(schemas, name);
   const unknown = sorted(call.bodyKeys).filter((key) => !known.has(key));
   const missing = sorted(topLevelShape(schemas, name).required).filter(
-    (key) => !call.bodyKeys.has(key),
+    (key) => !call.bodyKeys.has(key) && !call.optionalKeys?.has(key),
   );
   return [
     ...(unknown.length > 0
